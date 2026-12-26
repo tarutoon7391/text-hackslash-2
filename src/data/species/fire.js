@@ -11,7 +11,7 @@ export const SPECIES = [
   { id: 'magmaLizard', name: 'マグマトカゲ', cycle: 1, tier: 'grunt', floors: [4], family: 'reptile' },
   { id: 'volcanoTurtle', name: 'カザンガメ', cycle: 1, tier: 'grunt', floors: [4], family: 'reptile', accent: '#8a7868' },
   { id: 'flameFox', name: 'ホムラギツネ', cycle: 1, tier: 'elite', floors: [3, 4], family: 'beast' },
-  { id: 'flameDjinn', name: '炎の魔人', cycle: 1, tier: 'boss', floors: [5], family: 'humanoid' },
+  { id: 'flameDjinn', name: '炎の魔人', cycle: 1, tier: 'boss', floors: [5], family: 'humanoid', accent: '#4a3d5c' },
 ]
 
 // 見た目。雑魚とエリートは16×16（ボスの24×24は bosses.js に置く）
@@ -69,24 +69,6 @@ export const SPRITES = {
     '.......rr.......',
     '......r..r......',
     '................',
-  ],
-  flameDjinn: [
-    '...y..y..y..y...',
-    '..yryyryyryyry..',
-    '..yrrrrrrrrrry..',
-    '...ommmmmmmmo...',
-    '...owkmmmmkwo...',
-    '...ommmrrmmmo...',
-    '.oooommmmmmoooo.',
-    'ommmoodmmdoommmo',
-    'ommmmoyyyyommmmo',
-    'ommdmmmyymmmdmmo',
-    '.oommmmmmmmmmoo.',
-    '...ommmmmmmmo...',
-    '...omdmmmmdmo...',
-    '....ommmmmmo....',
-    '.....oommoo.....',
-    '.......oo.......',
   ],
   cinderMouse: [
     '..............y.',

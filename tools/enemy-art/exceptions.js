@@ -15,6 +15,7 @@
 //   wispLantern: { reason: '提灯の光をわざと離している', detached: 4, outline: 'y' },
 
 export const SPRITE_EXCEPTIONS = {
+  lightAngel: { reason: '光輪は輪郭なしで光らせる', outline: 'y' },
   nightCrow: { reason: 'くちばしは輪郭なしで灰色に見せる', outline: 'g' },
   boneHound: { reason: 'あばら骨を縞で描いている', stripes: true },
   prickCactus: { reason: 'てっぺんの花は輪郭なしで赤く見せる', outline: 'r' },
@@ -30,8 +31,8 @@ export const SPRITE_EXCEPTIONS = {
   hornDolphin: { reason: '角は輪郭なしで白く見せる', outline: 'w' },
 }
 
-// 2026-11までに描いた絵（既存20種＋汎用2枚）。見た目を変えない方針なので、絵のルールは「参考」として表示するだけ
-// （大きさ・文字などの形式は検査する。ボス5体の16×16は24×24に描き直す予定なので止めない）
+// 2026-11までに描いた絵（既存の雑魚15種＋汎用2枚）。見た目を変えない方針なので、絵のルールは「参考」として表示するだけ
+// （大きさ・文字などの形式は検査する。既存ボス5体は24×24に描き直したので、新しい絵と同じ基準で検査する）
 export const GENERIC_SPRITES = {
   beast: { tier: 'grunt', name: '汎用の魔獣' },
   guardian: { tier: 'boss', name: '汎用の守護者' },

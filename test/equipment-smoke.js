@@ -499,8 +499,8 @@ console.log('\n【11】敵の種族')
   check('5階ごとの最後はボス', all.filter((e) => e.isBoss).map((e) => e.floor).join(',') === '5,10,15,20,25')
   check('種族の属性がゾーンの属性と一致',
     ENEMY_SPECIES_BY_BLOCK.every((b, i) => b.zone === DUNGEON_CONFIG.zoneRotation[i]) && all.every((e, i) => e.element === ENEMY_SPECIES_BY_BLOCK[Math.floor(i / 5)].zone))
-  check('全種族に16x16の見た目がある',
-    all.every((e) => { const rows = ENEMY_SPRITES[resolveSpriteKey(e)]; return rows === SPECIES_SPRITES[e.speciesId] && rows.length === 16 && rows.every((r) => r.length === 16) }))
+  check('全種族に見た目がある（雑魚16x16・ボス24x24）',
+    all.every((e) => { const rows = ENEMY_SPRITES[resolveSpriteKey(e)]; const size = e.isBoss ? 24 : 16; return rows === SPECIES_SPRITES[e.speciesId] && rows.length === size && rows.every((r) => r.length === size) }))
   const darkFirst = generateEnemy({ floor: 26 })
   check('26階は闇の種族（ヤミダマ）が出る',
     darkFirst.speciesId === 'shadeBall' && darkFirst.name === 'ヤミダマ' && resolveSpriteKey(darkFirst) === 'shadeBall')

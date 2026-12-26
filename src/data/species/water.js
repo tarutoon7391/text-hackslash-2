@@ -11,7 +11,7 @@ export const SPECIES = [
   { id: 'shellCrab', name: 'シェルクラブ', cycle: 1, tier: 'grunt', floors: [4], family: 'fish' },
   { id: 'dewFrog', name: 'しずくガエル', cycle: 1, tier: 'grunt', floors: [4], family: 'reptile' },
   { id: 'hornDolphin', name: 'ツノイルカ', cycle: 1, tier: 'elite', floors: [3, 4], family: 'fish' },
-  { id: 'seaSerpent', name: '大海蛇', cycle: 1, tier: 'boss', floors: [5], family: 'reptile' },
+  { id: 'seaSerpent', name: '大海蛇', cycle: 1, tier: 'boss', floors: [5], family: 'reptile', accent: '#2ec4b6' },
 ]
 
 // 見た目。雑魚とエリートは16×16（ボスの24×24は bosses.js に置く）
@@ -68,24 +68,6 @@ export const SPRITES = {
     '.o.oooooooooo.o.',
     'o..o..o..o..o..o',
     '................',
-    '................',
-  ],
-  seaSerpent: [
-    '....oooooo......',
-    '...ommmmmmo.....',
-    '..omwkmmmmmo....',
-    '..omwwmmmmmmo...',
-    '.orrmmmmmmmmo...',
-    '..ooommmmmmmo...',
-    '....ollmmmmo....',
-    '.....olmmmo.....',
-    '......ommmo..oo.',
-    '..oo...ommmoommo',
-    '.ommo..ommmmmmmo',
-    'ommmmoommmmmmmo.',
-    'omlmmmmmmmmmoo..',
-    '.ollmmmmmmoo....',
-    '..oooooooo......',
     '................',
   ],
   bubbleSprite: [

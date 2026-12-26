@@ -23,7 +23,8 @@ export function collectGameSprites() {
       tier: species?.tier || generic?.tier || 'grunt',
       stance: entry?.stance || 'ground',
       accent: species?.accent || null,
-      legacy: LEGACY_SPECIES_IDS.includes(key) || Boolean(generic),
+      // 24×24に描き直した既存ボスは、新しい絵と同じ基準で見る
+      legacy: (LEGACY_SPECIES_IDS.includes(key) && rows.length !== 24) || Boolean(generic),
       generic: Boolean(generic),
       exception: SPRITE_EXCEPTIONS[key] || null,
       sample: false,

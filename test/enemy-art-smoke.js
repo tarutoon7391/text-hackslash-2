@@ -21,8 +21,8 @@ import { analyzeSprite } from '../tools/enemy-art/lib/analyze.js'
 import { rosterProgress } from '../tools/enemy-art/lib/collect.js'
 import { runCheck } from '../tools/enemy-art/check.js'
 
-// 既存22枚（既存20種＋汎用2枚）の絵の指紋。テスト2で使う
-const LEGACY_FINGERPRINT = '221cd93725a83ee9'
+// 既存の雑魚15種＋汎用2枚の絵の指紋。テスト2で使う（既存ボス5体は2026-12-26に24×24へ描き直したので含めない）
+const LEGACY_FINGERPRINT = 'feca73b056691e2a'
 
 let passCount = 0
 let failCount = 0
@@ -79,11 +79,14 @@ console.log('\n====== 2. 既存20種 ======')
 {
   check('既存20種のキーが全部残っている', LEGACY_SPECIES_IDS.length === 20 && LEGACY_SPECIES_IDS.every((id) => ENEMY_SPRITES[id] && SPECIES_BY_ID[id]))
   check('汎用の絵（beast／guardian）が残っている', Boolean(ENEMY_SPRITES.beast && ENEMY_SPRITES.guardian))
-  // 絵を1マスでも変えるとここが変わる。ボス5体を24×24に描き直した時は、新しい値に更新する
+  // 絵を1マスでも変えるとここが変わる
+  const legacyGrunts = LEGACY_SPECIES_IDS.filter((id) => SPECIES_BY_ID[id].tier !== 'boss')
   const fingerprint = crypto.createHash('sha256')
-    .update(JSON.stringify([...LEGACY_SPECIES_IDS, 'beast', 'guardian'].map((id) => [id, ENEMY_SPRITES[id]])))
+    .update(JSON.stringify([...legacyGrunts, 'beast', 'guardian'].map((id) => [id, ENEMY_SPRITES[id]])))
     .digest('hex').slice(0, 16)
-  check('既存22枚の絵が1マスも変わっていない', fingerprint === LEGACY_FINGERPRINT, `今の値：${fingerprint}`)
+  check('既存の雑魚15種＋汎用2枚の絵が1マスも変わっていない', legacyGrunts.length === 15 && fingerprint === LEGACY_FINGERPRINT, `今の値：${fingerprint}`)
+  check('既存ボス5体は24×24に描き直してある（id はそのまま）',
+    LEGACY_SPECIES_IDS.filter((id) => SPECIES_BY_ID[id].tier === 'boss').every((id) => ENEMY_SPRITES[id].length === 24))
   check('属性ファイルの並びが zoneRotation と同じ', Object.keys(SPECIES_BY_ZONE).join(',') === DUNGEON_CONFIG.zoneRotation.join(','))
   check('ブロックの属性が zoneRotation と一致', ENEMY_SPECIES_BY_BLOCK.every((b, i) => b.zone === DUNGEON_CONFIG.zoneRotation[i]))
   const names = []
@@ -175,7 +178,7 @@ console.log('\n====== 4. 名簿144種 ======')
   check('階の割り当て：火1周目は1〜5階、闇3周目は86〜90階',
     ROSTER_BY_ID.ember.floors.join(',') === '1,2' && ROSTER_BY_ID.flameDjinn.floors.join(',') === '5' && ROSTER_BY_ID.abyssDragon.floors.join(',') === '90' && ROSTER_BY_ID.lanternImp.floors.join(',') === '31,32')
   const p = rosterProgress()
-  check('1周目48種に絵がある。これから描く絵は101枚（新しい種族96＋ボスの描き直し5）', p.drawn === 48 && p.bossAt16 === 5 && p.remaining === 101, JSON.stringify(p))
+  check('1周目48種に絵がある。これから描く絵は96枚（2・3周目の新しい種族）', p.drawn === 48 && p.bossAt16 === 0 && p.remaining === 96, JSON.stringify(p))
 }
 
 // ============================================================

@@ -11,7 +11,7 @@ export const SPECIES = [
   { id: 'drillMole', name: 'モールドリル', cycle: 1, tier: 'grunt', floors: [4], family: 'beast' },
   { id: 'prickCactus', name: 'トゲサボテン', cycle: 1, tier: 'grunt', floors: [4], family: 'plant' },
   { id: 'boulderBoar', name: 'イワイノシシ', cycle: 1, tier: 'elite', floors: [3, 4], family: 'beast', accent: '#8f8f99' },
-  { id: 'stoneGiant', name: '岩石巨人', cycle: 1, tier: 'boss', floors: [5], family: 'golem' },
+  { id: 'stoneGiant', name: '岩石巨人', cycle: 1, tier: 'boss', floors: [5], family: 'golem', accent: '#7a9a4a' },
 ]
 
 // 見た目。雑魚とエリートは16×16（ボスの24×24は bosses.js に置く）
@@ -69,24 +69,6 @@ export const SPRITES = {
     '................',
     '................',
     '................',
-  ],
-  stoneGiant: [
-    '.....oooooo.....',
-    '....ommdmmmo....',
-    '....owkmmkwo....',
-    '....ommmmmmo....',
-    '....omkkkkmo....',
-    '.oooooooooooooo.',
-    'ommdmommmmomdmmo',
-    'ommmmomdmmommmmo',
-    'omdmmommmmommdmo',
-    'ommmmommdmommmmo',
-    'ommmo.oooo.ommmo',
-    'omdmo.ommo.omdmo',
-    '.ooo.ommmmo.ooo.',
-    '....ommoommo....',
-    '...ommmoommmo...',
-    '...oooooooooo...',
   ],
   pebble: [
     '................',
