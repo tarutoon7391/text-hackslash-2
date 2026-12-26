@@ -5,6 +5,7 @@
 //   node tools/enemy-art/sheet.js --review        検品用（ゲームと同じ大きさ＋シルエット＋小さい表示）→ docs/enemy-art/review.svg
 //     --element fire   その属性だけ ／ --cycle 1   その周だけ ／ --tier boss   その格だけ ／ --ids a,b   その種族だけ
 //     --samples        仕様の見本（samples.js）も並べる ／ --variants   色違いも並べる
+//     --per-row 8      検品用で1段に並べる枚数（既定6。1属性・1周の8種を1段にする時は8）
 //     --out path       書き出し先を変える
 import fs from 'node:fs'
 import path from 'node:path'
@@ -100,9 +101,8 @@ function buildOverview() {
 }
 
 // ===== 検品用：ゲームと同じ大きさ＋シルエット＋小さい表示 =====
-function buildReview(items, { title, variants = false }) {
+function buildReview(items, { title, variants = false, perRow = 6 }) {
   const { findings } = runCheck()
-  const perRow = 6
   const cellW = 200
   const spriteH = 176
   const cellH = spriteH + 92 + 74 + (variants ? 84 : 0)
@@ -175,7 +175,7 @@ function main() {
       items = [...items, ...samples.map((s) => ({ ...s, family: ROSTER.find((e) => `見本:${e.id}` === s.key)?.family || null }))]
     }
     const scope = [opt('element') && ELEMENTS[opt('element')]?.name, opt('cycle') && `${opt('cycle')}周目（${CYCLE_THEMES[opt('cycle')]}）`, opt('tier') && SPECIES_TIERS[opt('tier')]].filter(Boolean).join('・')
-    svg = buildReview(items, { title: `敵のドット絵 検品シート${scope ? `：${scope}` : ''}（${items.length}枚）`, variants: has('variants') })
+    svg = buildReview(items, { title: `敵のドット絵 検品シート${scope ? `：${scope}` : ''}（${items.length}枚）`, variants: has('variants'), perRow: Number(opt('per-row')) || 6 })
   }
   const out = path.resolve(ROOT, opt('out') || (review ? 'docs/enemy-art/review.svg' : 'docs/enemy-art/overview.svg'))
   fs.mkdirSync(path.dirname(out), { recursive: true })

@@ -501,9 +501,12 @@ console.log('\n【11】敵の種族')
     ENEMY_SPECIES_BY_BLOCK.every((b, i) => b.zone === DUNGEON_CONFIG.zoneRotation[i]) && all.every((e, i) => e.element === ENEMY_SPECIES_BY_BLOCK[Math.floor(i / 5)].zone))
   check('全種族に16x16の見た目がある',
     all.every((e) => { const rows = ENEMY_SPRITES[resolveSpriteKey(e)]; return rows === SPECIES_SPRITES[e.speciesId] && rows.length === 16 && rows.every((r) => r.length === 16) }))
-  const beyond = generateEnemy({ floor: 26 })
-  check('26階以降は汎用の敵にフォールバックする',
-    getSpeciesForFloor(26) === null && beyond.speciesId === null && beyond.name.includes('魔獣') && resolveSpriteKey(beyond) === 'beast')
+  const darkFirst = generateEnemy({ floor: 26 })
+  check('26階は闇の種族（ヤミダマ）が出る',
+    darkFirst.speciesId === 'shadeBall' && darkFirst.name === 'ヤミダマ' && resolveSpriteKey(darkFirst) === 'shadeBall')
+  const beyond = generateEnemy({ floor: 31 })
+  check('31階以降は汎用の敵にフォールバックする',
+    getSpeciesForFloor(31) === null && beyond.speciesId === null && beyond.name.includes('魔獣') && resolveSpriteKey(beyond) === 'beast')
   check('種族が付いてもステータスは階層で決まる（1階と2階で伸びる）', all[1].stats.hp > all[0].stats.hp)
 }
 

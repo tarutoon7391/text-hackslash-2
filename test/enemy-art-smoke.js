@@ -90,7 +90,9 @@ console.log('\n====== 2. 既存20種 ======')
   for (let floor = 1; floor <= 25; floor++) names.push(getSpeciesForFloor(floor)?.name)
   check('1〜25階は今までと同じ20種（1・2階目が同じ敵）',
     new Set(names).size === 20 && names[0] === 'ヒノコ' && names[1] === 'ヒノコ' && names[4] === '炎の魔人' && names[24] === '光の天使')
-  check('26階以降は種族なし（汎用の敵）', getSpeciesForFloor(26) === null && getSpeciesForFloor(31) === null && getSpeciesForFloor(90) === null)
+  check('26〜30階は闇の1周目（ヤミダマ・かげネコ・おばけ布・月喰いフクロウ）',
+    [26, 27, 28, 29, 30].map((f) => getSpeciesForFloor(f)?.name).join(',') === 'ヤミダマ,ヤミダマ,かげネコ,おばけ布,月喰いフクロウ')
+  check('31階以降は種族なし（汎用の敵）', getSpeciesForFloor(31) === null && getSpeciesForFloor(90) === null)
   check('同じキーの絵が2つのファイルにない',
     Object.values(SPRITE_SOURCES).reduce((n, s) => n + Object.keys(s).length, 0) === new Set(Object.values(SPRITE_SOURCES).flatMap((s) => Object.keys(s))).size)
   check('全種族に cycle・tier・family・floors がある',
@@ -173,7 +175,7 @@ console.log('\n====== 4. 名簿144種 ======')
   check('階の割り当て：火1周目は1〜5階、闇3周目は86〜90階',
     ROSTER_BY_ID.ember.floors.join(',') === '1,2' && ROSTER_BY_ID.flameDjinn.floors.join(',') === '5' && ROSTER_BY_ID.abyssDragon.floors.join(',') === '90' && ROSTER_BY_ID.lanternImp.floors.join(',') === '31,32')
   const p = rosterProgress()
-  check('これから描く絵は129枚（新しい種族124＋ボスの描き直し5）', p.drawn === 20 && p.bossAt16 === 5 && p.remaining === 129, JSON.stringify(p))
+  check('1周目48種に絵がある。これから描く絵は101枚（新しい種族96＋ボスの描き直し5）', p.drawn === 48 && p.bossAt16 === 5 && p.remaining === 101, JSON.stringify(p))
 }
 
 // ============================================================
@@ -184,7 +186,7 @@ console.log('\n====== 5. 今のデータと見本が検査を通る ======')
   const warns = findings.filter((f) => f.level === 'warn')
   check('エラーなし', errors.length === 0, errors.map((f) => `[${f.key}] ${f.message}`).join(' / '))
   check('警告なし', warns.length === 0, warns.map((f) => `[${f.key}] ${f.message}`).join(' / '))
-  check('ゲームの絵22枚・見本2枚を見ている', game.length === 22 && samples.length === 2)
+  check('ゲームの絵50枚（1周目48種＋汎用2枚）・見本2枚を見ている', game.length === 50 && samples.length === 2)
   check('見本2枚は指摘が1つもない（新しい絵と同じ基準）', findings.filter((f) => f.key.includes('見本:')).length === 0)
   check('見本は副色を使っている', samples.every((s) => analyzeSprite(s.rows).usesAccent && s.accent))
 }

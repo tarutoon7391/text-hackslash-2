@@ -14,7 +14,21 @@
 // 例：
 //   wispLantern: { reason: '提灯の光をわざと離している', detached: 4, outline: 'y' },
 
-export const SPRITE_EXCEPTIONS = {}
+export const SPRITE_EXCEPTIONS = {
+  nightCrow: { reason: 'くちばしは輪郭なしで灰色に見せる', outline: 'g' },
+  boneHound: { reason: 'あばら骨を縞で描いている', stripes: true },
+  prickCactus: { reason: 'てっぺんの花は輪郭なしで赤く見せる', outline: 'r' },
+  cinderMouse: { reason: 'しっぽの火は輪郭なしで光らせる', outline: 'y' },
+  flareMoth: { reason: '触角と羽のふちのギザギザは1マスの点で描く', singles: true },
+  flameFox: { reason: '尾の先の炎は輪郭なしで光らせる', outline: 'y' },
+  sunCat: { reason: 'しっぽの先の光は輪郭なしで光らせる', outline: 'w' },
+  unicorn: { reason: '角とたてがみ・尾は輪郭なしで光らせる', outline: 'yw' },
+  elecCatfish: { reason: '稲妻形のヒゲは輪郭なしで光らせ、ジグザグを1マスの点で描く', outline: 'l', singles: true },
+  boltFirefly: { reason: 'お尻が光る虫なので明るい色が下に来る。羽の筋と触角は1マスの点で描く', light: true, singles: true },
+  thunderLynx: { reason: 'ギザギザの尾は輪郭なしで稲妻のように光らせる', outline: 'l' },
+  spikePuffer: { reason: '腹が白い魚なので明るい色が下に来る。トゲは1マスの点で描く', light: true, singles: true },
+  hornDolphin: { reason: '角は輪郭なしで白く見せる', outline: 'w' },
+}
 
 // 2026-11までに描いた絵（既存20種＋汎用2枚）。見た目を変えない方針なので、絵のルールは「参考」として表示するだけ
 // （大きさ・文字などの形式は検査する。ボス5体の16×16は24×24に描き直す予定なので止めない）

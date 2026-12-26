@@ -5,4 +5,31 @@
 //   24×24に描き直したら、ここに同じ id で置いて、属性ファイルの16×16を消す（同じキーを2か所に置くと検査で止まる）
 // 書き方と絵のルールは docs/enemy-art/README.md と RULES.md
 
-export const BOSS_SPRITES = {}
+export const BOSS_SPRITES = {
+  eclipseOwl: [
+    '.....oo..........oo.....',
+    '.....omo........omo.....',
+    '.....ommoooooooommo.....',
+    '....ommmmddmmddmmmmo....',
+    '....ommyyymmmmyyymmo....',
+    '....omyyyyymmyyyyymo....',
+    '....omyywkymmywkyymo....',
+    'oo..omyykkyggykkyymo..oo',
+    'oLo.ommyyymggmyyymmo.oDo',
+    'oLo.ommmmmmmmmmmmmmo.oDo',
+    'oLo.ommmmmmmmmmmmmmo.oDo',
+    'oLLodommlmmmmmmlmmodoDDo',
+    'oLLodommmlmmmmlmmmodoDDo',
+    'oLLodommmmllllmmmmodoDDo',
+    '.oLodommlmmmmmmlmmodoDo.',
+    '.oLodommmlmmmmlmmmodoDo.',
+    '..oMoommmmllllmmmmooDo..',
+    '..oModmmmmmmmmmmmmdoDo..',
+    '...oMooommmoommmoooDo...',
+    '....oMMMgggMMgggMMMo....',
+    '.....ooMMMMMMMMMMoo.....',
+    '.......ooDDDDDDoo.......',
+    '.........oooooo.........',
+    '........................',
+  ],
+}
