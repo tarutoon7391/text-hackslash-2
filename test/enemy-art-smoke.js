@@ -188,10 +188,17 @@ console.log('\n====== 4. 名簿144種 ======')
   check('階の割り当て：火1周目は1〜5階、闇3周目は86〜90階',
     ROSTER_BY_ID.ember.floors.join(',') === '1,2' && ROSTER_BY_ID.flameDjinn.floors.join(',') === '5' && ROSTER_BY_ID.abyssDragon.floors.join(',') === '90' && ROSTER_BY_ID.lanternImp.floors.join(',') === '31,32')
   const p = rosterProgress()
-  check('1・2周目96種に絵がある。これから描く絵は48枚（3周目の新しい種族）', p.drawn === 96 && p.bossAt16 === 0 && p.remaining === 48, JSON.stringify(p))
+  check('144種ぜんぶに絵がある。これから描く絵は0枚', p.drawn === 144 && p.bossAt16 === 0 && p.remaining === 0, JSON.stringify(p))
   const cycle2 = ROSTER.filter((e) => e.cycle === 2)
   check('2周目48種：全員に絵があり、雑魚・エリートは16×16、ボス6体は24×24',
     cycle2.length === 48 && cycle2.every((e) => (ENEMY_SPRITES[e.id] || []).length === (e.tier === 'boss' ? 24 : 16)) && cycle2.filter((e) => e.tier === 'boss').length === 6)
+  const cycle3 = ROSTER.filter((e) => e.cycle === 3)
+  check('3周目48種：全員に絵があり、雑魚・エリートは16×16、ボス6体は24×24',
+    cycle3.length === 48 && cycle3.every((e) => (ENEMY_SPRITES[e.id] || []).length === (e.tier === 'boss' ? 24 : 16)) && cycle3.filter((e) => e.tier === 'boss').length === 6)
+  check('3周目の種族データは名簿と同じ（名前・属性・格・系統）',
+    cycle3.every((e) => { const sp = SPECIES_BY_ID[e.id]; return sp && sp.cycle === 3 && sp.name === e.name && sp.element === e.element && sp.tier === e.tier && sp.family === e.family }))
+  check('3周目48種は、まだゲームに出ない（61〜90階は汎用の敵のまま）',
+    Array.from({ length: 30 }, (_, i) => getSpeciesForFloor(61 + i)).every((sp) => sp === null))
 }
 
 // ============================================================
@@ -202,7 +209,7 @@ console.log('\n====== 5. 今のデータと見本が検査を通る ======')
   const warns = findings.filter((f) => f.level === 'warn')
   check('エラーなし', errors.length === 0, errors.map((f) => `[${f.key}] ${f.message}`).join(' / '))
   check('警告なし', warns.length === 0, warns.map((f) => `[${f.key}] ${f.message}`).join(' / '))
-  check('ゲームの絵98枚（1・2周目96種＋汎用2枚）・見本2枚を見ている', game.length === 98 && samples.length === 2)
+  check('ゲームの絵146枚（144種＋汎用2枚）・見本2枚を見ている', game.length === 146 && samples.length === 2)
   check('見本2枚は指摘が1つもない（新しい絵と同じ基準）', findings.filter((f) => f.key.includes('見本:')).length === 0)
   check('見本は副色を使っている', samples.every((s) => analyzeSprite(s.rows).usesAccent && s.accent))
 }

@@ -44,6 +44,10 @@ export const SPRITE_EXCEPTIONS = {
   lighthouseBot: { reason: '灯りの光は輪郭なしで光らせる', outline: 'y' },
   marionette: { reason: '吊り糸は輪郭なしの細い線で描く', outline: 'g' },
   sunEngine: { reason: '背中の歯車の歯は1マスおきに並ぶ', stripes: true },
+  // ---- 3周目（竜・霊・異形）----
+  flameWheel: { reason: '車輪のスポークは1マス幅で描く', stripes: true },
+  crimsonDragon: { reason: '吐く炎は輪郭なしで光らせる', outline: 'yrw' },
+  sunbeamSpirit: { reason: 'まとっている光の筋は、輪郭なしで本体から離して置く', outline: 'y', detached: 16, singles: true },
 }
 
 // 2026-11までに描いた絵（既存の雑魚15種＋汎用2枚）。見た目を変えない方針なので、絵のルールは「参考」として表示するだけ

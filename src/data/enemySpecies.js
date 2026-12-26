@@ -35,7 +35,7 @@ export const ALL_SPECIES = Object.entries(SPECIES_BY_ZONE).flatMap(([zone, list]
 
 export const SPECIES_BY_ID = Object.fromEntries(ALL_SPECIES.map((sp) => [sp.id, sp]))
 
-// 何周目までの種族をゲームに出すか（1周＝6属性×5階＝30階）。3周目は絵がそろってから上げる
+// 何周目までの種族をゲームに出すか（1周＝6属性×5階＝30階）。3周目の絵はそろっている。3にすると61〜90階に3周目が出る
 export const PLAYABLE_CYCLES = 2
 
 // 5階ブロックごとの種族（1周目の火→…→闇、2周目の火→…の順）
