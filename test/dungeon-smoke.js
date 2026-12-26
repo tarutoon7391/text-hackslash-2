@@ -49,7 +49,8 @@ console.log('\n====== 2. 1〜15階の自動周回シミュレーション ======
   const drops = []
   for (let floor = 1; floor <= 15; floor++) {
     const enemy = generateEnemy({ floor, rng })
-    const grade = isBossFloor(floor) ? 'boss' : 'grunt'
+    // ドロップの格は倒した敵で決まる（雑魚／エリート／ボス）
+    const grade = enemy.tier
     // 勝利したものとしてドロップ生成＋ボスならチェックポイント解放
     const item = generateLoot({ floor, grade, rng })
     drops.push({ floor, grade, item })
@@ -63,6 +64,8 @@ console.log('\n====== 2. 1〜15階の自動周回シミュレーション ======
   check('チェックポイントが[1,6,11,16]と解放される', JSON.stringify(checkpoints) === '[1,6,11,16]',
     `実際: ${JSON.stringify(checkpoints)}`)
   check('全15階でドロップが生成される', drops.length === 15 && drops.every((d) => d.item))
+  check('ボスの階の敵はボス、それ以外は雑魚かエリート',
+    drops.every((d) => (isBossFloor(d.floor) ? d.grade === 'boss' : ['grunt', 'elite'].includes(d.grade))))
   const bossDrops = drops.filter((d) => d.grade === 'boss')
   check('ボスドロップはエピック以上確定', bossDrops.every((d) => ['epic', 'legendary', 'unique'].includes(d.item.rarity)),
     bossDrops.map((d) => d.item.rarity).join(','))

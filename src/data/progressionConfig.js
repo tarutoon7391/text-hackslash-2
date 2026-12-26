@@ -15,6 +15,7 @@ export const PROGRESSION_CONFIG = {
   // ===== 敵を倒した時の経験値：round(base × (1 + 階層×perFloor)) =====
   enemyExp: {
     grunt: 12,
+    elite: 30,
     boss: 60,
     perFloor: 0.15,
   },
@@ -33,6 +34,7 @@ export const PROGRESSION_CONFIG = {
   join: {
     // 倒した敵が起き上がって仲間になりたそうにする確率（戦闘に勝った時に1回だけ判定）
     gruntChance: 0.1, // 雑魚
+    eliteChance: 0.01, // エリート（GDD 13章の目安どおり。めったに仲間にならない当たり枠）
     bossChance: 0,    // ボスは仲間にならない
   },
 

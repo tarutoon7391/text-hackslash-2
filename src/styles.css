@@ -1062,6 +1062,19 @@ body::after {
 .enemy-hud { width: min(100%, 240px); text-align: center; }
 .enemy-hud .enemy-title { margin-bottom: 4px; text-shadow: 0 0 6px var(--glow); }
 .enemy-hud .effect-row { justify-content: center; }
+/* エリートの札（敵の名前の前） */
+.enemy-tier-tag {
+  display: inline-block;
+  font-size: 10px;
+  line-height: 1;
+  padding: 2px 5px;
+  margin-right: 6px;
+  border: 1px solid #ffd94a;
+  border-radius: 4px;
+  color: #ffd94a;
+  text-shadow: none;
+  vertical-align: middle;
+}
 .enemy-sprite { line-height: 0; animation: spriteIdle 1.6s steps(2, end) infinite; }
 .enemy-sprite.boss .pixel-sprite { width: 168px; height: 168px; }
 .pixel-sprite {

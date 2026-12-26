@@ -23,7 +23,7 @@ import { useProgressState, enemyExpFor } from './systems/progressState.js'
 import { useMonsterState, createMonsterFromEnemy, rollJoin, buildAllyForBattle, calcMonsterStats } from './systems/monsterState.js'
 import { usePersistentState } from './systems/saveStorage.js'
 import { buildPlayerStats } from './systems/playerStats.js'
-import { generateEnemy } from './systems/enemyGenerator.js'
+import { generateEnemy, enemyTier } from './systems/enemyGenerator.js'
 import { generateDrops } from './systems/lootSystem.js'
 import { createStarterEquipment } from './data/starterEquipment.js'
 import { JOBS } from './data/jobs.js'
@@ -99,14 +99,16 @@ export default function App() {
     setBattle(null)
     if (result === 'win' && floor != null) {
       const boss = isBossFloor(floor)
-      // ドロップ：欠片は必ず、装備は雑魚だとたまに・ボスは確定
+      // 倒した敵の格（雑魚／エリート／ボス）。ドロップと経験値はこの格で決まる
+      const grade = enemyTier(defeatedEnemy?.enemyDef ?? { isBoss: boss })
+      // ドロップ：欠片は必ず、装備は雑魚だとたまに・エリートは2回に1回くらい・ボスは確定
       // スキルの書は、装備より低い確率でたまに落ちる（その階の敵の属性のスキル）
-      const { item, shards, book } = generateDrops({ floor, grade: boss ? 'boss' : 'grunt' })
+      const { item, shards, book } = generateDrops({ floor, grade })
       if (item) inventory.addItem(item)
       if (book) progress.addBook(book)
       progress.addShards(shards.tier, shards.count)
       // 経験値：今の職業に入る
-      const exp = enemyExpFor({ floor, boss })
+      const exp = enemyExpFor({ floor, grade })
       const { before, after } = progress.gainExp(jobId, exp)
       // ボス撃破で次ブロックの先頭階（次のチェックポイント）を解放
       if (boss) dungeon.unlockCheckpoint(floor + 1)
@@ -115,7 +117,7 @@ export default function App() {
       const allyGain = partner ? monsterBox.gainExp(partner.id, exp) : null
       setRunHp(hpLeft)
       setRunAllyHp(allyHpLeft)
-      // 倒した敵がたまに起き上がって仲間になりたそうにする（ボスは無し）。連れていくかはリザルト画面で選ぶ
+      // 倒した敵がたまに起き上がって仲間になりたそうにする（確率は敵の格で決まる。ボスは無し）。連れていくかはリザルト画面で選ぶ
       const joinOffer = rollJoin(defeatedEnemy) ? createMonsterFromEnemy(defeatedEnemy) : null
       setLastResult({
         floor, item, shards, book, exp, joinOffer, joinState: joinOffer ? 'offer' : null, levelBefore: before.level, levelAfter: after.level,

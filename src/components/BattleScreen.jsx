@@ -363,6 +363,8 @@ export default function BattleScreen({ battle, setBattle, onExit, onOpenDictiona
           <div className="enemy-stage">
             <div className="enemy-hud">
               <div className="enemy-title">
+                {/* エリートは名前の前に小さな札を出す（雑魚より強く、ドロップと経験値が多い） */}
+                {enemyDef.tier === 'elite' && <span className="enemy-tier-tag elite">エリート</span>}
                 {/* 属性は文字で書かず、名前の色で表す（タップでその属性の説明） */}
                 <span className="elem-name" style={elemNameStyle(e.element)} onClick={(ev) => onElemChipTap(ev, e.element)}>
                   {e.name}

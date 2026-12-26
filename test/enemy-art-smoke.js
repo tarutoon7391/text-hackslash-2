@@ -10,7 +10,7 @@ import {
   buildSpritePalette, buildSpriteRuns, getSpriteSize, getSpriteAccent, resolveSpriteKey,
 } from '../src/data/enemySprites.js'
 import {
-  ALL_SPECIES, SPECIES_BY_ID, SPECIES_BY_ZONE, ENEMY_SPECIES_BY_BLOCK, SPRITE_SOURCES, getSpeciesForFloor,
+  ALL_SPECIES, SPECIES_BY_ID, SPECIES_BY_ZONE, ENEMY_SPECIES_BY_BLOCK, SPRITE_SOURCES, getSpeciesForFloor, getSpawnTableForFloor,
 } from '../src/data/enemySpecies.js'
 import { DUNGEON_CONFIG } from '../src/data/dungeonConfig.js'
 import { ELEMENT_COLORS } from '../src/data/colorPalette.js'
@@ -103,7 +103,7 @@ console.log('\n====== 2. 既存20種 ======')
     new Set(round2.map((sp) => sp.id)).size === 24 && round2.filter((sp) => sp.tier === 'boss').length === 6)
   check('2周目のボスは5階ごと（35・40・45・50・55・60階）で、絵は24×24',
     [35, 40, 45, 50, 55, 60].every((f) => { const sp = getSpeciesForFloor(f); return sp.tier === 'boss' && ENEMY_SPRITES[sp.id].length === 24 }))
-  check('2周目の各枠の2番目とエリートは、まだ出ない',
+  check('2周目の各枠の2番目とエリートは、その階の代表ではない（抽選で出る）',
     ROSTER.filter((e) => e.cycle === 2 && (e.slot.endsWith('2') || e.tier === 'elite')).every((e) => !round2.some((sp) => sp.id === e.id)))
   check('61〜65階は火の3周目（オニビ・コドレイク・サラマンダー・紅蓮竜）',
     [61, 62, 63, 64, 65].map((f) => getSpeciesForFloor(f)?.name).join(',') === 'オニビ,オニビ,コドレイク,サラマンダー,紅蓮竜')
@@ -113,8 +113,22 @@ console.log('\n====== 2. 既存20種 ======')
     new Set(round3.map((sp) => sp.id)).size === 24 && round3.filter((sp) => sp.tier === 'boss').length === 6)
   check('3周目のボスは5階ごと（65・70・75・80・85・90階）で、絵は24×24',
     [65, 70, 75, 80, 85, 90].every((f) => { const sp = getSpeciesForFloor(f); return sp.tier === 'boss' && ENEMY_SPRITES[sp.id].length === 24 }))
-  check('3周目の各枠の2番目とエリートは、まだ出ない',
+  check('3周目の各枠の2番目とエリートは、その階の代表ではない（抽選で出る）',
     ROSTER.filter((e) => e.cycle === 3 && (e.slot.endsWith('2') || e.tier === 'elite')).every((e) => !round3.some((sp) => sp.id === e.id)))
+  // 出かたの表（抽選の元）が名簿の枠と同じ：a1・a2＝1・2階目、b1・b2＝3階目、c1・c2＝4階目、エリート＝3・4階目、ボス＝5階目
+  const tableOk = ENEMY_SPECIES_BY_BLOCK.every((block, bi) => {
+    const inRoster = (slots) => ROSTER.filter((e) => e.element === block.zone && e.cycle === block.cycle && slots.includes(e.slot)).map((e) => e.id).join(',')
+    const at = (inBlock) => getSpawnTableForFloor(bi * 5 + inBlock)
+    const ids = (t) => t.candidates.map((sp) => sp.id).join(',')
+    return ids(at(1)) === inRoster(['a1', 'a2']) && ids(at(2)) === inRoster(['a1', 'a2']) && ids(at(3)) === inRoster(['b1', 'b2']) &&
+      ids(at(4)) === inRoster(['c1', 'c2']) && ids(at(5)) === inRoster(['boss']) &&
+      at(1).elite === null && at(2).elite === null && at(5).elite === null &&
+      at(3).elite.id === inRoster(['elite']) && at(4).elite.id === inRoster(['elite'])
+  })
+  check('出かたの表が名簿の枠どおり（18ブロックとも：候補2種・エリート1種・ボス1種）', tableOk)
+  const reachable = new Set(Array.from({ length: 90 }, (_, i) => getSpawnTableForFloor(i + 1)).flatMap((t) => [...t.candidates, t.elite].filter(Boolean).map((sp) => sp.id)))
+  check('出かたの表に144種ぜんぶが載っている（出ない種族がいない）', reachable.size === 144 && ROSTER.every((e) => reachable.has(e.id)))
+  check('どのブロックもエリートは1種', ENEMY_SPECIES_BY_BLOCK.every((b) => b.elite && b.elite.tier === 'elite' && b.species.every((sp) => sp.tier !== 'elite')))
   check('91階以降は種族なし（汎用の敵）', getSpeciesForFloor(91) === null && getSpeciesForFloor(120) === null)
   check('同じキーの絵が2つのファイルにない',
     Object.values(SPRITE_SOURCES).reduce((n, s) => n + Object.keys(s).length, 0) === new Set(Object.values(SPRITE_SOURCES).flatMap((s) => Object.keys(s))).size)

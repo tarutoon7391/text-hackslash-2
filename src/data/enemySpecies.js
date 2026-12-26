@@ -2,7 +2,8 @@
 // ブロック内の出かた：1・2階目＝同じ敵／3階目・4階目＝それぞれ別の敵／5階目＝ボス
 // 種族の id は見た目（ドット絵）のキーも兼ねる
 // ステータスは今のところ種族で変えていない（階層で決まる。enemyGenerator.js）
-// 今ゲームに出るのは1〜3周目（1〜90階）の、各枠の1番目とボス。種族がいない階（91階以降）は、従来の汎用の敵（◯の魔獣／◯の守護者）が出る
+// 1〜3周目（1〜90階）は、枠ごとに候補2種から抽選で出る。3・4階目はたまにエリートが雑魚の代わりに出る
+// 種族がいない階（91階以降）は、従来の汎用の敵（◯の魔獣／◯の守護者）が出る
 import { SPECIES as FIRE, SPRITES as FIRE_SPRITES } from './species/fire.js'
 import { SPECIES as WATER, SPRITES as WATER_SPRITES } from './species/water.js'
 import { SPECIES as THUNDER, SPRITES as THUNDER_SPRITES } from './species/thunder.js'
@@ -20,7 +21,7 @@ export const SPRITE_SOURCES = {
   earth: EARTH_SPRITES, light: LIGHT_SPRITES, dark: DARK_SPRITES, bosses: BOSS_SPRITES,
 }
 
-// 格：雑魚／エリート／ボス（エリートはまだゲームに出していない）
+// 格：雑魚／エリート／ボス
 export const SPECIES_TIERS = { grunt: '雑魚', elite: 'エリート', boss: 'ボス' }
 
 // 系統（見た目の分類。今は表示にも強さにも使っていない）
@@ -39,21 +40,42 @@ export const SPECIES_BY_ID = Object.fromEntries(ALL_SPECIES.map((sp) => [sp.id, 
 export const PLAYABLE_CYCLES = 3
 
 // 5階ブロックごとの種族（1周目の火→…→闇、2周目の火→…の順）
-// zone：そのブロックの属性。cycle：何周目か。species：そのブロックに出る種族（エリートはまだ出さない）
-// 各枠（1・2階目／3階目／4階目）に候補が2種いる時は、ファイルで先に書いた1番目だけが出る（抽選はまだ無い）
+// zone：そのブロックの属性。cycle：何周目か
+// species：そのブロックの雑魚とボス（エリート以外）。ファイルに書いた順
+// elite：そのブロックのエリート（いなければ null）
 export const ENEMY_SPECIES_BY_BLOCK = Array.from({ length: PLAYABLE_CYCLES }, (_, i) => i + 1).flatMap((cycle) =>
-  Object.entries(SPECIES_BY_ZONE).map(([zone, list]) => ({
-    zone,
-    cycle,
-    species: list.filter((sp) => sp.cycle === cycle && sp.tier !== 'elite'),
-  })))
+  Object.entries(SPECIES_BY_ZONE).map(([zone, list]) => {
+    const inCycle = list.filter((sp) => sp.cycle === cycle)
+    return {
+      zone,
+      cycle,
+      species: inCycle.filter((sp) => sp.tier !== 'elite'),
+      elite: inCycle.find((sp) => sp.tier === 'elite') || null,
+    }
+  }))
 
-// 階層→種族（未定義の階はnull）
-export function getSpeciesForFloor(floor, blockSize = 5) {
-  const block = ENEMY_SPECIES_BY_BLOCK[Math.floor((floor - 1) / blockSize)]
+function blockForFloor(floor, blockSize) {
+  return ENEMY_SPECIES_BY_BLOCK[Math.floor((floor - 1) / blockSize)] || null
+}
+
+// 階層→その階に出る種族の表（未定義の階は null）
+// candidates：その階の枠の候補（雑魚の階は2種、ボスの階は1種。ファイルに書いた順）。この中から同じ確率で1種が出る
+// elite：その階でたまに雑魚の代わりに出るエリート（出ない階は null）
+// 実際の抽選は enemyGenerator.js の rollSpeciesForFloor、エリートの出る確率は dungeonConfig.js の spawn.eliteChance
+export function getSpawnTableForFloor(floor, blockSize = 5) {
+  const block = blockForFloor(floor, blockSize)
   if (!block) return null
   const inBlock = ((floor - 1) % blockSize) + 1
-  return block.species.find((sp) => sp.floors.includes(inBlock)) || null
+  const candidates = block.species.filter((sp) => sp.floors.includes(inBlock))
+  if (candidates.length === 0) return null
+  const elite = block.elite && block.elite.floors.includes(inBlock) ? block.elite : null
+  return { candidates, elite }
+}
+
+// 階層→その階の枠の1番目の候補（未定義の階は null）。抽選はしない
+// 実際に出る敵は抽選で決まる（getSpawnTableForFloor と enemyGenerator.js）。これは一覧やテストで「その階の代表」を見るための物
+export function getSpeciesForFloor(floor, blockSize = 5) {
+  return getSpawnTableForFloor(floor, blockSize)?.candidates[0] || null
 }
 
 // ===== 見た目 =====

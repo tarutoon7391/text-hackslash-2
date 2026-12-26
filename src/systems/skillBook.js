@@ -24,7 +24,7 @@ function rollWeighted(weights, rng) {
 }
 
 // 書の中身（スキルID）を1つ決める
-// element：敵の属性／grade：'grunt' | 'boss'（装備ドロップと同じレア度表を使う）
+// element：敵の属性／grade：'grunt' | 'elite' | 'boss'（装備ドロップと同じレア度表を使う）
 export function generateSkillBook({ element, grade, rng = Math.random }) {
   const pool = SKILLS_ELEMENTAL.filter((sk) => sk.element === element)
   if (pool.length === 0) return null

@@ -17,6 +17,8 @@
 
 敵の種族と絵は属性ごとのファイル（`src/data/species/`）にある。雑魚・エリートは16×16、ボスは24×24で、色は属性色＋種族ごとの副色から自動で作る。
 
+1〜90階は、雑魚の階で枠ごとに候補2種から抽選で1種が出て、3・4階目はたまにエリートが出る（144種。91階以降は汎用の敵）。出かたの数値は `src/data/dungeonConfig.js` の `spawn` と `enemy.elite`。
+
 - 仕様と絵を足す流れ：`docs/enemy-art/README.md`
 - 絵のルール：`docs/enemy-art/RULES.md`
 - 144種の名簿：`docs/enemy-art/roster.md`（元データは `tools/enemy-art/roster.js`）

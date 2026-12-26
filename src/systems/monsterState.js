@@ -6,19 +6,27 @@
 import { PROGRESSION_CONFIG } from '../data/progressionConfig.js'
 import { usePersistentState } from './saveStorage.js'
 import { applyJobExp } from './progressState.js'
+import { enemyTier } from './enemyGenerator.js'
+import { SPECIES_BY_ID } from '../data/enemySpecies.js'
 
 export const MONSTER_BOX_MAX = PROGRESSION_CONFIG.monster.maxBox
 
-// 戦闘中の敵（battle.enemy）から、仲間として保存する情報を作る（純関数）
-// 戦闘で減ったHPではなく、その敵の本来のステータス（最大HP）を記録する
 // 倒した敵が起き上がって仲間になりたそうにするかの判定（戦闘に勝った時に1回だけ呼ぶ）
-// ボスは仲間にならない。rng は 0〜1 の乱数関数
+// 確率は敵の格で決まる（雑魚／エリート／ボス）。ボスは仲間にならない。rng は 0〜1 の乱数関数
 export function rollJoin(enemy, rng = Math.random) {
-  const { gruntChance, bossChance } = PROGRESSION_CONFIG.join
-  const chance = enemy?.enemyDef?.isBoss ? bossChance : gruntChance
+  const { gruntChance, eliteChance, bossChance } = PROGRESSION_CONFIG.join
+  const chance = { grunt: gruntChance, elite: eliteChance, boss: bossChance }[enemyTier(enemy?.enemyDef)] ?? 0
   return chance > 0 && rng() < chance
 }
 
+// 絵のキー名から種族IDを割り出す（種族の id は絵のキーも兼ねているので、同じ文字列）
+// 種族の絵でない時（汎用の絵・絵なし・知らないキー）は null
+export function speciesIdFromSprite(sprite) {
+  return typeof sprite === 'string' && SPECIES_BY_ID[sprite] ? sprite : null
+}
+
+// 戦闘中の敵（battle.enemy）から、仲間として保存する情報を作る（純関数）
+// 戦闘で減ったHPではなく、その敵の本来のステータス（最大HP）を記録する
 export function createMonsterFromEnemy(enemy, { now = Date.now(), rand = Math.random } = {}) {
   const def = enemy.enemyDef || {}
   return {
@@ -27,6 +35,8 @@ export function createMonsterFromEnemy(enemy, { now = Date.now(), rand = Math.ra
     element: enemy.element || null,
     floor: def.floor ?? null,
     isBoss: Boolean(def.isBoss),
+    // 種族ID（汎用の敵は null）。絵は今までどおり sprite のキーで覚える
+    speciesId: def.speciesId ?? speciesIdFromSprite(def.sprite),
     sprite: def.sprite || null,
     // 仲間にした時点のステータス（レベル1の基礎値として使う）
     stats: {
@@ -83,6 +93,8 @@ export function migrateMonsters(saved) {
       floor: Number.isFinite(m.floor) ? m.floor : null,
       isBoss: Boolean(m.isBoss),
       sprite: m.sprite ?? null,
+      // 種族IDが無い古いセーブは、絵のキー名から補う（絵のキーそのものは変えない）
+      speciesId: typeof m.speciesId === 'string' && SPECIES_BY_ID[m.speciesId] ? m.speciesId : speciesIdFromSprite(m.sprite),
       stats: { hp: 0, atk: 0, def: 0, spd: 0, ...(m.stats || {}) },
       level: Number.isFinite(m.level) && m.level >= 1 ? Math.floor(m.level) : 1,
       exp: Number.isFinite(m.exp) && m.exp >= 0 ? Math.floor(m.exp) : 0,

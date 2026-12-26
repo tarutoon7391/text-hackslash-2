@@ -6,7 +6,7 @@
 // 並び：属性6つ × 3周 × 8種（雑魚6・エリート1・ボス1）
 // 枠（slot）：a＝ブロックの1・2階目／b＝3階目／c＝4階目。各枠に候補が2種（a1・a2 など）で、どちらかが出る
 //             elite＝3・4階目でたまに雑魚の代わりに出る／boss＝5階目
-// ※抽選で出す仕組みとエリートはまだゲームに入っていない。今ゲームに出るのは既存20種（各枠の1番目とボス）だけ
+// ※抽選とエリートは2026-12-27にゲームに入れた（src/systems/enemyGenerator.js）。エリートの出る確率は dungeonConfig.js の spawn.eliteChance
 //
 // 1行の並び：[枠, id, 名前, 系統, ステータスの型, 立ち方, 見た目のひとこと]
 //   id：見た目のキーも兼ねる。既存20種の id は仲間の保存データが使っているので変えない
@@ -25,7 +25,7 @@ export const STAT_TYPES = {
 
 export const STANCES = { ground: '地面に立つ', float: '浮いている' }
 
-// 枠→ブロック内の階（エリートは3・4階目に出る案）
+// 枠→ブロック内の階（エリートは3・4階目に、たまに雑魚の代わりに出る）
 export const SLOT_FLOORS = { a: [1, 2], b: [3], c: [4], elite: [3, 4], boss: [5] }
 export const SLOT_ORDER = ['a1', 'a2', 'b1', 'b2', 'c1', 'c2', 'elite', 'boss']
 export const ZONE_ORDER = ['fire', 'water', 'thunder', 'earth', 'light', 'dark']

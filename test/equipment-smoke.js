@@ -26,12 +26,14 @@ import { SKILLS_ELEMENTAL } from '../src/data/skills_elemental.js'
 import { applyJobExp, expToNextLevel, enemyExpFor, shardTierForFloor } from '../src/systems/progressState.js'
 import { migrateItems } from '../src/systems/inventoryState.js'
 import { createBattle, beginRound, stepBattle } from '../src/systems/battleEngine.js'
-import { generateEnemy } from '../src/systems/enemyGenerator.js'
+import { generateEnemy, rollSpeciesForFloor, enemyTier } from '../src/systems/enemyGenerator.js'
 import {
   createMonsterFromEnemy, migrateMonsters, calcMonsterStats, buildAllyForBattle, applyMonsterExp, MONSTER_BOX_MAX,
-  rollJoin,
+  rollJoin, speciesIdFromSprite,
 } from '../src/systems/monsterState.js'
-import { ENEMY_SPECIES_BY_BLOCK, SPECIES_SPRITES, getSpeciesForFloor } from '../src/data/enemySpecies.js'
+import {
+  ENEMY_SPECIES_BY_BLOCK, SPECIES_SPRITES, ALL_SPECIES, SPECIES_BY_ID, getSpeciesForFloor, getSpawnTableForFloor,
+} from '../src/data/enemySpecies.js'
 import { ENEMY_SPRITES, resolveSpriteKey } from '../src/data/enemySprites.js'
 import { DUNGEON_CONFIG } from '../src/data/dungeonConfig.js'
 import { getElementMultiplier, ELEMENT_IDS } from '../src/data/elements.js'
@@ -294,6 +296,11 @@ console.log('\n【8】職業レベル・実ステータス')
   check('敵の経験値：深い階・ボスほど多い',
     enemyExpFor({ floor: 10, boss: false }) > enemyExpFor({ floor: 1, boss: false }) &&
     enemyExpFor({ floor: 5, boss: true }) > enemyExpFor({ floor: 5, boss: false }))
+  check('敵の経験値：格で渡しても同じ（雑魚＜エリート＜ボス）',
+    enemyExpFor({ floor: 4, grade: 'grunt' }) === enemyExpFor({ floor: 4, boss: false }) &&
+    enemyExpFor({ floor: 5, grade: 'boss' }) === enemyExpFor({ floor: 5, boss: true }) &&
+    enemyExpFor({ floor: 4, grade: 'grunt' }) < enemyExpFor({ floor: 4, grade: 'elite' }) &&
+    enemyExpFor({ floor: 4, grade: 'elite' }) < enemyExpFor({ floor: 4, grade: 'boss' }))
   check('欠片ランク：5階ごとに1上がる', shardTierForFloor(1) === 1 && shardTierForFloor(5) === 1 && shardTierForFloor(6) === 2)
 
   const sword = { id: 'w', slot: 'weapon', weaponType: 'greatsword', atk: 10, plus: 5, plusExp: 0, skills: [], enchants: [{ enchantId: 'atkPct', value: 10 }, { enchantId: 'critDamagePct', value: 20 }] }
@@ -454,6 +461,13 @@ console.log('\n【10】倒すと起き上がって仲間になる')
   check('雑魚は乱数が確率未満なら起き上がる', rollJoin(grunt.enemy, () => cfg.gruntChance - 0.001) === true)
   check('雑魚でも乱数が確率以上なら起き上がらない', rollJoin(grunt.enemy, () => cfg.gruntChance) === false)
   check('ボスは絶対に起き上がらない', rollJoin(boss.enemy, () => 0) === false)
+  // エリート（3階で、エリートの抽選に当たった敵）
+  const elite = createBattle({ jobId: 'swordsman', weapon, enemyDef: generateEnemy({ floor: 3, rng: () => 0 }), seed: 1 })
+  check('エリートは雑魚より低い確率で起き上がる（設定どおり）',
+    elite.enemy.enemyDef.tier === 'elite' && cfg.eliteChance > 0 && cfg.eliteChance < cfg.gruntChance &&
+    rollJoin(elite.enemy, () => cfg.eliteChance - 0.0001) === true && rollJoin(elite.enemy, () => cfg.eliteChance) === false)
+  check('格の無い古い形の敵データは、今までどおり雑魚かボスかで判定する',
+    rollJoin({ enemyDef: { isBoss: false } }, () => cfg.gruntChance - 0.001) === true && rollJoin({ enemyDef: { isBoss: true } }, () => 0) === false)
   let hits = 0
   let seedv = 12345
   const rng = () => { seedv = (seedv * 1664525 + 1013904223) % 4294967296; return seedv / 4294967296 }
@@ -478,48 +492,161 @@ console.log('\n【10】倒すと起き上がって仲間になる')
   const migrated = migrateMonsters([{ id: 'm1', name: '古い仲間' }, null, { name: 'IDなし' }])
   check('旧セーブの仲間データも読める（不足項目を補完）',
     migrated.length === 1 && migrated[0].stats.hp === 0 && migrated[0].element === null && migrated[0].isBoss === false)
+
+  // 種族ID（2026-12 追加）。絵は今までどおり sprite のキーで覚え、種族IDは別に持つ
+  check('新しく仲間にした敵には種族IDが入る（絵のキーと同じ）',
+    mon.speciesId === success.enemy.enemyDef.speciesId && mon.speciesId === mon.sprite && Boolean(SPECIES_BY_ID[mon.speciesId]))
+  // 2026-12-26 までのセーブの形（speciesId なし）。絵のキーは既存20種・1〜3周目の種族・汎用（null）のどれか
+  const oldSave = [
+    { id: 'a', name: 'ヒノコ', element: 'fire', floor: 1, isBoss: false, sprite: 'ember', stats: { hp: 64, atk: 7, def: 6, spd: 9 }, level: 3, exp: 12, recruitedAt: 5 },
+    { id: 'b', name: '闇の魔獣', element: 'dark', floor: 27, isBoss: false, sprite: null, stats: { hp: 173, atk: 20, def: 17, spd: 23 }, level: 1, exp: 0, recruitedAt: 6 },
+    { id: 'c', name: 'ランタンインプ', element: 'fire', floor: 31, isBoss: false, sprite: 'lanternImp', stats: { hp: 190, atk: 22, def: 19, spd: 25 }, level: 2, exp: 1, recruitedAt: 7 },
+    { id: 'd', name: 'なぞの敵', element: 'water', floor: 8, isBoss: false, sprite: 'noSuchSprite', stats: { hp: 1, atk: 1, def: 1, spd: 1 }, level: 1, exp: 0, recruitedAt: 8 },
+  ]
+  const loaded = migrateMonsters(JSON.parse(JSON.stringify(oldSave)))
+  check('旧セーブ：種族IDが絵のキー名から補われる（汎用の敵・知らないキーは null）',
+    loaded.map((m) => m.speciesId).join(',') === 'ember,,lanternImp,')
+  check('旧セーブ：種族ID以外は1つも変わらない（名前・絵のキー・ステータス・レベル・経験値）',
+    loaded.every((m, i) => { const { speciesId, ...rest } = m; return JSON.stringify(rest) === JSON.stringify(oldSave[i]) }))
+  check('旧セーブ：絵は今までと同じ物が出る（知らないキーと汎用の敵は魔獣の絵）',
+    loaded.map((m) => resolveSpriteKey({ isBoss: m.isBoss, sprite: m.sprite })).join(',') === 'ember,beast,lanternImp,beast')
+  check('旧セーブ：読み直しても同じ結果（2回かけても変わらない）',
+    JSON.stringify(migrateMonsters(loaded)) === JSON.stringify(loaded))
+  check('旧セーブ：戦闘に出せて、ステータスも前と同じ',
+    loaded.every((m, i) => JSON.stringify(calcMonsterStats(m)) === JSON.stringify(calcMonsterStats(oldSave[i])) && buildAllyForBattle(m).sprite === oldSave[i].sprite))
+  check('壊れた種族IDは絵のキーから直す', migrateMonsters([{ id: 'e', name: 'x', sprite: 'fireBat', speciesId: 'zzz' }])[0].speciesId === 'fireBat' &&
+    migrateMonsters([{ id: 'e', name: 'x', sprite: null, speciesId: 123 }])[0].speciesId === null)
+  check('絵のキー→種族ID：全144種で同じ文字列、汎用の絵は null',
+    ALL_SPECIES.length === 144 && ALL_SPECIES.every((sp) => speciesIdFromSprite(sp.id) === sp.id) &&
+    speciesIdFromSprite('beast') === null && speciesIdFromSprite('guardian') === null && speciesIdFromSprite(null) === null)
 }
 
 // ============================================================
-// 11. 敵の種族（1〜25階）
+// 11. 敵の種族と出かた（枠ごとの抽選・エリート）
 // ============================================================
-console.log('\n【11】敵の種族')
+console.log('\n【11】敵の種族と出かた（抽選・エリート）')
 {
-  const names = (from) => [0, 1, 2, 3, 4].map((i) => generateEnemy({ floor: from + i }).name)
+  // 乱数の決め打ち：エリートの抽選（eliteChance 未満で当たり）→ 候補の抽選（0.5未満で1番目）の順に使う
+  const FIRST = () => 0.2   // エリートに外れて、候補の1番目
+  const SECOND = () => 0.9  // エリートに外れて、候補の2番目
+  const ELITE = () => 0     // エリートが出る階ではエリート（出ない階では候補の1番目）
+  const eliteChance = DUNGEON_CONFIG.spawn.eliteChance
+  const run = (rng, from = 1, to = 90) => { const out = []; for (let f = from; f <= to; f++) out.push(generateEnemy({ floor: f, rng })); return out }
+
+  // --- 各枠の1番目だけを引くと、抽選を入れる前（2026-12-26 まで）と同じ並びになる ---
+  const first = run(FIRST)
+  const names = (list, from) => [0, 1, 2, 3, 4].map((i) => list[from - 1 + i].name)
   let patternOk = true
-  for (let blk = 0; blk < 5; blk++) {
-    const n = names(blk * 5 + 1)
-    // 1・2階目は同じ敵、3・4・5階目はそれぞれ別の敵（ブロック内で4種類）
+  for (let blk = 0; blk < 18; blk++) {
+    const n = names(first, blk * 5 + 1)
     if (!(n[0] === n[1] && new Set(n).size === 4)) patternOk = false
   }
-  check('各ブロック：1・2階目が同じ敵、3〜5階目は別々（計4種類）', patternOk)
-  const all = []
-  for (let f = 1; f <= 25; f++) all.push(generateEnemy({ floor: f }))
-  check('25階までで20種類の敵が出る', new Set(all.map((e) => e.name)).size === 20)
-  check('5階ごとの最後はボス', all.filter((e) => e.isBoss).map((e) => e.floor).join(',') === '5,10,15,20,25')
+  check('1番目だけ引くと：各ブロックで1・2階目が同じ敵、3〜5階目は別々（計4種類）', patternOk)
+  check('1番目だけ引くと：25階までで既存の20種類', new Set(first.slice(0, 25).map((e) => e.name)).size === 20)
+  check('1番目だけ引くと：1〜5階はヒノコ・ヒノコ・フレイムバット・マグマトカゲ・炎の魔人', names(first, 1).join(',') === 'ヒノコ,ヒノコ,フレイムバット,マグマトカゲ,炎の魔人')
+  check('1番目だけ引くと：getSpeciesForFloor（その階の代表）と同じ敵', first.every((e) => e.speciesId === getSpeciesForFloor(e.floor).id))
+  check('5階ごとの最後はボス', first.filter((e) => e.isBoss).map((e) => e.floor).join(',') === Array.from({ length: 18 }, (_, i) => (i + 1) * 5).join(','))
   check('種族の属性がゾーンの属性と一致',
-    ENEMY_SPECIES_BY_BLOCK.every((b, i) => b.zone === DUNGEON_CONFIG.zoneRotation[i % DUNGEON_CONFIG.zoneRotation.length]) && all.every((e, i) => e.element === ENEMY_SPECIES_BY_BLOCK[Math.floor(i / 5)].zone))
-  check('全種族に見た目がある（雑魚16x16・ボス24x24）',
-    all.every((e) => { const rows = ENEMY_SPRITES[resolveSpriteKey(e)]; const size = e.isBoss ? 24 : 16; return rows === SPECIES_SPRITES[e.speciesId] && rows.length === size && rows.every((r) => r.length === size) }))
-  const darkFirst = generateEnemy({ floor: 26 })
-  check('26階は闇の種族（ヤミダマ）が出る',
-    darkFirst.speciesId === 'shadeBall' && darkFirst.name === 'ヤミダマ' && resolveSpriteKey(darkFirst) === 'shadeBall')
-  const round2First = generateEnemy({ floor: 31 })
-  check('31階は火の2周目（ランタンインプ）が出る',
-    round2First.speciesId === 'lanternImp' && round2First.name === 'ランタンインプ' && round2First.element === 'fire' && resolveSpriteKey(round2First) === 'lanternImp')
-  const round2Boss = generateEnemy({ floor: 60 })
+    ENEMY_SPECIES_BY_BLOCK.every((b, i) => b.zone === DUNGEON_CONFIG.zoneRotation[i % DUNGEON_CONFIG.zoneRotation.length]) && first.every((e, i) => e.element === ENEMY_SPECIES_BY_BLOCK[Math.floor(i / 5)].zone))
+
+  // --- 各枠の2番目 ---
+  const second = run(SECOND)
+  check('2番目を引くと：1〜5階はヒダネネズミ・ヒダネネズミ・ホムラガ・カザンガメ・炎の魔人', names(second, 1).join(',') === 'ヒダネネズミ,ヒダネネズミ,ホムラガ,カザンガメ,炎の魔人')
+  check('2番目を引くと：雑魚の階は全部、1番目と違う敵（ボスは同じ）',
+    second.every((e, i) => (e.isBoss ? e.speciesId === first[i].speciesId : e.speciesId !== first[i].speciesId)))
+  check('2番目を引いても、ステータスは1番目と同じ（種族でステータスは変えていない）',
+    second.every((e, i) => JSON.stringify(e.stats) === JSON.stringify(first[i].stats)))
+
+  // --- エリート ---
+  const elite = run(ELITE)
+  const eliteFloors = elite.filter((e) => e.tier === 'elite').map((e) => e.floor)
+  check('エリートが出るのは各ブロックの3・4階目だけ（1〜90階で36の階）',
+    eliteFloors.length === 36 && eliteFloors.every((f) => [3, 4].includes(((f - 1) % 5) + 1)))
+  check('エリートは種族の格もエリート、ボスではない', elite.filter((e) => e.tier === 'elite').every((e) => SPECIES_BY_ID[e.speciesId].tier === 'elite' && e.isBoss === false))
+  check('3・4階はホムラギツネ、33・34階はブレイズナイト、88・89階はデュラハン',
+    [3, 4, 33, 34, 88, 89].map((f) => elite[f - 1].name).join(',') === 'ホムラギツネ,ホムラギツネ,ブレイズナイト,ブレイズナイト,デュラハン,デュラハン')
+  check('エリートの当たり外れの境目が設定どおり',
+    generateEnemy({ floor: 3, rng: () => eliteChance - 0.0001 }).tier === 'elite' && generateEnemy({ floor: 3, rng: () => eliteChance }).tier === 'grunt')
+  check('1・2階目とボスの階には、乱数が何でもエリートは出ない',
+    [1, 2, 5, 6, 7, 10, 31, 32, 35, 90].every((f) => elite[f - 1].tier !== 'elite'))
+  const cmp = (f) => ({ g: first[f - 1].stats, e: elite[f - 1].stats })
+  check('エリートは同じ階の雑魚より強い（HP・ATK・DEF が上、SPDは同じ以上）',
+    eliteFloors.every((f) => { const { g, e } = cmp(f); return e.hp > g.hp && e.atk > g.atk && e.def > g.def && e.spd >= g.spd }))
+  check('エリートのHPは同じ階の雑魚の約1.5倍', eliteFloors.every((f) => { const { g, e } = cmp(f); return Math.abs(e.hp / g.hp - 1.5) < 0.03 }))
+  check('エリートはそのブロックのボスより弱い（HP・ATK・DEF すべて下）',
+    eliteFloors.every((f) => { const b = first[Math.ceil(f / 5) * 5 - 1].stats; const e = elite[f - 1].stats; return e.hp < b.hp && e.atk < b.atk && e.def < b.def }))
+  check('エリートの絵は16×16（雑魚と同じ大きさ）で、絵がある',
+    elite.filter((e) => e.tier === 'elite').every((e) => { const rows = ENEMY_SPRITES[resolveSpriteKey(e)]; return rows === SPECIES_SPRITES[e.speciesId] && rows.length === 16 }))
+
+  // --- 全員が出る ---
+  const seen = new Set([...first, ...second, ...elite].map((e) => e.speciesId))
+  check('1番目・2番目・エリートを合わせると、144種ぜんぶが出る', seen.size === 144 && ALL_SPECIES.every((sp) => seen.has(sp.id)))
+  check('各階の表：雑魚の階は候補2種、ボスの階は1種。3・4階目だけエリートがいる',
+    Array.from({ length: 90 }, (_, i) => i + 1).every((f) => {
+      const t = getSpawnTableForFloor(f); const inBlock = ((f - 1) % 5) + 1
+      return t.candidates.length === (inBlock === 5 ? 1 : 2) && Boolean(t.elite) === (inBlock === 3 || inBlock === 4)
+    }))
+  check('全種族に見た目がある（雑魚・エリート16x16、ボス24x24）',
+    [...first, ...second, ...elite].every((e) => { const rows = ENEMY_SPRITES[resolveSpriteKey(e)]; const size = e.isBoss ? 24 : 16; return rows === SPECIES_SPRITES[e.speciesId] && rows.length === size && rows.every((r) => r.length === size) }))
+
+  // --- 本物の乱数で回した時の割合 ---
+  const rng = createSeededRng(20261227)
+  const tally = {}
+  const N = 20000
+  for (let i = 0; i < N; i++) for (const f of [1, 3, 4, 5]) { const sp = rollSpeciesForFloor(f, rng); tally[`${f}:${sp.id}`] = (tally[`${f}:${sp.id}`] || 0) + 1 }
+  const rate = (key) => (tally[key] || 0) / N
+  check('1階：ヒノコとヒダネネズミが半々', Math.abs(rate('1:ember') - 0.5) < 0.02 && Math.abs(rate('1:cinderMouse') - 0.5) < 0.02, `(${(rate('1:ember') * 100).toFixed(1)}% / ${(rate('1:cinderMouse') * 100).toFixed(1)}%)`)
+  check('3階：エリートが設定の確率で出て、残りを2種で半々',
+    Math.abs(rate('3:flameFox') - eliteChance) < 0.01 && Math.abs(rate('3:fireBat') - (1 - eliteChance) / 2) < 0.02 && Math.abs(rate('3:flareMoth') - (1 - eliteChance) / 2) < 0.02,
+    `(エリート${(rate('3:flameFox') * 100).toFixed(1)}% / ${(rate('3:fireBat') * 100).toFixed(1)}% / ${(rate('3:flareMoth') * 100).toFixed(1)}%)`)
+  check('4階：同じくエリートが設定の確率', Math.abs(rate('4:flameFox') - eliteChance) < 0.01)
+  check('5階：必ずボス（炎の魔人）', rate('5:flameDjinn') === 1)
+  check('ボスの階と91階以降は乱数を使わない', (() => { let n = 0; const count = () => { n++; return 0.5 }; generateEnemy({ floor: 5, rng: count }); generateEnemy({ floor: 91, rng: count }); return n === 0 })())
+
+  // --- 個別の階（周ごと） ---
+  const darkFirst = first[25]
+  check('26階は闇の種族（1番目はヤミダマ、2番目はヨナキガラス）',
+    darkFirst.speciesId === 'shadeBall' && darkFirst.name === 'ヤミダマ' && resolveSpriteKey(darkFirst) === 'shadeBall' && second[25].name === 'ヨナキガラス')
+  const round2First = first[30]
+  check('31階は火の2周目（1番目はランタンインプ、2番目はかまどつぼ）',
+    round2First.speciesId === 'lanternImp' && round2First.element === 'fire' && resolveSpriteKey(round2First) === 'lanternImp' && second[30].name === 'かまどつぼ')
+  const round2Boss = first[59]
   check('60階は闇の2周目のボス（吸血鬼伯爵・24x24）',
-    round2Boss.isBoss && round2Boss.speciesId === 'vampireCount' && ENEMY_SPRITES[resolveSpriteKey(round2Boss)].length === 24)
-  const round3First = generateEnemy({ floor: 61 })
-  check('61階は火の3周目（オニビ）が出る',
-    round3First.speciesId === 'onibi' && round3First.name === 'オニビ' && round3First.element === 'fire' && resolveSpriteKey(round3First) === 'onibi')
-  const round3Boss = generateEnemy({ floor: 90 })
+    round2Boss.isBoss && round2Boss.tier === 'boss' && round2Boss.speciesId === 'vampireCount' && ENEMY_SPRITES[resolveSpriteKey(round2Boss)].length === 24)
+  const round3First = first[60]
+  check('61階は火の3周目（1番目はオニビ、2番目はハイカブリ）',
+    round3First.speciesId === 'onibi' && round3First.element === 'fire' && resolveSpriteKey(round3First) === 'onibi' && second[60].name === 'ハイカブリ')
+  const round3Boss = first[89]
   check('90階は闇の3周目のボス（常闇の冥竜・24x24）',
     round3Boss.isBoss && round3Boss.speciesId === 'abyssDragon' && ENEMY_SPRITES[resolveSpriteKey(round3Boss)].length === 24)
-  const beyond = generateEnemy({ floor: 91 })
-  check('91階以降は汎用の敵にフォールバックする',
-    getSpeciesForFloor(91) === null && beyond.speciesId === null && beyond.name.includes('魔獣') && resolveSpriteKey(beyond) === 'beast')
-  check('種族が付いてもステータスは階層で決まる（1階と2階で伸びる）', all[1].stats.hp > all[0].stats.hp)
+  const beyond = generateEnemy({ floor: 91, rng: ELITE })
+  const beyond93 = generateEnemy({ floor: 93, rng: ELITE })
+  check('91階以降は汎用の敵のまま（抽選もエリートも無い）',
+    getSpeciesForFloor(91) === null && getSpawnTableForFloor(93) === null && beyond.speciesId === null && beyond.name.includes('魔獣') && resolveSpriteKey(beyond) === 'beast' &&
+    beyond93.tier === 'grunt' && beyond93.speciesId === null)
+  check('種族が付いてもステータスは階層で決まる（1階と2階で伸びる）', first[1].stats.hp > first[0].stats.hp)
+  check('雑魚とボスのステータスは抽選を入れる前と同じ（1階 HP64/ATK7、5階ボス HP155/ATK17）',
+    first[0].stats.hp === 64 && first[0].stats.atk === 7 && first[4].stats.hp === 155 && first[4].stats.atk === 17)
+  check('敵データの格：雑魚／エリート／ボス', enemyTier(first[0]) === 'grunt' && enemyTier(elite[2]) === 'elite' && enemyTier(first[4]) === 'boss' &&
+    enemyTier({ isBoss: true }) === 'boss' && enemyTier({}) === 'grunt' && enemyTier({ tier: 'zzz', isBoss: false }) === 'grunt')
+
+  // --- エリートのドロップ ---
+  const drng = createSeededRng(555)
+  const rar = { grunt: {}, elite: {}, boss: {} }
+  let equip = { grunt: 0, elite: 0, boss: 0 }
+  let shardSum = { grunt: 0, elite: 0, boss: 0 }
+  const M = 4000
+  for (let i = 0; i < M; i++) for (const grade of ['grunt', 'elite', 'boss']) {
+    const d = generateDrops({ floor: 4, grade, rng: drng })
+    shardSum[grade] += d.shards.count
+    if (d.item) { equip[grade]++; rar[grade][d.item.rarity] = (rar[grade][d.item.rarity] || 0) + 1 }
+  }
+  check('エリートの装備ドロップ率は雑魚とボスの間（設定どおり）',
+    equip.grunt < equip.elite && equip.elite < equip.boss && Math.abs(equip.elite / M - DUNGEON_CONFIG.drops.elite.equipChance) < 0.03, `(${(equip.elite / M * 100).toFixed(1)}%)`)
+  check('エリートの装備はレア〜エピック中心・低確率レジェンダリー（コモンとユニークは出ない）',
+    !rar.elite.common && !rar.elite.unique && (rar.elite.rare || 0) + (rar.elite.epic || 0) > (rar.elite.legendary || 0) * 8 && (rar.elite.legendary || 0) > 0, JSON.stringify(rar.elite))
+  check('エリートの欠片は雑魚より多く、ボスより少ない', shardSum.grunt < shardSum.elite && shardSum.elite < shardSum.boss)
+  check('エリートの書もその階の敵の属性', (() => { for (let i = 0; i < 3000; i++) { const d = generateDrops({ floor: 8, grade: 'elite', rng: drng }); if (d.book && ALL_SKILLS_BY_ID[d.book].element !== 'water') return false } return true })())
 }
 
 // ============================================================
