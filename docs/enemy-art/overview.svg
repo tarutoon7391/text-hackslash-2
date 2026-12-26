@@ -1,0 +1,388 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="912" height="2460" viewBox="0 0 912 2460" font-family="'Courier New', Courier, 'Osaka-Mono', 'MS Gothic', monospace">
+<rect width="912" height="2460" fill="#0a0a0a"/>
+<text x="16" y="26" font-size="16" fill="#00ff41" text-anchor="start" font-weight="bold">敵の名簿 144種：絵あり 20種／これから 124種</text>
+<text x="16" y="46" font-size="11" fill="#00b32d" text-anchor="start" font-weight="normal">枠 a・b・c は雑魚（各枠2種のどちらかが出る）。暗い枠はまだ絵がない種族。ボスは24×24に描き直す予定</text>
+<text x="16" y="78" font-size="16" fill="#ff5a4a" text-anchor="start" font-weight="bold">火</text>
+<text x="116" y="78" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠a1</text>
+<text x="220" y="78" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠a2</text>
+<text x="324" y="78" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠b1</text>
+<text x="428" y="78" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠b2</text>
+<text x="532" y="78" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠c1</text>
+<text x="636" y="78" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠c2</text>
+<text x="740" y="78" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">エリート</text>
+<text x="844" y="78" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ボス</text>
+<text x="16" y="126" font-size="11" fill="#00b32d" text-anchor="start" font-weight="normal">1周目</text>
+<text x="16" y="142" font-size="10" fill="#00b32d" text-anchor="start" font-weight="normal">1〜5階</text>
+<g transform="translate(84 106) scale(4)" shape-rendering="crispEdges"><path fill="#61221c" d="M7 0h1v1h-1zM6 1h1v1h-1zM8 1h1v1h-1zM6 2h1v1h-1zM8 2h1v1h-1zM11 2h1v1h-1zM5 3h1v1h-1zM8 3h1v1h-1zM10 3h1v1h-1zM12 3h1v1h-1zM4 4h1v1h-1zM8 4h2v1h-2zM12 4h1v1h-1zM3 5h1v1h-1zM12 5h1v1h-1zM3 6h1v1h-1zM12 6h1v1h-1zM2 7h1v1h-1zM13 7h1v1h-1zM2 8h1v1h-1zM13 8h1v1h-1zM2 9h1v1h-1zM13 9h1v1h-1zM2 10h1v1h-1zM13 10h1v1h-1zM2 11h1v1h-1zM13 11h1v1h-1zM3 12h1v1h-1zM12 12h1v1h-1zM3 13h2v1h-2zM11 13h2v1h-2zM4 14h8v1h-8z"/><path fill="#ff5a4a" d="M7 1h1v1h-1zM7 2h1v1h-1zM6 3h2v1h-2zM11 3h1v1h-1zM5 4h3v1h-3zM10 4h2v1h-2zM4 5h2v1h-2zM7 5h5v1h-5zM4 6h1v1h-1zM7 6h5v1h-5zM3 7h2v1h-2zM7 7h6v1h-6zM3 8h1v1h-1zM7 8h2v1h-2zM11 8h2v1h-2zM3 9h1v1h-1zM11 9h2v1h-2zM3 10h2v1h-2zM11 10h2v1h-2zM3 11h1v1h-1zM12 11h1v1h-1zM4 12h1v1h-1zM11 12h1v1h-1zM5 13h6v1h-6z"/><path fill="#ffada5" d="M6 5h1v1h-1zM5 6h2v1h-2zM5 7h1v1h-1z"/><path fill="#ffdd00" d="M6 7h1v1h-1zM6 8h1v1h-1zM6 9h3v1h-3zM5 10h6v1h-6zM4 11h3v1h-3zM9 11h3v1h-3zM5 12h6v1h-6z"/><path fill="#ffffff" d="M4 8h2v1h-2zM9 8h2v1h-2zM4 9h1v1h-1zM9 9h1v1h-1zM7 11h2v1h-2z"/><path fill="#0a0a0a" d="M5 9h1v1h-1zM10 9h1v1h-1z"/></g>
+<text x="116" y="184" font-size="11" fill="#00ff41" text-anchor="middle" font-weight="normal">ヒノコ</text>
+<rect x="188" y="106" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="220" y="184" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ヒダネネズミ</text>
+<g transform="translate(292 106) scale(4)" shape-rendering="crispEdges"><path fill="#61221c" d="M0 1h1v1h-1zM15 1h1v1h-1zM0 2h2v1h-2zM14 2h2v1h-2zM0 3h1v1h-1zM2 3h1v1h-1zM5 3h1v1h-1zM10 3h1v1h-1zM13 3h1v1h-1zM15 3h1v1h-1zM0 4h1v1h-1zM3 4h1v1h-1zM5 4h2v1h-2zM9 4h2v1h-2zM12 4h1v1h-1zM15 4h1v1h-1zM0 5h1v1h-1zM4 5h2v1h-2zM7 5h2v1h-2zM10 5h2v1h-2zM15 5h1v1h-1zM0 6h1v1h-1zM15 6h1v1h-1zM0 7h1v1h-1zM15 7h1v1h-1zM1 8h1v1h-1zM14 8h1v1h-1zM1 9h1v1h-1zM3 9h1v1h-1zM12 9h1v1h-1zM14 9h1v1h-1zM2 10h1v1h-1zM4 10h1v1h-1zM11 10h1v1h-1zM13 10h1v1h-1zM4 11h1v1h-1zM11 11h1v1h-1zM5 12h1v1h-1zM10 12h1v1h-1zM6 13h4v1h-4z"/><path fill="#ff5a4a" d="M1 3h1v1h-1zM14 3h1v1h-1zM1 4h2v1h-2zM13 4h2v1h-2zM1 5h3v1h-3zM6 5h1v1h-1zM9 5h1v1h-1zM12 5h3v1h-3zM1 6h14v1h-14zM1 7h1v1h-1zM3 7h2v1h-2zM7 7h2v1h-2zM11 7h2v1h-2zM14 7h1v1h-1zM2 8h1v1h-1zM4 8h8v1h-8zM13 8h1v1h-1zM2 9h1v1h-1zM5 9h2v1h-2zM9 9h2v1h-2zM13 9h1v1h-1zM5 10h6v1h-6zM5 11h1v1h-1zM7 11h2v1h-2zM10 11h1v1h-1zM6 12h4v1h-4z"/><path fill="#ad3d32" d="M2 7h1v1h-1zM13 7h1v1h-1zM3 8h1v1h-1zM12 8h1v1h-1zM4 9h1v1h-1zM11 9h1v1h-1z"/><path fill="#ffffff" d="M5 7h1v1h-1zM10 7h1v1h-1zM6 11h1v1h-1zM9 11h1v1h-1z"/><path fill="#0a0a0a" d="M6 7h1v1h-1zM9 7h1v1h-1z"/><path fill="#ff3355" d="M7 9h2v1h-2z"/></g>
+<text x="324" y="184" font-size="11" fill="#00ff41" text-anchor="middle" font-weight="normal">フレイムバット</text>
+<rect x="396" y="106" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="428" y="184" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ホムラガ</text>
+<g transform="translate(500 106) scale(4)" shape-rendering="crispEdges"><path fill="#61221c" d="M4 1h1v1h-1zM11 1h1v1h-1zM3 2h1v1h-1zM5 2h1v1h-1zM10 2h1v1h-1zM12 2h1v1h-1zM3 3h1v1h-1zM5 3h6v1h-6zM12 3h1v1h-1zM2 4h1v1h-1zM13 4h1v1h-1zM1 5h1v1h-1zM14 5h1v1h-1zM1 6h1v1h-1zM14 6h1v1h-1zM1 7h1v1h-1zM14 7h1v1h-1zM1 8h1v1h-1zM14 8h1v1h-1zM2 9h1v1h-1zM4 9h2v1h-2zM10 9h2v1h-2zM13 9h1v1h-1zM2 10h1v1h-1zM6 10h1v1h-1zM9 10h1v1h-1zM13 10h1v1h-1zM3 11h1v1h-1zM12 11h1v1h-1zM4 12h3v1h-3zM9 12h3v1h-3z"/><path fill="#ffdd00" d="M4 2h1v1h-1zM11 2h1v1h-1z"/><path fill="#ff5a4a" d="M4 3h1v1h-1zM11 3h1v1h-1zM3 4h10v1h-10zM4 5h8v1h-8zM4 6h8v1h-8zM2 7h12v1h-12zM2 8h1v1h-1zM4 8h8v1h-8zM13 8h1v1h-1zM3 9h1v1h-1zM12 9h1v1h-1zM3 10h3v1h-3zM10 10h3v1h-3zM4 11h3v1h-3zM9 11h3v1h-3z"/><path fill="#ffffff" d="M2 5h2v1h-2zM12 5h2v1h-2zM2 6h1v1h-1zM13 6h1v1h-1z"/><path fill="#0a0a0a" d="M3 6h1v1h-1zM12 6h1v1h-1zM6 9h4v1h-4z"/><path fill="#ad3d32" d="M3 8h1v1h-1zM12 8h1v1h-1z"/><path fill="#ff3355" d="M7 10h2v1h-2zM7 11h2v1h-2zM7 12h2v1h-2zM7 13h2v1h-2zM6 14h1v1h-1zM9 14h1v1h-1z"/></g>
+<text x="532" y="184" font-size="11" fill="#00ff41" text-anchor="middle" font-weight="normal">マグマトカゲ</text>
+<rect x="604" y="106" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="636" y="184" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">カザンガメ</text>
+<rect x="708" y="106" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="740" y="184" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ホムラギツネ</text>
+<g transform="translate(802 86) scale(5.25)" shape-rendering="crispEdges"><path fill="#ffdd00" d="M3 0h1v1h-1zM6 0h1v1h-1zM9 0h1v1h-1zM12 0h1v1h-1zM2 1h1v1h-1zM4 1h2v1h-2zM7 1h2v1h-2zM10 1h2v1h-2zM13 1h1v1h-1zM2 2h1v1h-1zM13 2h1v1h-1zM6 8h4v1h-4zM7 9h2v1h-2z"/><path fill="#ff3355" d="M3 1h1v1h-1zM6 1h1v1h-1zM9 1h1v1h-1zM12 1h1v1h-1zM3 2h10v1h-10zM7 5h2v1h-2z"/><path fill="#61221c" d="M3 3h1v1h-1zM12 3h1v1h-1zM3 4h1v1h-1zM12 4h1v1h-1zM3 5h1v1h-1zM12 5h1v1h-1zM1 6h4v1h-4zM11 6h4v1h-4zM0 7h1v1h-1zM4 7h2v1h-2zM10 7h2v1h-2zM15 7h1v1h-1zM0 8h1v1h-1zM5 8h1v1h-1zM10 8h1v1h-1zM15 8h1v1h-1zM0 9h1v1h-1zM15 9h1v1h-1zM1 10h2v1h-2zM13 10h2v1h-2zM3 11h1v1h-1zM12 11h1v1h-1zM3 12h1v1h-1zM12 12h1v1h-1zM4 13h1v1h-1zM11 13h1v1h-1zM5 14h2v1h-2zM9 14h2v1h-2zM7 15h2v1h-2z"/><path fill="#ff5a4a" d="M4 3h8v1h-8zM6 4h4v1h-4zM4 5h3v1h-3zM9 5h3v1h-3zM5 6h6v1h-6zM1 7h3v1h-3zM7 7h2v1h-2zM12 7h3v1h-3zM1 8h4v1h-4zM11 8h4v1h-4zM1 9h2v1h-2zM4 9h3v1h-3zM9 9h3v1h-3zM13 9h2v1h-2zM3 10h10v1h-10zM4 11h8v1h-8zM4 12h1v1h-1zM6 12h4v1h-4zM11 12h1v1h-1zM5 13h6v1h-6zM7 14h2v1h-2z"/><path fill="#ffffff" d="M4 4h1v1h-1zM11 4h1v1h-1z"/><path fill="#0a0a0a" d="M5 4h1v1h-1zM10 4h1v1h-1z"/><path fill="#ad3d32" d="M6 7h1v1h-1zM9 7h1v1h-1zM3 9h1v1h-1zM12 9h1v1h-1zM5 12h1v1h-1zM10 12h1v1h-1z"/></g>
+<text x="844" y="184" font-size="11" fill="#00ff41" text-anchor="middle" font-weight="normal">炎の魔人</text>
+<text x="844" y="196" font-size="9" fill="#00b32d" text-anchor="middle" font-weight="normal">16×16のまま</text>
+<text x="16" y="244" font-size="11" fill="#00b32d" text-anchor="start" font-weight="normal">2周目</text>
+<text x="16" y="260" font-size="10" fill="#00b32d" text-anchor="start" font-weight="normal">31〜35階</text>
+<rect x="84" y="224" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="116" y="302" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ランタンインプ</text>
+<rect x="188" y="224" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="220" y="302" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">かまどつぼ</text>
+<rect x="292" y="224" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="324" y="302" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">フォージドワーフ</text>
+<rect x="396" y="224" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="428" y="302" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ボイラーロボ</text>
+<rect x="500" y="224" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="532" y="302" font-size="9" fill="#00b32d" text-anchor="middle" font-weight="normal">フレイムフェンサー</text>
+<rect x="604" y="224" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="636" y="302" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ようがんゴーレム</text>
+<rect x="708" y="224" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="740" y="302" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ブレイズナイト</text>
+<rect x="812" y="224" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="844" y="302" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">溶鉱炉の巨兵</text>
+<text x="16" y="362" font-size="11" fill="#00b32d" text-anchor="start" font-weight="normal">3周目</text>
+<text x="16" y="378" font-size="10" fill="#00b32d" text-anchor="start" font-weight="normal">61〜65階</text>
+<rect x="84" y="342" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="116" y="420" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">オニビ</text>
+<rect x="188" y="342" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="220" y="420" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ハイカブリ</text>
+<rect x="292" y="342" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="324" y="420" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">コドレイク</text>
+<rect x="396" y="342" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="428" y="420" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">かえんぐるま</text>
+<rect x="500" y="342" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="532" y="420" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">サラマンダー</text>
+<rect x="604" y="342" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="636" y="420" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">マグマあぎと</text>
+<rect x="708" y="342" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="740" y="420" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">フェニックス</text>
+<rect x="812" y="342" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="844" y="420" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">紅蓮竜</text>
+<text x="16" y="476" font-size="16" fill="#4ab5ff" text-anchor="start" font-weight="bold">水</text>
+<text x="116" y="476" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠a1</text>
+<text x="220" y="476" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠a2</text>
+<text x="324" y="476" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠b1</text>
+<text x="428" y="476" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠b2</text>
+<text x="532" y="476" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠c1</text>
+<text x="636" y="476" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠c2</text>
+<text x="740" y="476" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">エリート</text>
+<text x="844" y="476" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ボス</text>
+<text x="16" y="524" font-size="11" fill="#00b32d" text-anchor="start" font-weight="normal">1周目</text>
+<text x="16" y="540" font-size="10" fill="#00b32d" text-anchor="start" font-weight="normal">6〜10階</text>
+<g transform="translate(84 504) scale(4)" shape-rendering="crispEdges"><path fill="#1c4561" d="M6 3h4v1h-4zM4 4h2v1h-2zM10 4h2v1h-2zM3 5h1v1h-1zM12 5h1v1h-1zM2 6h1v1h-1zM13 6h1v1h-1zM2 7h1v1h-1zM13 7h1v1h-1zM2 8h1v1h-1zM13 8h1v1h-1zM1 9h1v1h-1zM14 9h1v1h-1zM1 10h1v1h-1zM14 10h1v1h-1zM0 11h1v1h-1zM15 11h1v1h-1zM0 12h1v1h-1zM15 12h1v1h-1zM1 13h2v1h-2zM13 13h2v1h-2zM3 14h10v1h-10z"/><path fill="#4ab5ff" d="M6 4h4v1h-4zM4 5h2v1h-2zM7 5h5v1h-5zM3 6h2v1h-2zM6 6h1v1h-1zM10 6h3v1h-3zM3 7h3v1h-3zM11 7h2v1h-2zM3 8h3v1h-3zM11 8h2v1h-2zM2 9h5v1h-5zM10 9h4v1h-4zM2 10h12v1h-12zM1 11h2v1h-2zM4 11h8v1h-8zM13 11h2v1h-2zM1 12h4v1h-4zM11 12h4v1h-4zM3 13h10v1h-10z"/><path fill="#a5daff" d="M6 5h1v1h-1zM5 6h1v1h-1z"/><path fill="#ffffff" d="M7 6h3v1h-3zM6 7h2v1h-2zM10 7h1v1h-1zM6 8h2v1h-2zM10 8h1v1h-1zM7 9h3v1h-3z"/><path fill="#0a0a0a" d="M8 7h2v1h-2zM8 8h2v1h-2z"/><path fill="#327bad" d="M3 11h1v1h-1zM12 11h1v1h-1zM5 12h6v1h-6z"/></g>
+<text x="116" y="582" font-size="11" fill="#00ff41" text-anchor="middle" font-weight="normal">ミズタマ</text>
+<rect x="188" y="504" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="220" y="582" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">あわぼうず</text>
+<g transform="translate(292 504) scale(4)" shape-rendering="crispEdges"><path fill="#1c4561" d="M7 1h3v1h-3zM6 2h1v1h-1zM10 2h1v1h-1zM3 3h4v1h-4zM11 3h1v1h-1zM14 3h1v1h-1zM2 4h1v1h-1zM12 4h2v1h-2zM15 4h1v1h-1zM1 5h1v1h-1zM15 5h1v1h-1zM1 6h1v1h-1zM15 6h1v1h-1zM0 7h1v1h-1zM15 7h1v1h-1zM0 8h1v1h-1zM15 8h1v1h-1zM1 9h1v1h-1zM12 9h2v1h-2zM15 9h1v1h-1zM2 10h2v1h-2zM11 10h1v1h-1zM14 10h1v1h-1zM4 11h4v1h-4zM10 11h1v1h-1zM7 12h1v1h-1zM9 12h1v1h-1zM8 13h1v1h-1z"/><path fill="#4ab5ff" d="M7 2h3v1h-3zM7 3h4v1h-4zM3 4h9v1h-9zM14 4h1v1h-1zM2 5h1v1h-1zM5 5h4v1h-4zM10 5h5v1h-5zM2 6h1v1h-1zM5 6h4v1h-4zM11 6h4v1h-4zM1 7h7v1h-7zM9 7h6v1h-6zM3 8h4v1h-4zM9 8h6v1h-6zM2 9h10v1h-10zM14 9h1v1h-1zM4 10h7v1h-7zM8 11h2v1h-2zM8 12h1v1h-1z"/><path fill="#ffffff" d="M3 5h1v1h-1zM3 6h2v1h-2z"/><path fill="#0a0a0a" d="M4 5h1v1h-1z"/><path fill="#a5daff" d="M9 5h1v1h-1zM9 6h2v1h-2z"/><path fill="#327bad" d="M8 7h1v1h-1zM7 8h2v1h-2z"/><path fill="#ff3355" d="M1 8h2v1h-2z"/></g>
+<text x="324" y="582" font-size="11" fill="#00ff41" text-anchor="middle" font-weight="normal">アクアフィッシュ</text>
+<rect x="396" y="504" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="428" y="582" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">トゲフグ</text>
+<g transform="translate(500 504) scale(4)" shape-rendering="crispEdges"><path fill="#1c4561" d="M1 0h2v1h-2zM13 0h2v1h-2zM0 1h1v1h-1zM3 1h1v1h-1zM12 1h1v1h-1zM15 1h1v1h-1zM0 2h1v1h-1zM3 2h1v1h-1zM12 2h1v1h-1zM15 2h1v1h-1zM1 3h2v1h-2zM13 3h2v1h-2zM2 4h1v1h-1zM4 4h1v1h-1zM6 4h1v1h-1zM9 4h1v1h-1zM11 4h1v1h-1zM13 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM6 5h1v1h-1zM9 5h1v1h-1zM11 5h1v1h-1zM13 5h1v1h-1zM2 6h12v1h-12zM2 7h1v1h-1zM13 7h1v1h-1zM1 8h1v1h-1zM14 8h1v1h-1zM1 9h1v1h-1zM14 9h1v1h-1zM1 10h1v1h-1zM14 10h1v1h-1zM2 11h2v1h-2zM12 11h2v1h-2zM1 12h1v1h-1zM3 12h10v1h-10zM14 12h1v1h-1zM0 13h1v1h-1zM3 13h1v1h-1zM6 13h1v1h-1zM9 13h1v1h-1zM12 13h1v1h-1zM15 13h1v1h-1z"/><path fill="#4ab5ff" d="M1 1h1v1h-1zM14 1h1v1h-1zM1 2h2v1h-2zM13 2h2v1h-2zM3 7h10v1h-10zM2 8h2v1h-2zM5 8h9v1h-9zM2 9h1v1h-1zM5 9h7v1h-7zM13 9h1v1h-1zM2 10h9v1h-9zM13 10h1v1h-1zM4 11h8v1h-8z"/><path fill="#a5daff" d="M2 1h1v1h-1zM13 1h1v1h-1zM4 8h1v1h-1zM3 9h2v1h-2z"/><path fill="#ffffff" d="M5 4h1v1h-1zM10 4h1v1h-1z"/><path fill="#0a0a0a" d="M5 5h1v1h-1zM10 5h1v1h-1z"/><path fill="#327bad" d="M12 9h1v1h-1zM11 10h2v1h-2z"/></g>
+<text x="532" y="582" font-size="11" fill="#00ff41" text-anchor="middle" font-weight="normal">シェルクラブ</text>
+<rect x="604" y="504" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="636" y="582" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">しずくガエル</text>
+<rect x="708" y="504" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="740" y="582" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ツノイルカ</text>
+<g transform="translate(802 484) scale(5.25)" shape-rendering="crispEdges"><path fill="#1c4561" d="M4 0h6v1h-6zM3 1h1v1h-1zM10 1h1v1h-1zM2 2h1v1h-1zM11 2h1v1h-1zM2 3h1v1h-1zM12 3h1v1h-1zM1 4h1v1h-1zM12 4h1v1h-1zM2 5h3v1h-3zM12 5h1v1h-1zM4 6h1v1h-1zM11 6h1v1h-1zM5 7h1v1h-1zM10 7h1v1h-1zM6 8h1v1h-1zM10 8h1v1h-1zM13 8h2v1h-2zM2 9h2v1h-2zM7 9h1v1h-1zM11 9h2v1h-2zM15 9h1v1h-1zM1 10h1v1h-1zM4 10h1v1h-1zM7 10h1v1h-1zM15 10h1v1h-1zM0 11h1v1h-1zM5 11h2v1h-2zM14 11h1v1h-1zM0 12h1v1h-1zM12 12h2v1h-2zM1 13h1v1h-1zM10 13h2v1h-2zM2 14h8v1h-8z"/><path fill="#4ab5ff" d="M4 1h6v1h-6zM3 2h1v1h-1zM6 2h5v1h-5zM3 3h1v1h-1zM6 3h6v1h-6zM4 4h8v1h-8zM5 5h7v1h-7zM7 6h4v1h-4zM7 7h3v1h-3zM7 8h3v1h-3zM8 9h3v1h-3zM13 9h2v1h-2zM2 10h2v1h-2zM8 10h7v1h-7zM1 11h4v1h-4zM7 11h7v1h-7zM1 12h1v1h-1zM3 12h9v1h-9zM4 13h6v1h-6z"/><path fill="#ffffff" d="M4 2h1v1h-1zM4 3h2v1h-2z"/><path fill="#0a0a0a" d="M5 2h1v1h-1z"/><path fill="#ff3355" d="M2 4h2v1h-2z"/><path fill="#a5daff" d="M5 6h2v1h-2zM6 7h1v1h-1zM2 12h1v1h-1zM2 13h2v1h-2z"/></g>
+<text x="844" y="582" font-size="11" fill="#00ff41" text-anchor="middle" font-weight="normal">大海蛇</text>
+<text x="844" y="594" font-size="9" fill="#00b32d" text-anchor="middle" font-weight="normal">16×16のまま</text>
+<text x="16" y="642" font-size="11" fill="#00b32d" text-anchor="start" font-weight="normal">2周目</text>
+<text x="16" y="658" font-size="10" fill="#00b32d" text-anchor="start" font-weight="normal">36〜40階</text>
+<rect x="84" y="622" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="116" y="700" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">カッパこぞう</text>
+<rect x="188" y="622" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="220" y="700" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ポンプロボ</text>
+<rect x="292" y="622" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="324" y="700" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">マーマン</text>
+<rect x="396" y="622" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="428" y="700" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">せんすいヘルム</text>
+<rect x="500" y="622" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="532" y="700" font-size="9" fill="#00b32d" text-anchor="middle" font-weight="normal">ひょうかいゴーレム</text>
+<rect x="604" y="622" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="636" y="700" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ゆきだるま兵</text>
+<rect x="708" y="622" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="740" y="700" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">うしおの海賊</text>
+<rect x="812" y="622" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="844" y="700" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">氷の女王</text>
+<text x="16" y="760" font-size="11" fill="#00b32d" text-anchor="start" font-weight="normal">3周目</text>
+<text x="16" y="776" font-size="10" fill="#00b32d" text-anchor="start" font-weight="normal">66〜70階</text>
+<rect x="84" y="740" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="116" y="818" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">しずくの霊</text>
+<rect x="188" y="740" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="220" y="818" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ウミウシもどき</text>
+<rect x="292" y="740" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="324" y="818" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">シードラゴン</text>
+<rect x="396" y="740" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="428" y="818" font-size="9" fill="#00b32d" text-anchor="middle" font-weight="normal">ちょうちんアンコウ</text>
+<rect x="500" y="740" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="532" y="818" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">セイレーン</text>
+<rect x="604" y="740" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="636" y="818" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">クラーケンの腕</text>
+<rect x="708" y="740" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="740" y="818" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ミズチ</text>
+<rect x="812" y="740" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="844" y="818" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">リヴァイアサン</text>
+<text x="16" y="874" font-size="16" fill="#ffd94a" text-anchor="start" font-weight="bold">雷</text>
+<text x="116" y="874" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠a1</text>
+<text x="220" y="874" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠a2</text>
+<text x="324" y="874" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠b1</text>
+<text x="428" y="874" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠b2</text>
+<text x="532" y="874" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠c1</text>
+<text x="636" y="874" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠c2</text>
+<text x="740" y="874" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">エリート</text>
+<text x="844" y="874" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ボス</text>
+<text x="16" y="922" font-size="11" fill="#00b32d" text-anchor="start" font-weight="normal">1周目</text>
+<text x="16" y="938" font-size="10" fill="#00b32d" text-anchor="start" font-weight="normal">11〜15階</text>
+<g transform="translate(84 902) scale(4)" shape-rendering="crispEdges"><path fill="#61521c" d="M5 1h4v1h-4zM3 2h2v1h-2zM8 2h4v1h-4zM2 3h1v1h-1zM11 3h3v1h-3zM1 4h1v1h-1zM13 4h1v1h-1zM0 5h1v1h-1zM14 5h1v1h-1zM0 6h1v1h-1zM14 6h1v1h-1zM0 7h1v1h-1zM6 7h2v1h-2zM14 7h1v1h-1zM1 8h2v1h-2zM13 8h1v1h-1zM3 9h10v1h-10z"/><path fill="#b8c0cc" d="M5 2h3v1h-3zM3 3h8v1h-8zM2 4h11v1h-11zM1 5h2v1h-2zM5 5h3v1h-3zM10 5h4v1h-4zM1 6h13v1h-13zM1 7h5v1h-5zM8 7h6v1h-6zM3 8h10v1h-10z"/><path fill="#ffffff" d="M3 5h1v1h-1zM9 5h1v1h-1z"/><path fill="#0a0a0a" d="M4 5h1v1h-1zM8 5h1v1h-1z"/><path fill="#ffd94a" d="M6 10h2v1h-2zM5 11h2v1h-2zM4 12h4v1h-4zM6 13h2v1h-2zM5 14h2v1h-2zM5 15h1v1h-1z"/></g>
+<text x="116" y="980" font-size="11" fill="#00ff41" text-anchor="middle" font-weight="normal">ビリビリ雲</text>
+<rect x="188" y="902" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="220" y="980" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">パチパチ毛玉</text>
+<g transform="translate(292 902) scale(4)" shape-rendering="crispEdges"><path fill="#61521c" d="M0 1h1v1h-1zM7 1h2v1h-2zM15 1h1v1h-1zM1 2h1v1h-1zM6 2h1v1h-1zM9 2h1v1h-1zM14 2h1v1h-1zM2 3h1v1h-1zM5 3h1v1h-1zM10 3h1v1h-1zM13 3h1v1h-1zM3 4h1v1h-1zM5 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM0 5h1v1h-1zM4 5h2v1h-2zM10 5h2v1h-2zM15 5h1v1h-1zM1 6h1v1h-1zM14 6h1v1h-1zM2 7h1v1h-1zM13 7h1v1h-1zM3 8h1v1h-1zM12 8h1v1h-1zM4 9h1v1h-1zM11 9h1v1h-1zM4 10h1v1h-1zM11 10h1v1h-1zM5 11h1v1h-1zM10 11h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM9 12h1v1h-1zM11 12h1v1h-1z"/><path fill="#ffd94a" d="M0 2h1v1h-1zM7 2h2v1h-2zM15 2h1v1h-1zM0 3h2v1h-2zM14 3h2v1h-2zM0 4h3v1h-3zM6 4h4v1h-4zM13 4h3v1h-3zM1 5h3v1h-3zM6 5h4v1h-4zM12 5h3v1h-3zM2 6h5v1h-5zM9 6h5v1h-5zM3 7h4v1h-4zM9 7h4v1h-4zM4 8h8v1h-8zM5 9h2v1h-2zM9 9h2v1h-2zM5 10h2v1h-2zM9 10h2v1h-2zM6 11h4v1h-4z"/><path fill="#ffffff" d="M6 3h1v1h-1zM9 3h1v1h-1z"/><path fill="#0a0a0a" d="M7 3h2v1h-2z"/><path fill="#ff3355" d="M7 6h2v1h-2zM7 7h2v1h-2z"/><path fill="#ffeca5" d="M7 9h2v1h-2zM7 10h2v1h-2z"/><path fill="#b8c0cc" d="M5 12h1v1h-1zM10 12h1v1h-1zM4 13h3v1h-3zM9 13h3v1h-3z"/></g>
+<text x="324" y="980" font-size="11" fill="#00ff41" text-anchor="middle" font-weight="normal">サンダーバード</text>
+<rect x="396" y="902" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="428" y="980" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">でんきナマズ</text>
+<g transform="translate(500 902) scale(4)" shape-rendering="crispEdges"><path fill="#61521c" d="M1 0h1v1h-1zM14 0h1v1h-1zM1 1h2v1h-2zM13 1h2v1h-2zM1 2h1v1h-1zM3 2h1v1h-1zM12 2h1v1h-1zM14 2h1v1h-1zM1 3h1v1h-1zM4 3h1v1h-1zM11 3h1v1h-1zM14 3h1v1h-1zM1 4h1v1h-1zM5 4h6v1h-6zM14 4h1v1h-1zM1 5h1v1h-1zM14 5h1v1h-1zM1 6h1v1h-1zM14 6h1v1h-1zM1 7h1v1h-1zM14 7h1v1h-1zM1 8h1v1h-1zM14 8h1v1h-1zM2 9h1v1h-1zM13 9h1v1h-1zM2 10h1v1h-1zM13 10h1v1h-1zM3 11h1v1h-1zM12 11h1v1h-1zM3 12h1v1h-1zM12 12h1v1h-1zM4 13h1v1h-1zM11 13h1v1h-1zM5 14h6v1h-6z"/><path fill="#b8c0cc" d="M2 2h1v1h-1zM13 2h1v1h-1zM2 3h2v1h-2zM12 3h2v1h-2zM2 4h3v1h-3zM11 4h3v1h-3zM2 5h4v1h-4zM9 5h4v1h-4zM2 6h1v1h-1zM5 6h1v1h-1zM8 6h2v1h-2zM12 6h2v1h-2zM2 7h1v1h-1zM5 7h2v1h-2zM9 7h1v1h-1zM12 7h2v1h-2zM2 8h5v1h-5zM9 8h4v1h-4zM3 9h3v1h-3zM10 9h3v1h-3zM3 10h2v1h-2zM11 10h2v1h-2zM4 11h1v1h-1zM11 11h1v1h-1z"/><path fill="#ffd94a" d="M6 5h3v1h-3zM13 5h1v1h-1zM6 6h2v1h-2zM7 7h2v1h-2zM7 8h1v1h-1zM13 8h1v1h-1z"/><path fill="#ffffff" d="M3 6h2v1h-2zM10 6h2v1h-2zM4 7h1v1h-1zM10 7h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM9 12h1v1h-1zM11 12h1v1h-1z"/><path fill="#0a0a0a" d="M3 7h1v1h-1zM11 7h1v1h-1zM7 10h2v1h-2z"/><path fill="#ffeca5" d="M8 8h1v1h-1zM6 9h4v1h-4zM5 10h2v1h-2zM9 10h2v1h-2zM5 11h6v1h-6zM5 12h1v1h-1zM10 12h1v1h-1zM5 13h2v1h-2zM9 13h2v1h-2z"/><path fill="#ff3355" d="M7 12h2v1h-2zM7 13h2v1h-2z"/></g>
+<text x="532" y="980" font-size="11" fill="#00ff41" text-anchor="middle" font-weight="normal">エレキウルフ</text>
+<rect x="604" y="902" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="636" y="980" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">イナズマホタル</text>
+<rect x="708" y="902" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="740" y="980" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">いかずちヤマネコ</text>
+<g transform="translate(802 882) scale(5.25)" shape-rendering="crispEdges"><path fill="#ffeca5" d="M4 0h1v1h-1zM11 0h1v1h-1zM4 1h2v1h-2zM10 1h2v1h-2z"/><path fill="#61521c" d="M3 2h10v1h-10zM3 3h1v1h-1zM12 3h1v1h-1zM3 4h1v1h-1zM12 4h1v1h-1zM3 5h1v1h-1zM12 5h1v1h-1zM1 6h14v1h-14zM0 7h1v1h-1zM4 7h1v1h-1zM11 7h1v1h-1zM15 7h1v1h-1zM0 8h1v1h-1zM4 8h1v1h-1zM11 8h1v1h-1zM15 8h1v1h-1zM0 9h1v1h-1zM4 9h1v1h-1zM11 9h1v1h-1zM15 9h1v1h-1zM0 10h1v1h-1zM4 10h1v1h-1zM11 10h1v1h-1zM15 10h1v1h-1zM1 11h3v1h-3zM5 11h6v1h-6zM12 11h3v1h-3zM4 12h1v1h-1zM11 12h1v1h-1zM4 13h1v1h-1zM11 13h1v1h-1zM3 14h2v1h-2zM11 14h2v1h-2zM3 15h4v1h-4zM9 15h4v1h-4z"/><path fill="#ffd94a" d="M4 3h8v1h-8zM4 4h1v1h-1zM7 4h2v1h-2zM11 4h1v1h-1zM4 5h8v1h-8zM1 7h3v1h-3zM5 7h1v1h-1zM10 7h1v1h-1zM12 7h3v1h-3zM1 8h3v1h-3zM5 8h2v1h-2zM9 8h2v1h-2zM12 8h3v1h-3zM1 9h3v1h-3zM5 9h1v1h-1zM10 9h1v1h-1zM12 9h3v1h-3zM1 10h3v1h-3zM5 10h6v1h-6zM12 10h3v1h-3zM5 12h2v1h-2zM9 12h2v1h-2zM5 13h2v1h-2zM9 13h2v1h-2zM5 14h2v1h-2zM9 14h2v1h-2z"/><path fill="#0a0a0a" d="M5 4h2v1h-2zM9 4h2v1h-2z"/><path fill="#ffffff" d="M6 7h4v1h-4zM7 8h2v1h-2zM6 9h4v1h-4z"/></g>
+<text x="844" y="980" font-size="11" fill="#00ff41" text-anchor="middle" font-weight="normal">雷神ゴーレム</text>
+<text x="844" y="992" font-size="9" fill="#00b32d" text-anchor="middle" font-weight="normal">16×16のまま</text>
+<text x="16" y="1040" font-size="11" fill="#00b32d" text-anchor="start" font-weight="normal">2周目</text>
+<text x="16" y="1056" font-size="10" fill="#00b32d" text-anchor="start" font-weight="normal">41〜45階</text>
+<rect x="84" y="1020" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="116" y="1098" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">プラグこぞう</text>
+<rect x="188" y="1020" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="220" y="1098" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">でんきゅう頭</text>
+<rect x="292" y="1020" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="324" y="1098" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">コイル番兵</text>
+<rect x="396" y="1020" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="428" y="1098" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">たいこ鬼</text>
+<rect x="500" y="1020" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="532" y="1098" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">アンテナロボ</text>
+<rect x="604" y="1020" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="636" y="1098" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">いなずま槍兵</text>
+<rect x="708" y="1020" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="740" y="1098" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">らいめい侍</text>
+<rect x="812" y="1020" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="844" y="1098" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">雷鳴の大将軍</text>
+<text x="16" y="1158" font-size="11" fill="#00b32d" text-anchor="start" font-weight="normal">3周目</text>
+<text x="16" y="1174" font-size="10" fill="#00b32d" text-anchor="start" font-weight="normal">71〜75階</text>
+<rect x="84" y="1138" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="116" y="1216" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">プラズマ球</text>
+<rect x="188" y="1138" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="220" y="1216" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">スパークゴースト</text>
+<rect x="292" y="1138" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="324" y="1216" font-size="9" fill="#00b32d" text-anchor="middle" font-weight="normal">サンダーワイバーン</text>
+<rect x="396" y="1138" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="428" y="1216" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ノイズのかたまり</text>
+<rect x="500" y="1138" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="532" y="1216" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ヌエ</text>
+<rect x="604" y="1138" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="636" y="1216" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">いなずまムカデ</text>
+<rect x="708" y="1138" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="740" y="1216" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">麒麟</text>
+<rect x="812" y="1138" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="844" y="1216" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">轟雷竜</text>
+<text x="16" y="1272" font-size="16" fill="#c98f4a" text-anchor="start" font-weight="bold">土</text>
+<text x="116" y="1272" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠a1</text>
+<text x="220" y="1272" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠a2</text>
+<text x="324" y="1272" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠b1</text>
+<text x="428" y="1272" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠b2</text>
+<text x="532" y="1272" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠c1</text>
+<text x="636" y="1272" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠c2</text>
+<text x="740" y="1272" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">エリート</text>
+<text x="844" y="1272" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ボス</text>
+<text x="16" y="1320" font-size="11" fill="#00b32d" text-anchor="start" font-weight="normal">1周目</text>
+<text x="16" y="1336" font-size="10" fill="#00b32d" text-anchor="start" font-weight="normal">16〜20階</text>
+<g transform="translate(84 1300) scale(4)" shape-rendering="crispEdges"><path fill="#4c361c" d="M5 2h6v1h-6zM3 3h2v1h-2zM11 3h2v1h-2zM2 4h1v1h-1zM13 4h1v1h-1zM2 5h1v1h-1zM13 5h1v1h-1zM1 6h1v1h-1zM14 6h1v1h-1zM1 7h1v1h-1zM14 7h1v1h-1zM1 8h1v1h-1zM6 8h5v1h-5zM14 8h1v1h-1zM0 9h1v1h-1zM15 9h1v1h-1zM0 10h1v1h-1zM15 10h1v1h-1zM0 11h1v1h-1zM15 11h1v1h-1zM1 12h1v1h-1zM3 12h1v1h-1zM5 12h1v1h-1zM7 12h1v1h-1zM9 12h1v1h-1zM11 12h1v1h-1zM13 12h2v1h-2zM1 13h2v1h-2zM5 13h2v1h-2zM10 13h1v1h-1z"/><path fill="#c98f4a" d="M5 3h6v1h-6zM3 4h10v1h-10zM3 5h1v1h-1zM6 5h4v1h-4zM12 5h1v1h-1zM2 6h2v1h-2zM6 6h4v1h-4zM12 6h2v1h-2zM2 7h12v1h-12zM2 8h4v1h-4zM11 8h3v1h-3zM1 9h2v1h-2zM4 9h8v1h-8zM13 9h2v1h-2zM1 10h14v1h-14zM1 11h1v1h-1zM3 11h3v1h-3zM7 11h2v1h-2zM10 11h3v1h-3zM14 11h1v1h-1zM2 12h1v1h-1zM6 12h1v1h-1zM10 12h1v1h-1z"/><path fill="#ffffff" d="M4 5h2v1h-2zM10 5h2v1h-2zM4 6h1v1h-1zM11 6h1v1h-1z"/><path fill="#0a0a0a" d="M5 6h1v1h-1zM10 6h1v1h-1z"/><path fill="#896132" d="M3 9h1v1h-1zM12 9h1v1h-1zM2 11h1v1h-1zM6 11h1v1h-1zM9 11h1v1h-1zM13 11h1v1h-1z"/></g>
+<text x="116" y="1378" font-size="11" fill="#00ff41" text-anchor="middle" font-weight="normal">どろんこ</text>
+<rect x="188" y="1300" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="220" y="1378" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">いしころ</text>
+<g transform="translate(292 1300) scale(4)" shape-rendering="crispEdges"><path fill="#4c361c" d="M4 2h8v1h-8zM2 3h2v1h-2zM12 3h2v1h-2zM1 4h1v1h-1zM14 4h1v1h-1zM1 5h1v1h-1zM14 5h1v1h-1zM0 6h1v1h-1zM15 6h1v1h-1zM0 7h1v1h-1zM15 7h1v1h-1zM0 8h16v1h-16zM1 9h1v1h-1zM3 9h1v1h-1zM5 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM14 9h1v1h-1zM1 10h1v1h-1zM3 10h1v1h-1zM5 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM14 10h1v1h-1zM1 11h3v1h-3zM5 11h1v1h-1zM10 11h1v1h-1zM12 11h3v1h-3zM5 12h1v1h-1zM10 12h1v1h-1zM6 13h4v1h-4z"/><path fill="#c98f4a" d="M4 3h2v1h-2zM7 3h2v1h-2zM10 3h2v1h-2zM2 4h2v1h-2zM7 4h2v1h-2zM12 4h2v1h-2zM2 5h1v1h-1zM4 5h3v1h-3zM9 5h3v1h-3zM13 5h1v1h-1zM1 6h2v1h-2zM6 6h4v1h-4zM13 6h2v1h-2zM1 7h1v1h-1zM3 7h3v1h-3zM9 7h4v1h-4zM14 7h1v1h-1z"/><path fill="#896132" d="M6 3h1v1h-1zM9 3h1v1h-1zM4 4h3v1h-3zM9 4h3v1h-3zM3 5h1v1h-1zM7 5h2v1h-2zM12 5h1v1h-1zM3 6h3v1h-3zM10 6h3v1h-3zM2 7h1v1h-1zM6 7h3v1h-3zM13 7h1v1h-1z"/><path fill="#b8c0cc" d="M2 9h1v1h-1zM6 9h4v1h-4zM13 9h1v1h-1zM2 10h1v1h-1zM7 10h2v1h-2zM13 10h1v1h-1zM7 11h2v1h-2zM6 12h4v1h-4z"/><path fill="#ffffff" d="M6 10h1v1h-1zM9 10h1v1h-1z"/><path fill="#0a0a0a" d="M6 11h1v1h-1zM9 11h1v1h-1z"/></g>
+<text x="324" y="1378" font-size="11" fill="#00ff41" text-anchor="middle" font-weight="normal">ロックタートル</text>
+<rect x="396" y="1300" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="428" y="1378" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">キノコぼうや</text>
+<g transform="translate(500 1300) scale(4)" shape-rendering="crispEdges"><path fill="#4c361c" d="M4 1h8v1h-8zM3 2h1v1h-1zM12 2h1v1h-1zM2 3h1v1h-1zM13 3h1v1h-1zM2 4h1v1h-1zM13 4h1v1h-1zM2 5h1v1h-1zM13 5h1v1h-1zM2 6h1v1h-1zM13 6h1v1h-1zM2 7h1v1h-1zM13 7h1v1h-1zM1 8h2v1h-2zM13 8h2v1h-2zM0 9h1v1h-1zM3 9h1v1h-1zM12 9h1v1h-1zM15 9h1v1h-1zM0 10h1v1h-1zM3 10h1v1h-1zM5 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM15 10h1v1h-1zM1 11h2v1h-2zM5 11h1v1h-1zM10 11h1v1h-1zM13 11h2v1h-2zM5 12h6v1h-6z"/><path fill="#c98f4a" d="M4 2h8v1h-8zM3 3h10v1h-10zM3 4h1v1h-1zM6 4h4v1h-4zM12 4h1v1h-1zM3 5h4v1h-4zM9 5h4v1h-4zM3 6h3v1h-3zM10 6h3v1h-3zM3 7h2v1h-2zM11 7h2v1h-2zM3 8h3v1h-3zM10 8h3v1h-3zM1 9h1v1h-1zM4 9h3v1h-3zM9 9h3v1h-3zM14 9h1v1h-1zM1 10h2v1h-2zM6 10h4v1h-4zM13 10h2v1h-2zM6 11h4v1h-4z"/><path fill="#0a0a0a" d="M4 4h2v1h-2zM10 4h2v1h-2z"/><path fill="#b8c0cc" d="M7 5h2v1h-2zM6 6h4v1h-4zM5 7h1v1h-1zM7 7h2v1h-2zM10 7h1v1h-1zM6 8h4v1h-4zM7 9h2v1h-2z"/><path fill="#ffffff" d="M6 7h1v1h-1zM9 7h1v1h-1z"/><path fill="#e4c7a5" d="M2 9h1v1h-1zM13 9h1v1h-1z"/></g>
+<text x="532" y="1378" font-size="11" fill="#00ff41" text-anchor="middle" font-weight="normal">モールドリル</text>
+<rect x="604" y="1300" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="636" y="1378" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">トゲサボテン</text>
+<rect x="708" y="1300" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="740" y="1378" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">イワイノシシ</text>
+<g transform="translate(802 1280) scale(5.25)" shape-rendering="crispEdges"><path fill="#4c361c" d="M5 0h6v1h-6zM4 1h1v1h-1zM11 1h1v1h-1zM4 2h1v1h-1zM11 2h1v1h-1zM4 3h1v1h-1zM11 3h1v1h-1zM4 4h1v1h-1zM11 4h1v1h-1zM1 5h14v1h-14zM0 6h1v1h-1zM5 6h1v1h-1zM10 6h1v1h-1zM15 6h1v1h-1zM0 7h1v1h-1zM5 7h1v1h-1zM10 7h1v1h-1zM15 7h1v1h-1zM0 8h1v1h-1zM5 8h1v1h-1zM10 8h1v1h-1zM15 8h1v1h-1zM0 9h1v1h-1zM5 9h1v1h-1zM10 9h1v1h-1zM15 9h1v1h-1zM0 10h1v1h-1zM4 10h1v1h-1zM6 10h4v1h-4zM11 10h1v1h-1zM15 10h1v1h-1zM0 11h1v1h-1zM4 11h1v1h-1zM6 11h1v1h-1zM9 11h1v1h-1zM11 11h1v1h-1zM15 11h1v1h-1zM1 12h3v1h-3zM5 12h1v1h-1zM10 12h1v1h-1zM12 12h3v1h-3zM4 13h1v1h-1zM7 13h2v1h-2zM11 13h1v1h-1zM3 14h1v1h-1zM7 14h2v1h-2zM12 14h1v1h-1zM3 15h10v1h-10z"/><path fill="#c98f4a" d="M5 1h2v1h-2zM8 1h3v1h-3zM7 2h2v1h-2zM5 3h6v1h-6zM5 4h1v1h-1zM10 4h1v1h-1zM1 6h2v1h-2zM4 6h1v1h-1zM6 6h4v1h-4zM11 6h1v1h-1zM13 6h2v1h-2zM1 7h4v1h-4zM6 7h1v1h-1zM8 7h2v1h-2zM11 7h4v1h-4zM1 8h1v1h-1zM3 8h2v1h-2zM6 8h4v1h-4zM11 8h2v1h-2zM14 8h1v1h-1zM1 9h4v1h-4zM6 9h2v1h-2zM9 9h1v1h-1zM11 9h4v1h-4zM1 10h3v1h-3zM12 10h3v1h-3zM1 11h1v1h-1zM3 11h1v1h-1zM7 11h2v1h-2zM12 11h1v1h-1zM14 11h1v1h-1zM6 12h4v1h-4zM5 13h2v1h-2zM9 13h2v1h-2zM4 14h3v1h-3zM9 14h3v1h-3z"/><path fill="#896132" d="M7 1h1v1h-1zM3 6h1v1h-1zM12 6h1v1h-1zM7 7h1v1h-1zM2 8h1v1h-1zM13 8h1v1h-1zM8 9h1v1h-1zM2 11h1v1h-1zM13 11h1v1h-1z"/><path fill="#ffffff" d="M5 2h1v1h-1zM10 2h1v1h-1z"/><path fill="#0a0a0a" d="M6 2h1v1h-1zM9 2h1v1h-1zM6 4h4v1h-4z"/></g>
+<text x="844" y="1378" font-size="11" fill="#00ff41" text-anchor="middle" font-weight="normal">岩石巨人</text>
+<text x="844" y="1390" font-size="9" fill="#00b32d" text-anchor="middle" font-weight="normal">16×16のまま</text>
+<text x="16" y="1438" font-size="11" fill="#00b32d" text-anchor="start" font-weight="normal">2周目</text>
+<text x="16" y="1454" font-size="10" fill="#00b32d" text-anchor="start" font-weight="normal">46〜50階</text>
+<rect x="84" y="1418" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="116" y="1496" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">はにわ兵</text>
+<rect x="188" y="1418" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="220" y="1496" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">つるはし坑夫</text>
+<rect x="292" y="1418" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="324" y="1496" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">クレイゴーレム</text>
+<rect x="396" y="1418" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="428" y="1496" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">トロッコロボ</text>
+<rect x="500" y="1418" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="532" y="1496" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ドリルタンク</text>
+<rect x="604" y="1418" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="636" y="1496" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">どぐう</text>
+<rect x="708" y="1418" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="740" y="1496" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">大地の祈祷師</text>
+<rect x="812" y="1418" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="844" y="1496" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">遺跡の守護像</text>
+<text x="16" y="1556" font-size="11" fill="#00b32d" text-anchor="start" font-weight="normal">3周目</text>
+<text x="16" y="1572" font-size="10" fill="#00b32d" text-anchor="start" font-weight="normal">76〜80階</text>
+<rect x="84" y="1536" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="116" y="1614" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">スナボコリ</text>
+<rect x="188" y="1536" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="220" y="1614" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ねっこ這い</text>
+<rect x="292" y="1536" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="324" y="1614" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">サンドワーム</text>
+<rect x="396" y="1536" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="428" y="1614" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ほねトカゲ</text>
+<rect x="500" y="1536" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="532" y="1614" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">アースドレイク</text>
+<rect x="604" y="1536" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="636" y="1614" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">マンドラゴラ</text>
+<rect x="708" y="1536" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="740" y="1614" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">バジリスク</text>
+<rect x="812" y="1536" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="844" y="1614" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">岩鱗の地竜王</text>
+<text x="16" y="1670" font-size="16" fill="#ffe9a0" text-anchor="start" font-weight="bold">光</text>
+<text x="116" y="1670" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠a1</text>
+<text x="220" y="1670" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠a2</text>
+<text x="324" y="1670" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠b1</text>
+<text x="428" y="1670" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠b2</text>
+<text x="532" y="1670" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠c1</text>
+<text x="636" y="1670" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠c2</text>
+<text x="740" y="1670" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">エリート</text>
+<text x="844" y="1670" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ボス</text>
+<text x="16" y="1718" font-size="11" fill="#00b32d" text-anchor="start" font-weight="normal">1周目</text>
+<text x="16" y="1734" font-size="10" fill="#00b32d" text-anchor="start" font-weight="normal">21〜25階</text>
+<g transform="translate(84 1698) scale(4)" shape-rendering="crispEdges"><path fill="#fff4d0" d="M7 0h1v1h-1zM3 1h1v1h-1zM7 1h1v1h-1zM11 1h1v1h-1zM4 2h1v1h-1zM10 2h1v1h-1zM6 4h4v1h-4zM4 5h2v1h-2zM10 5h2v1h-2zM0 6h1v1h-1zM4 6h1v1h-1zM11 6h1v1h-1zM15 6h1v1h-1zM4 7h1v1h-1zM11 7h1v1h-1zM4 8h1v1h-1zM11 8h1v1h-1zM0 9h1v1h-1zM4 9h2v1h-2zM10 9h2v1h-2zM15 9h1v1h-1zM6 10h4v1h-4zM4 12h1v1h-1zM10 12h1v1h-1zM3 13h1v1h-1zM7 13h1v1h-1zM11 13h1v1h-1zM7 14h1v1h-1z"/><path fill="#61593d" d="M6 3h4v1h-4zM4 4h2v1h-2zM10 4h2v1h-2zM3 5h1v1h-1zM12 5h1v1h-1zM3 6h1v1h-1zM12 6h1v1h-1zM3 7h1v1h-1zM12 7h1v1h-1zM3 8h1v1h-1zM12 8h1v1h-1zM3 9h1v1h-1zM12 9h1v1h-1zM4 10h2v1h-2zM10 10h2v1h-2zM6 11h4v1h-4z"/><path fill="#ffffff" d="M6 5h4v1h-4zM5 6h6v1h-6zM5 7h1v1h-1zM7 7h2v1h-2zM10 7h1v1h-1zM5 8h6v1h-6zM6 9h1v1h-1zM9 9h1v1h-1z"/><path fill="#0a0a0a" d="M6 7h1v1h-1zM9 7h1v1h-1z"/><path fill="#ff3355" d="M7 9h2v1h-2z"/></g>
+<text x="116" y="1776" font-size="11" fill="#00ff41" text-anchor="middle" font-weight="normal">ひかりのたま</text>
+<rect x="188" y="1698" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="220" y="1776" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ひだまりネコ</text>
+<g transform="translate(292 1698) scale(4)" shape-rendering="crispEdges"><path fill="#61593d" d="M3 0h2v1h-2zM11 0h2v1h-2zM2 1h1v1h-1zM5 1h1v1h-1zM10 1h1v1h-1zM13 1h1v1h-1zM2 2h1v1h-1zM5 2h1v1h-1zM10 2h1v1h-1zM13 2h1v1h-1zM2 3h1v1h-1zM5 3h1v1h-1zM10 3h1v1h-1zM13 3h1v1h-1zM2 4h1v1h-1zM5 4h1v1h-1zM10 4h1v1h-1zM13 4h1v1h-1zM2 5h1v1h-1zM5 5h6v1h-6zM13 5h1v1h-1zM1 6h1v1h-1zM14 6h1v1h-1zM1 7h1v1h-1zM14 7h1v1h-1zM1 8h1v1h-1zM14 8h1v1h-1zM1 9h1v1h-1zM14 9h1v1h-1zM1 10h1v1h-1zM14 10h1v1h-1zM2 11h1v1h-1zM13 11h1v1h-1zM3 12h2v1h-2zM11 12h2v1h-2zM5 13h6v1h-6z"/><path fill="#fff4d0" d="M3 1h1v1h-1zM12 1h1v1h-1zM3 2h1v1h-1zM12 2h1v1h-1zM3 3h1v1h-1zM12 3h1v1h-1zM3 4h1v1h-1zM12 4h1v1h-1zM3 10h2v1h-2zM11 10h2v1h-2z"/><path fill="#ffe9a0" d="M4 1h1v1h-1zM11 1h1v1h-1zM4 2h1v1h-1zM11 2h1v1h-1zM4 3h1v1h-1zM11 3h1v1h-1zM4 4h1v1h-1zM11 4h1v1h-1zM3 5h2v1h-2zM11 5h2v1h-2zM2 6h12v1h-12zM2 7h1v1h-1zM5 7h6v1h-6zM13 7h1v1h-1zM2 8h1v1h-1zM5 8h6v1h-6zM13 8h1v1h-1zM2 9h5v1h-5zM9 9h5v1h-5zM2 10h1v1h-1zM5 10h6v1h-6zM13 10h1v1h-1zM3 11h3v1h-3zM10 11h3v1h-3zM5 12h6v1h-6z"/><path fill="#ffffff" d="M3 7h2v1h-2zM11 7h2v1h-2zM4 8h1v1h-1zM11 8h1v1h-1zM6 11h4v1h-4z"/><path fill="#0a0a0a" d="M3 8h1v1h-1zM12 8h1v1h-1z"/><path fill="#ff3355" d="M7 9h2v1h-2z"/></g>
+<text x="324" y="1776" font-size="11" fill="#00ff41" text-anchor="middle" font-weight="normal">ホーリーラビット</text>
+<rect x="396" y="1698" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="428" y="1776" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ほしくず</text>
+<g transform="translate(500 1698) scale(4)" shape-rendering="crispEdges"><path fill="#ffdd00" d="M7 0h2v1h-2zM6 1h4v1h-4z"/><path fill="#61593d" d="M5 2h6v1h-6zM4 3h1v1h-1zM11 3h1v1h-1zM4 4h1v1h-1zM11 4h1v1h-1zM4 5h1v1h-1zM11 5h1v1h-1zM2 6h12v1h-12zM1 7h1v1h-1zM4 7h1v1h-1zM11 7h1v1h-1zM14 7h1v1h-1zM0 8h1v1h-1zM4 8h1v1h-1zM11 8h1v1h-1zM15 8h1v1h-1zM0 9h1v1h-1zM4 9h1v1h-1zM11 9h1v1h-1zM15 9h1v1h-1zM0 10h1v1h-1zM4 10h1v1h-1zM11 10h1v1h-1zM15 10h1v1h-1zM1 11h1v1h-1zM3 11h1v1h-1zM5 11h1v1h-1zM10 11h1v1h-1zM12 11h1v1h-1zM14 11h1v1h-1zM2 12h1v1h-1zM5 12h1v1h-1zM7 12h2v1h-2zM10 12h1v1h-1zM13 12h1v1h-1zM5 13h1v1h-1zM7 13h2v1h-2zM10 13h1v1h-1zM4 14h2v1h-2zM7 14h2v1h-2zM10 14h2v1h-2zM4 15h8v1h-8z"/><path fill="#b8c0cc" d="M5 3h6v1h-6zM5 4h1v1h-1zM10 4h1v1h-1zM5 5h6v1h-6zM5 7h6v1h-6zM5 8h2v1h-2zM9 8h2v1h-2zM5 9h1v1h-1zM10 9h1v1h-1zM5 10h2v1h-2zM9 10h2v1h-2zM6 11h4v1h-4zM6 12h1v1h-1zM9 12h1v1h-1zM6 13h1v1h-1zM9 13h1v1h-1zM6 14h1v1h-1zM9 14h1v1h-1z"/><path fill="#0a0a0a" d="M6 4h4v1h-4z"/><path fill="#ffe9a0" d="M2 7h2v1h-2zM12 7h2v1h-2zM1 8h1v1h-1zM3 8h1v1h-1zM7 8h2v1h-2zM12 8h1v1h-1zM14 8h1v1h-1zM1 9h3v1h-3zM6 9h1v1h-1zM9 9h1v1h-1zM12 9h3v1h-3zM1 10h3v1h-3zM7 10h2v1h-2zM12 10h3v1h-3zM2 11h1v1h-1zM13 11h1v1h-1z"/><path fill="#fff4d0" d="M2 8h1v1h-1zM13 8h1v1h-1zM7 9h2v1h-2z"/></g>
+<text x="532" y="1776" font-size="11" fill="#00ff41" text-anchor="middle" font-weight="normal">クリスタルナイト</text>
+<rect x="604" y="1698" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="636" y="1776" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ひかりチョウ</text>
+<rect x="708" y="1698" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="740" y="1776" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ユニコーン</text>
+<g transform="translate(802 1678) scale(5.25)" shape-rendering="crispEdges"><path fill="#ffdd00" d="M6 0h4v1h-4zM5 1h1v1h-1zM10 1h1v1h-1zM6 2h4v1h-4z"/><path fill="#61593d" d="M1 3h1v1h-1zM6 3h4v1h-4zM14 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM5 4h1v1h-1zM10 4h1v1h-1zM13 4h1v1h-1zM15 4h1v1h-1zM0 5h1v1h-1zM3 5h1v1h-1zM5 5h1v1h-1zM10 5h1v1h-1zM12 5h1v1h-1zM15 5h1v1h-1zM0 6h1v1h-1zM4 6h3v1h-3zM9 6h3v1h-3zM15 6h1v1h-1zM0 7h1v1h-1zM5 7h1v1h-1zM10 7h1v1h-1zM15 7h1v1h-1zM1 8h1v1h-1zM5 8h1v1h-1zM10 8h1v1h-1zM14 8h1v1h-1zM2 9h1v1h-1zM5 9h1v1h-1zM10 9h1v1h-1zM13 9h1v1h-1zM3 10h2v1h-2zM11 10h2v1h-2zM4 11h1v1h-1zM11 11h1v1h-1zM4 12h1v1h-1zM11 12h1v1h-1zM3 13h1v1h-1zM12 13h1v1h-1zM3 14h10v1h-10z"/><path fill="#ffe9a0" d="M1 4h1v1h-1zM14 4h1v1h-1zM1 5h1v1h-1zM14 5h1v1h-1zM1 6h1v1h-1zM14 6h1v1h-1zM1 7h1v1h-1zM6 7h4v1h-4zM14 7h1v1h-1zM2 8h1v1h-1zM6 8h4v1h-4zM13 8h1v1h-1zM3 9h1v1h-1zM6 9h4v1h-4zM12 9h1v1h-1zM5 10h6v1h-6zM5 11h6v1h-6zM5 12h6v1h-6zM4 13h8v1h-8z"/><path fill="#ffffff" d="M6 4h4v1h-4zM6 5h1v1h-1zM9 5h1v1h-1zM7 6h2v1h-2z"/><path fill="#fff4d0" d="M2 5h1v1h-1zM13 5h1v1h-1zM2 6h2v1h-2zM12 6h2v1h-2zM2 7h3v1h-3zM11 7h3v1h-3zM3 8h2v1h-2zM11 8h2v1h-2zM4 9h1v1h-1zM11 9h1v1h-1z"/><path fill="#0a0a0a" d="M7 5h2v1h-2z"/></g>
+<text x="844" y="1776" font-size="11" fill="#00ff41" text-anchor="middle" font-weight="normal">光の天使</text>
+<text x="844" y="1788" font-size="9" fill="#00b32d" text-anchor="middle" font-weight="normal">16×16のまま</text>
+<text x="16" y="1836" font-size="11" fill="#00b32d" text-anchor="start" font-weight="normal">2周目</text>
+<text x="16" y="1852" font-size="10" fill="#00b32d" text-anchor="start" font-weight="normal">51〜55階</text>
+<rect x="84" y="1816" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="116" y="1894" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">キャンドルこぞう</text>
+<rect x="188" y="1816" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="220" y="1894" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">かがみの盾兵</text>
+<rect x="292" y="1816" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="324" y="1894" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ステンドグラス兵</text>
+<rect x="396" y="1816" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="428" y="1894" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">とうだいロボ</text>
+<rect x="500" y="1816" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="532" y="1894" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ベルリンガー</text>
+<rect x="604" y="1816" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="636" y="1894" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">プリズムゴーレム</text>
+<rect x="708" y="1816" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="740" y="1894" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">パラディン</text>
+<rect x="812" y="1816" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="844" y="1894" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">日輪の機神</text>
+<text x="16" y="1954" font-size="11" fill="#00b32d" text-anchor="start" font-weight="normal">3周目</text>
+<text x="16" y="1970" font-size="10" fill="#00b32d" text-anchor="start" font-weight="normal">81〜85階</text>
+<rect x="84" y="1934" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="116" y="2012" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">こもれびの精</text>
+<rect x="188" y="1934" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="220" y="2012" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">はねのある目</text>
+<rect x="292" y="1934" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="324" y="2012" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ホワイトドレイク</text>
+<rect x="396" y="1934" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="428" y="2012" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ヴァルキリー</text>
+<rect x="500" y="1934" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="532" y="2012" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ペガサス</text>
+<rect x="604" y="1934" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="636" y="2012" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">セラフのかけら</text>
+<rect x="708" y="1934" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="740" y="2012" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">グリフォン</text>
+<rect x="812" y="1934" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="844" y="2012" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">暁の聖竜</text>
+<text x="16" y="2068" font-size="16" fill="#a06bff" text-anchor="start" font-weight="bold">闇</text>
+<text x="116" y="2068" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠a1</text>
+<text x="220" y="2068" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠a2</text>
+<text x="324" y="2068" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠b1</text>
+<text x="428" y="2068" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠b2</text>
+<text x="532" y="2068" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠c1</text>
+<text x="636" y="2068" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">枠c2</text>
+<text x="740" y="2068" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">エリート</text>
+<text x="844" y="2068" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ボス</text>
+<text x="16" y="2116" font-size="11" fill="#00b32d" text-anchor="start" font-weight="normal">1周目</text>
+<text x="16" y="2132" font-size="10" fill="#00b32d" text-anchor="start" font-weight="normal">26〜30階</text>
+<rect x="84" y="2096" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="116" y="2174" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ヤミダマ</text>
+<rect x="188" y="2096" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="220" y="2174" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ヨナキガラス</text>
+<rect x="292" y="2096" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="324" y="2174" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">かげネコ</text>
+<rect x="396" y="2096" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="428" y="2174" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ドクグモ</text>
+<rect x="500" y="2096" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="532" y="2174" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">おばけ布</text>
+<rect x="604" y="2096" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="636" y="2174" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ホネイヌ</text>
+<rect x="708" y="2096" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="740" y="2174" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">くろヤギ</text>
+<rect x="812" y="2096" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="844" y="2174" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">月喰いフクロウ</text>
+<text x="16" y="2234" font-size="11" fill="#00b32d" text-anchor="start" font-weight="normal">2周目</text>
+<text x="16" y="2250" font-size="10" fill="#00b32d" text-anchor="start" font-weight="normal">56〜60階</text>
+<rect x="84" y="2214" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="116" y="2292" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ガイコツ兵</text>
+<rect x="188" y="2214" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="220" y="2292" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">カボチャ頭</text>
+<rect x="292" y="2214" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="324" y="2292" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">くろまどうし</text>
+<rect x="396" y="2214" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="428" y="2292" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">のろいの鎧</text>
+<rect x="500" y="2214" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="532" y="2292" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">かげ忍者</text>
+<rect x="604" y="2214" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="636" y="2292" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">あやつり人形</text>
+<rect x="708" y="2214" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="740" y="2292" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">しにがみ</text>
+<rect x="812" y="2214" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="844" y="2292" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">吸血鬼伯爵</text>
+<text x="16" y="2352" font-size="11" fill="#00b32d" text-anchor="start" font-weight="normal">3周目</text>
+<text x="16" y="2368" font-size="10" fill="#00b32d" text-anchor="start" font-weight="normal">86〜90階</text>
+<rect x="84" y="2332" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="116" y="2410" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">怨念のもや</text>
+<rect x="188" y="2332" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="220" y="2410" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">かげの手</text>
+<rect x="292" y="2332" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="324" y="2410" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ダークドレイク</text>
+<rect x="396" y="2332" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="428" y="2410" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ひとくい箱</text>
+<rect x="500" y="2332" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="532" y="2410" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">ナイトメア</text>
+<rect x="604" y="2332" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="636" y="2410" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">百目</text>
+<rect x="708" y="2332" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="740" y="2410" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">デュラハン</text>
+<rect x="812" y="2332" width="64" height="64" fill="none" stroke="#1d3a24" stroke-dasharray="4 4"/>
+<text x="844" y="2410" font-size="11" fill="#00b32d" text-anchor="middle" font-weight="normal">常闇の冥竜</text>
+</svg>

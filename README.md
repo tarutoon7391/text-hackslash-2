@@ -13,6 +13,15 @@
 - UI：サイバー／ターミナル風テーマ、ドット絵の敵＋敵の上のHPバー・ダメージ数字、スキル1タップ発動、
   装備一覧のクイック装備・絞り込み・並べ替え、探索中はフッターナビ非表示
 
+## 敵のドット絵について
+
+敵の種族と絵は属性ごとのファイル（`src/data/species/`）にある。雑魚・エリートは16×16、ボスは24×24で、色は属性色＋種族ごとの副色から自動で作る。
+
+- 仕様と絵を足す流れ：`docs/enemy-art/README.md`
+- 絵のルール：`docs/enemy-art/RULES.md`
+- 144種の名簿：`docs/enemy-art/roster.md`（元データは `tools/enemy-art/roster.js`）
+- 検査：`npm run check:sprites`／見本シート：`npm run sheet`・`npm run sheet:review`
+
 ## アイコンについて
 
 画面の絵文字は自作のドット絵アイコン（12x12）に自動で差し替わる。
