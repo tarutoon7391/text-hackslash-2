@@ -2,7 +2,7 @@
 // ブロック内の出かた：1・2階目＝同じ敵／3階目・4階目＝それぞれ別の敵／5階目＝ボス
 // 種族の id は見た目（ドット絵）のキーも兼ねる
 // ステータスは今のところ種族で変えていない（階層で決まる。enemyGenerator.js）
-// 今ゲームに出るのは1周目（cycle: 1）の種族だけ。種族がいない階は、従来の汎用の敵（◯の魔獣／◯の守護者）が出る
+// 今ゲームに出るのは1周目（cycle: 1）の種族だけ（2周目は絵と種族データだけ先に入れてある）。種族がいない階は、従来の汎用の敵（◯の魔獣／◯の守護者）が出る
 import { SPECIES as FIRE, SPRITES as FIRE_SPRITES } from './species/fire.js'
 import { SPECIES as WATER, SPRITES as WATER_SPRITES } from './species/water.js'
 import { SPECIES as THUNDER, SPRITES as THUNDER_SPRITES } from './species/thunder.js'

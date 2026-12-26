@@ -29,6 +29,21 @@ export const SPRITE_EXCEPTIONS = {
   thunderLynx: { reason: 'ギザギザの尾は輪郭なしで稲妻のように光らせる', outline: 'l' },
   spikePuffer: { reason: '腹が白い魚なので明るい色が下に来る。トゲは1マスの点で描く', light: true, singles: true },
   hornDolphin: { reason: '角は輪郭なしで白く見せる', outline: 'w' },
+  // ---- 2周目（人型・ゴーレム・機械）----
+  flameFencer: { reason: '斜めに構えた細剣は1マスの点で描く', singles: true },
+  lavaGolem: { reason: '岩の継ぎ目で光る溶岩を1マスの筋で描く', stripes: true },
+  kappaKid: { reason: '頭の毛のギザギザは1マスで描く。毛を影の色で塗るので、明るい腹が下に来る', stripes: true, light: true },
+  pumpBot: { reason: '吐き出す水は輪郭なしで見せる', outline: 'lw' },
+  merman: { reason: '三つ又の槍の歯は1マスおきに並べる', stripes: true },
+  plugImp: { reason: 'プラグの2本の歯とコードは1マス幅で描く', stripes: true },
+  coilSentry: { reason: 'コイルの巻き線は1マスの縞、火花は輪郭なしで光らせる', outline: 'w', stripes: true },
+  antennaBot: { reason: 'アンテナの火花は輪郭なしで光らせる', outline: 'w' },
+  boltLancer: { reason: '稲妻形の穂先は輪郭なしで光らせる', outline: 'w' },
+  stormSamurai: { reason: '刀の火花は輪郭なしで光らせる', outline: 'w' },
+  drillTank: { reason: 'ドリルのらせんは1マスの筋で描く', stripes: true },
+  lighthouseBot: { reason: '灯りの光は輪郭なしで光らせる', outline: 'y' },
+  marionette: { reason: '吊り糸は輪郭なしの細い線で描く', outline: 'g' },
+  sunEngine: { reason: '背中の歯車の歯は1マスおきに並ぶ', stripes: true },
 }
 
 // 2026-11までに描いた絵（既存の雑魚15種＋汎用2枚）。見た目を変えない方針なので、絵のルールは「参考」として表示するだけ
