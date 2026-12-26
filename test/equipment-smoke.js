@@ -498,15 +498,21 @@ console.log('\n【11】敵の種族')
   check('25階までで20種類の敵が出る', new Set(all.map((e) => e.name)).size === 20)
   check('5階ごとの最後はボス', all.filter((e) => e.isBoss).map((e) => e.floor).join(',') === '5,10,15,20,25')
   check('種族の属性がゾーンの属性と一致',
-    ENEMY_SPECIES_BY_BLOCK.every((b, i) => b.zone === DUNGEON_CONFIG.zoneRotation[i]) && all.every((e, i) => e.element === ENEMY_SPECIES_BY_BLOCK[Math.floor(i / 5)].zone))
+    ENEMY_SPECIES_BY_BLOCK.every((b, i) => b.zone === DUNGEON_CONFIG.zoneRotation[i % DUNGEON_CONFIG.zoneRotation.length]) && all.every((e, i) => e.element === ENEMY_SPECIES_BY_BLOCK[Math.floor(i / 5)].zone))
   check('全種族に見た目がある（雑魚16x16・ボス24x24）',
     all.every((e) => { const rows = ENEMY_SPRITES[resolveSpriteKey(e)]; const size = e.isBoss ? 24 : 16; return rows === SPECIES_SPRITES[e.speciesId] && rows.length === size && rows.every((r) => r.length === size) }))
   const darkFirst = generateEnemy({ floor: 26 })
   check('26階は闇の種族（ヤミダマ）が出る',
     darkFirst.speciesId === 'shadeBall' && darkFirst.name === 'ヤミダマ' && resolveSpriteKey(darkFirst) === 'shadeBall')
-  const beyond = generateEnemy({ floor: 31 })
-  check('31階以降は汎用の敵にフォールバックする',
-    getSpeciesForFloor(31) === null && beyond.speciesId === null && beyond.name.includes('魔獣') && resolveSpriteKey(beyond) === 'beast')
+  const round2First = generateEnemy({ floor: 31 })
+  check('31階は火の2周目（ランタンインプ）が出る',
+    round2First.speciesId === 'lanternImp' && round2First.name === 'ランタンインプ' && round2First.element === 'fire' && resolveSpriteKey(round2First) === 'lanternImp')
+  const round2Boss = generateEnemy({ floor: 60 })
+  check('60階は闇の2周目のボス（吸血鬼伯爵・24x24）',
+    round2Boss.isBoss && round2Boss.speciesId === 'vampireCount' && ENEMY_SPRITES[resolveSpriteKey(round2Boss)].length === 24)
+  const beyond = generateEnemy({ floor: 61 })
+  check('61階以降は汎用の敵にフォールバックする',
+    getSpeciesForFloor(61) === null && beyond.speciesId === null && beyond.name.includes('魔獣') && resolveSpriteKey(beyond) === 'beast')
   check('種族が付いてもステータスは階層で決まる（1階と2階で伸びる）', all[1].stats.hp > all[0].stats.hp)
 }
 
