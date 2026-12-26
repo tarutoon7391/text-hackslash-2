@@ -510,9 +510,15 @@ console.log('\n【11】敵の種族')
   const round2Boss = generateEnemy({ floor: 60 })
   check('60階は闇の2周目のボス（吸血鬼伯爵・24x24）',
     round2Boss.isBoss && round2Boss.speciesId === 'vampireCount' && ENEMY_SPRITES[resolveSpriteKey(round2Boss)].length === 24)
-  const beyond = generateEnemy({ floor: 61 })
-  check('61階以降は汎用の敵にフォールバックする',
-    getSpeciesForFloor(61) === null && beyond.speciesId === null && beyond.name.includes('魔獣') && resolveSpriteKey(beyond) === 'beast')
+  const round3First = generateEnemy({ floor: 61 })
+  check('61階は火の3周目（オニビ）が出る',
+    round3First.speciesId === 'onibi' && round3First.name === 'オニビ' && round3First.element === 'fire' && resolveSpriteKey(round3First) === 'onibi')
+  const round3Boss = generateEnemy({ floor: 90 })
+  check('90階は闇の3周目のボス（常闇の冥竜・24x24）',
+    round3Boss.isBoss && round3Boss.speciesId === 'abyssDragon' && ENEMY_SPRITES[resolveSpriteKey(round3Boss)].length === 24)
+  const beyond = generateEnemy({ floor: 91 })
+  check('91階以降は汎用の敵にフォールバックする',
+    getSpeciesForFloor(91) === null && beyond.speciesId === null && beyond.name.includes('魔獣') && resolveSpriteKey(beyond) === 'beast')
   check('種族が付いてもステータスは階層で決まる（1階と2階で伸びる）', all[1].stats.hp > all[0].stats.hp)
 }
 

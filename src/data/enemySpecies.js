@@ -2,7 +2,7 @@
 // ブロック内の出かた：1・2階目＝同じ敵／3階目・4階目＝それぞれ別の敵／5階目＝ボス
 // 種族の id は見た目（ドット絵）のキーも兼ねる
 // ステータスは今のところ種族で変えていない（階層で決まる。enemyGenerator.js）
-// 今ゲームに出るのは1・2周目（1〜60階）の、各枠の1番目とボス。種族がいない階（61階以降）は、従来の汎用の敵（◯の魔獣／◯の守護者）が出る
+// 今ゲームに出るのは1〜3周目（1〜90階）の、各枠の1番目とボス。種族がいない階（91階以降）は、従来の汎用の敵（◯の魔獣／◯の守護者）が出る
 import { SPECIES as FIRE, SPRITES as FIRE_SPRITES } from './species/fire.js'
 import { SPECIES as WATER, SPRITES as WATER_SPRITES } from './species/water.js'
 import { SPECIES as THUNDER, SPRITES as THUNDER_SPRITES } from './species/thunder.js'
@@ -35,8 +35,8 @@ export const ALL_SPECIES = Object.entries(SPECIES_BY_ZONE).flatMap(([zone, list]
 
 export const SPECIES_BY_ID = Object.fromEntries(ALL_SPECIES.map((sp) => [sp.id, sp]))
 
-// 何周目までの種族をゲームに出すか（1周＝6属性×5階＝30階）。3周目の絵はそろっている。3にすると61〜90階に3周目が出る
-export const PLAYABLE_CYCLES = 2
+// 何周目までの種族をゲームに出すか（1周＝6属性×5階＝30階）。名簿は3周目まで（144種）なので、今は3がいちばん上
+export const PLAYABLE_CYCLES = 3
 
 // 5階ブロックごとの種族（1周目の火→…→闇、2周目の火→…の順）
 // zone：そのブロックの属性。cycle：何周目か。species：そのブロックに出る種族（エリートはまだ出さない）

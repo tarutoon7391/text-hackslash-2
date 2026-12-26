@@ -25,7 +25,7 @@ export function generateEnemy({ floor, rng = Math.random }) {
   // 敵の属性はゾーンのテーマ属性に合わせる（弱点属性が分かりやすいように）
   return {
     id: `dungeon_enemy_${enemySeq++}`,
-    // 種族が決まっている階（1〜60階）はその名前と見た目。未定義の階は汎用の敵
+    // 種族が決まっている階（1〜90階）はその名前と見た目。未定義の階は汎用の敵
     name: species ? species.name : boss ? `${elemDef.name}の守護者` : `${elemDef.name}の魔獣`,
     speciesId: species ? species.id : null,
     sprite: species ? species.id : null,

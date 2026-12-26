@@ -88,7 +88,7 @@ console.log('\n====== 2. 既存20種 ======')
   check('既存ボス5体は24×24に描き直してある（id はそのまま）',
     LEGACY_SPECIES_IDS.filter((id) => SPECIES_BY_ID[id].tier === 'boss').every((id) => ENEMY_SPRITES[id].length === 24))
   check('属性ファイルの並びが zoneRotation と同じ', Object.keys(SPECIES_BY_ZONE).join(',') === DUNGEON_CONFIG.zoneRotation.join(','))
-  check('ブロックの属性が zoneRotation と一致（2周目も同じ並び）', ENEMY_SPECIES_BY_BLOCK.length === 12 && ENEMY_SPECIES_BY_BLOCK.every((b, i) => b.zone === DUNGEON_CONFIG.zoneRotation[i % 6] && b.cycle === Math.floor(i / 6) + 1))
+  check('ブロックの属性が zoneRotation と一致（2・3周目も同じ並び）', ENEMY_SPECIES_BY_BLOCK.length === 18 && ENEMY_SPECIES_BY_BLOCK.every((b, i) => b.zone === DUNGEON_CONFIG.zoneRotation[i % 6] && b.cycle === Math.floor(i / 6) + 1))
   const names = []
   for (let floor = 1; floor <= 25; floor++) names.push(getSpeciesForFloor(floor)?.name)
   check('1〜25階は今までと同じ20種（1・2階目が同じ敵）',
@@ -105,7 +105,17 @@ console.log('\n====== 2. 既存20種 ======')
     [35, 40, 45, 50, 55, 60].every((f) => { const sp = getSpeciesForFloor(f); return sp.tier === 'boss' && ENEMY_SPRITES[sp.id].length === 24 }))
   check('2周目の各枠の2番目とエリートは、まだ出ない',
     ROSTER.filter((e) => e.cycle === 2 && (e.slot.endsWith('2') || e.tier === 'elite')).every((e) => !round2.some((sp) => sp.id === e.id)))
-  check('61階以降は種族なし（汎用の敵）', getSpeciesForFloor(61) === null && getSpeciesForFloor(90) === null)
+  check('61〜65階は火の3周目（オニビ・コドレイク・サラマンダー・紅蓮竜）',
+    [61, 62, 63, 64, 65].map((f) => getSpeciesForFloor(f)?.name).join(',') === 'オニビ,オニビ,コドレイク,サラマンダー,紅蓮竜')
+  const round3 = Array.from({ length: 30 }, (_, i) => getSpeciesForFloor(61 + i))
+  check('61〜90階は3周目の24種（各枠の1番目とボス。属性は階のゾーンと同じ）',
+    round3.every((sp, i) => sp && sp.cycle === 3 && sp.tier !== 'elite' && SPECIES_BY_ID[sp.id].element === DUNGEON_CONFIG.zoneRotation[Math.floor(i / 5)]) &&
+    new Set(round3.map((sp) => sp.id)).size === 24 && round3.filter((sp) => sp.tier === 'boss').length === 6)
+  check('3周目のボスは5階ごと（65・70・75・80・85・90階）で、絵は24×24',
+    [65, 70, 75, 80, 85, 90].every((f) => { const sp = getSpeciesForFloor(f); return sp.tier === 'boss' && ENEMY_SPRITES[sp.id].length === 24 }))
+  check('3周目の各枠の2番目とエリートは、まだ出ない',
+    ROSTER.filter((e) => e.cycle === 3 && (e.slot.endsWith('2') || e.tier === 'elite')).every((e) => !round3.some((sp) => sp.id === e.id)))
+  check('91階以降は種族なし（汎用の敵）', getSpeciesForFloor(91) === null && getSpeciesForFloor(120) === null)
   check('同じキーの絵が2つのファイルにない',
     Object.values(SPRITE_SOURCES).reduce((n, s) => n + Object.keys(s).length, 0) === new Set(Object.values(SPRITE_SOURCES).flatMap((s) => Object.keys(s))).size)
   check('全種族に cycle・tier・family・floors がある',
@@ -197,8 +207,6 @@ console.log('\n====== 4. 名簿144種 ======')
     cycle3.length === 48 && cycle3.every((e) => (ENEMY_SPRITES[e.id] || []).length === (e.tier === 'boss' ? 24 : 16)) && cycle3.filter((e) => e.tier === 'boss').length === 6)
   check('3周目の種族データは名簿と同じ（名前・属性・格・系統）',
     cycle3.every((e) => { const sp = SPECIES_BY_ID[e.id]; return sp && sp.cycle === 3 && sp.name === e.name && sp.element === e.element && sp.tier === e.tier && sp.family === e.family }))
-  check('3周目48種は、まだゲームに出ない（61〜90階は汎用の敵のまま）',
-    Array.from({ length: 30 }, (_, i) => getSpeciesForFloor(61 + i)).every((sp) => sp === null))
 }
 
 // ============================================================
