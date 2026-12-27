@@ -146,6 +146,12 @@ export function checkIdleFrames() {
   for (const [key, idle] of Object.entries(BOSS_IDLE_FRAMES)) {
     const rows = ENEMY_SPRITES[key]
     if (!rows) { push(key, 'error', '2コマ目はあるが、その絵（1コマ目）がない'); continue }
+    const now = spriteHash(rows)
+    // 1コマ目が描き直された物：2コマ目は古い絵に合わせた物なので、中身の検査はせずに知らせるだけ（描き直した側の検査を止めない）
+    if (idle.base !== now) {
+      push(key, 'note', `1コマ目が描き直されている。2コマ目は使われず、上下にゆれるだけになる（2コマ目を描き直して base を '${now}' にする）`)
+      continue
+    }
     const entries = Object.entries(idle.rows || {})
     if (entries.length === 0) push(key, 'error', '2コマ目の行（rows）が空')
     for (const [y, row] of entries) {
@@ -154,8 +160,6 @@ export function checkIdleFrames() {
       else if ([...row].some((ch) => !(ch in SPRITE_KEYS))) push(key, 'error', `${y}行目に使えない文字がある`)
       else if (row === rows[Number(y)]) push(key, 'error', `${y}行目が1コマ目と同じ（変わる行だけを書く）`)
     }
-    const now = spriteHash(rows)
-    if (idle.base !== now) push(key, 'note', `1コマ目が描き直されている。2コマ目は使われず、上下にゆれるだけになる（2コマ目を描き直して base を '${now}' にする）`)
   }
   return out
 }
