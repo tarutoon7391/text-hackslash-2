@@ -1,32 +1,49 @@
 // ドット絵スプライト：文字グリッドをSVGの四角形で描く（画像ファイル不要・拡大してもくっきり）
 // 絵の大きさ（16×16／24×24）は絵のデータから読む。副色は種族データから、色違いは variant で指定する
+// 色違い（上位種・レア個体）は、絵のデータはそのままで、ここで色・まわりの光・きらめきを足す
 import { ELEMENT_COLORS } from '../../data/colorPalette.js'
 import {
-  ENEMY_SPRITES, buildSpritePalette, buildSpriteRuns, getSpriteAccent, getSpriteSize, resolveSpriteKey,
+  ENEMY_SPRITES, buildSparkles, buildSpritePalette, buildSpriteRuns, getSpriteAccent, getSpriteSize, getVariantGlow, resolveSpriteKey,
 } from '../../data/enemySprites.js'
+
+// きらめきを出す最小の表示サイズ（小さいアイコンでは出さない。白い点がごみに見えるため）
+const SPARKLE_MIN_SIZE = 48
 
 export default function PixelSprite({ enemyDef, element, size = 128, variant = null }) {
   const spriteKey = resolveSpriteKey(enemyDef)
   const rows = ENEMY_SPRITES[spriteKey]
   const grid = getSpriteSize(rows)
+  const variantId = variant || enemyDef?.variant || null
   const palette = buildSpritePalette(ELEMENT_COLORS[element] || ELEMENT_COLORS.none, {
     accent: getSpriteAccent(spriteKey),
-    variant: variant || enemyDef?.variant || null,
+    variant: variantId,
   })
   // 同じ色が横に続く部分は1つの四角形にまとめる
   const rects = buildSpriteRuns(rows).map((run) => (
     <rect key={`${run.x}-${run.y}`} x={run.x} y={run.y} width={run.width} height={1} fill={palette[run.ch]} />
   ))
+  // 色違いのまわりの光（黒い背景でも輪郭が沈まないように、いつもの影の代わりに色つきの光にする）
+  const glow = getVariantGlow(variantId)
+  // きらめき（レア個体だけ）：白い十字と点が、ずれたタイミングで点滅する
+  const sparkles = size >= SPARKLE_MIN_SIZE ? buildSparkles(rows, variantId) : []
   return (
     <svg
-      className="pixel-sprite"
+      className={`pixel-sprite${glow ? ' variant' : ''}`}
       viewBox={`0 0 ${grid} ${grid}`}
       width={size}
       height={size}
       shapeRendering="crispEdges"
       aria-hidden="true"
+      style={glow ? { filter: `drop-shadow(0 0 ${size >= SPARKLE_MIN_SIZE ? 6 : 2}px ${glow})` } : undefined}
     >
       {rects}
+      {sparkles.map((sp, i) => (
+        <g key={`sparkle-${i}`} className="sprite-sparkle" style={{ animationDelay: `${i * 0.45}s` }}>
+          {sp.cells.map(([dx, dy, alpha]) => (
+            <rect key={`${dx}-${dy}`} x={sp.x + dx} y={sp.y + dy} width={1} height={1} fill="#ffffff" opacity={alpha} />
+          ))}
+        </g>
+      ))}
     </svg>
   )
 }

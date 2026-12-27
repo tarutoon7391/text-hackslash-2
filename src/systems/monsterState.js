@@ -6,16 +6,18 @@
 import { PROGRESSION_CONFIG } from '../data/progressionConfig.js'
 import { usePersistentState } from './saveStorage.js'
 import { applyJobExp } from './progressState.js'
-import { enemyTier } from './enemyGenerator.js'
+import { enemyTier, variantOf } from './enemyGenerator.js'
 import { SPECIES_BY_ID } from '../data/enemySpecies.js'
 
 export const MONSTER_BOX_MAX = PROGRESSION_CONFIG.monster.maxBox
 
 // 倒した敵が起き上がって仲間になりたそうにするかの判定（戦闘に勝った時に1回だけ呼ぶ）
 // 確率は敵の格で決まる（雑魚／エリート／ボス）。ボスは仲間にならない。rng は 0〜1 の乱数関数
+// 色違いの雑魚は、join.variantChance に書いてあればその確率（レア個体は仲間になりやすい）
 export function rollJoin(enemy, rng = Math.random) {
-  const { gruntChance, eliteChance, bossChance } = PROGRESSION_CONFIG.join
-  const chance = { grunt: gruntChance, elite: eliteChance, boss: bossChance }[enemyTier(enemy?.enemyDef)] ?? 0
+  const { gruntChance, eliteChance, bossChance, variantChance = {} } = PROGRESSION_CONFIG.join
+  const byTier = { grunt: gruntChance, elite: eliteChance, boss: bossChance }[enemyTier(enemy?.enemyDef)] ?? 0
+  const chance = variantChance[variantOf(enemy?.enemyDef)] ?? byTier
   return chance > 0 && rng() < chance
 }
 
@@ -38,6 +40,8 @@ export function createMonsterFromEnemy(enemy, { now = Date.now(), rand = Math.ra
     // 種族ID（汎用の敵は null）。絵は今までどおり sprite のキーで覚える
     speciesId: def.speciesId ?? speciesIdFromSprite(def.sprite),
     sprite: def.sprite || null,
+    // 色違い（'rare' | 'elder' | null）。色違いの敵は、その色のまま仲間になる
+    variant: variantOf(def),
     // 仲間にした時点のステータス（レベル1の基礎値として使う）
     stats: {
       hp: enemy.stats.maxHp,
@@ -70,6 +74,7 @@ export function buildAllyForBattle(monster, startHp = null) {
     name: monster.name,
     element: monster.element,
     sprite: monster.sprite,
+    variant: variantOf(monster),
     isBoss: monster.isBoss,
     stats: calcMonsterStats(monster),
     startHp,
@@ -95,6 +100,8 @@ export function migrateMonsters(saved) {
       sprite: m.sprite ?? null,
       // 種族IDが無い古いセーブは、絵のキー名から補う（絵のキーそのものは変えない）
       speciesId: typeof m.speciesId === 'string' && SPECIES_BY_ID[m.speciesId] ? m.speciesId : speciesIdFromSprite(m.sprite),
+      // 色違いが無い古いセーブ・知らない値は、普通の個体（null）
+      variant: variantOf(m),
       stats: { hp: 0, atk: 0, def: 0, spd: 0, ...(m.stats || {}) },
       level: Number.isFinite(m.level) && m.level >= 1 ? Math.floor(m.level) : 1,
       exp: Number.isFinite(m.exp) && m.exp >= 0 ? Math.floor(m.exp) : 0,

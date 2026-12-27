@@ -18,6 +18,8 @@ export const PROGRESSION_CONFIG = {
     elite: 30,
     boss: 60,
     perFloor: 0.15,
+    // 色違いの雑魚を倒した時の倍率（仮値）。色違いの出かた・強さは dungeonConfig.js の variants
+    variantMult: { rare: 3, elder: 1.5 },
   },
 
   // ===== 装備の+値（合成で上がる） =====
@@ -36,6 +38,9 @@ export const PROGRESSION_CONFIG = {
     gruntChance: 0.1, // 雑魚
     eliteChance: 0.01, // エリート（GDD 13章の目安どおり。めったに仲間にならない当たり枠）
     bossChance: 0,    // ボスは仲間にならない
+    // 色違いの雑魚の確率（書いていない色違いは雑魚と同じ）。レア個体は仲間になりやすい（仮値）
+    // 仲間になった色違いは、その色のまま仲間になる
+    variantChance: { rare: 0.25 },
   },
 
   // ===== スキルの+値（合成のおまけ要素） =====

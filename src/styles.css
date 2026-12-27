@@ -1080,6 +1080,31 @@ body::after {
   border-color: #9fb4c8;
   color: #c8d6e4;
 }
+/* 色違いの札。上位種＝暗い赤、レア個体＝金（塗りつぶして目立たせる） */
+.enemy-tier-tag.variant-elder {
+  border-color: #c0304a;
+  color: #ff8fa3;
+}
+.enemy-tier-tag.variant-rare {
+  border-color: #ffd94a;
+  background: #ffc21a;
+  color: #3a2400;
+  font-weight: bold;
+}
+/* リザルトで、色違いの敵を倒した時のひとこと */
+.variant-note {
+  font-size: 12px;
+  text-align: center;
+  margin: -4px 0 8px;
+}
+/* きらめき（レア個体の絵の上で白い十字が点滅する。PixelSprite.jsx） */
+.sprite-sparkle { opacity: 0; animation: spriteSparkle 1.35s steps(3, end) infinite; }
+@keyframes spriteSparkle {
+  0% { opacity: 0; }
+  35% { opacity: 1; }
+  70% { opacity: 0; }
+  100% { opacity: 0; }
+}
 .enemy-sprite { line-height: 0; animation: spriteIdle 1.6s steps(2, end) infinite; }
 .enemy-sprite.boss .pixel-sprite { width: 168px; height: 168px; }
 .pixel-sprite {

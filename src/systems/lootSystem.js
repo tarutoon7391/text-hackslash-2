@@ -141,8 +141,12 @@ export function generateLoot({ floor, grade, rng = Math.random }) {
 // 戻り値：{ item（装備 or null）, shards: {tier, count}, book（スキルの書のスキルID or null） }
 // スキルの書：装備より低い確率でたまに落ちる。中身はその階の敵の属性のスキル
 // 装備のIDはセーブをまたいでも重複しないよう、連番ではなく一意な文字列に付け直す
-export function generateDrops({ floor, grade, rng = Math.random }) {
-  const cfg = DUNGEON_CONFIG.drops[grade]
+export function generateDrops({ floor, grade, variant = null, rng = Math.random }) {
+  // 色違いの雑魚（上位種・レア個体）は、ドロップの設定を上書きする（dungeonConfig.js の variants）
+  const v = DUNGEON_CONFIG.variants[variant] || null
+  const cfg = { ...DUNGEON_CONFIG.drops[grade], ...(v?.drops || {}) }
+  // 装備と書のレア度を引く表（レア個体はエリートの表）
+  const lootGrade = v?.dropGrade || grade
   const [minShards, maxShards] = cfg.shards
   const shards = {
     tier: Math.ceil(floor / DUNGEON_CONFIG.blockSize),
@@ -150,7 +154,7 @@ export function generateDrops({ floor, grade, rng = Math.random }) {
   }
   let item = null
   if (rng() < cfg.equipChance) {
-    item = generateLoot({ floor, grade, rng })
+    item = generateLoot({ floor, grade: lootGrade, rng })
     item.id = `it_${Date.now().toString(36)}_${Math.floor(rng() * 1e9).toString(36)}`
     item.plus = 0
     item.plusExp = 0
@@ -158,7 +162,7 @@ export function generateDrops({ floor, grade, rng = Math.random }) {
   // スキルの書（敵の属性＝その階のゾーン属性のスキル。確定ドロップなし）
   let book = null
   if (rng() < (cfg.bookChance || 0)) {
-    book = generateSkillBook({ element: floorToZoneElement(floor), grade, rng })
+    book = generateSkillBook({ element: floorToZoneElement(floor), grade: lootGrade, rng })
   }
   return { item, shards, book }
 }

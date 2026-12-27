@@ -19,6 +19,8 @@
 
 1〜90階は、雑魚の階で枠ごとに候補2種から抽選で1種が出て、3・4階目はたまにエリートが出る（144種。91階以降は汎用の敵）。出かたの数値は `src/data/dungeonConfig.js` の `spawn` と `enemy.elite`。
 
+雑魚はたまに色違いになる：上位種（暗い体色・少し強い・6階から）とレア個体（金色・強さは同じで見返りが大きい・仲間になりやすい）。絵は同じで、色だけ描画の時に変える。数値は `src/data/dungeonConfig.js` の `variants`、色は `src/data/enemySprites.js` の `SPRITE_VARIANTS`。色違いのまま仲間になる（仲間のデータの `variant`）。
+
 - 仕様と絵を足す流れ：`docs/enemy-art/README.md`
 - 絵のルール：`docs/enemy-art/RULES.md`
 - 144種の名簿：`docs/enemy-art/roster.md`（元データは `tools/enemy-art/roster.js`）
