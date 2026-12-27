@@ -197,6 +197,11 @@ export const PIXEL_ICONS = {
     '............', '..........gg', '.........ggg', '........ggg.', '.......ggg..', 'gg....ggg...',
     'ggg..ggg....', '.ggggggg....', '..ggggg.....', '...ggg......', '....g.......', '............',
   ],
+  // ===== 図鑑 =====
+  bestiary: [
+    '............', '.gggggggggg.', '.gGGGGGGGGgw', '.gGGyyyyGGgw', '.gGyywwyyGgw', '.gGywkkwyGgw',
+    '.gGyywwyyGgw', '.gGGyyyyGGgw', '.gGGGGGGGGgw', '.gwGwGwGwGgw', '.ggggggggggw', '..wwwwwwwwww',
+  ],
 }
 
 // 絵文字 → アイコン名（異体字セレクタU+FE0Fは無視して照合する）
@@ -213,4 +218,5 @@ export const EMOJI_TO_ICON = {
   '👺': 'beast', '🦎': 'beast', '👤': 'beast',
   '🐲': 'guardian', '🐙': 'guardian', '🦖': 'guardian', '🗿': 'guardian', '👼': 'guardian', '😈': 'guardian',
   '💥': 'crit', '💚': 'heal', '🔻': 'down', '🔺': 'up', '⬆': 'levelup', '✅': 'check',
+  '📕': 'bestiary',
 }

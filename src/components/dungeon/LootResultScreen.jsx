@@ -5,6 +5,7 @@ import { getElementDef, getElementLabel } from '../../data/elements.js'
 import { RARITIES } from '../../data/rarities.js'
 import { WEAPON_TYPES } from '../../data/weaponTypes.js'
 import { PROGRESSION_CONFIG } from '../../data/progressionConfig.js'
+import { ELEMENT_COLORS } from '../../data/colorPalette.js'
 import SkillChipList from '../common/SkillChipList.jsx'
 import EnchantChipList from '../common/EnchantChipList.jsx'
 import PixelSprite from '../battle/PixelSprite.jsx'
@@ -17,13 +18,20 @@ export default function LootResultScreen({ result, jobName, hp = null, maxHp = n
   // joinState：'offer'（返事待ち）｜'joined'（仲間にした）｜'declined'（見送った）
   // ally：連れている仲間の経験値結果 {name, levelBefore, levelAfter}（連れていなければnull）
   // book：スキルの書が落ちた時のスキルID（落ちていなければnull）
-  const { floor, item, shards, exp, levelBefore, levelAfter, joinOffer = null, joinState = null, ally = null, book = null } = result
+  // bestiaryNew：その種族を初めて倒した時の {name, element}（図鑑に登録の表示用。2回目以降はnull）
+  const { floor, item, shards, exp, levelBefore, levelAfter, joinOffer = null, joinState = null, ally = null, book = null, bestiaryNew = null } = result
   const rarity = item ? RARITIES[item.rarity] : null
   const leveledUp = levelAfter > levelBefore
 
   return (
     <div className="loot-screen">
       <div className="loot-banner">🎉 勝利！</div>
+
+      {bestiaryNew && (
+        <div className="bestiary-new">
+          📕 図鑑に登録！ <b style={{ color: ELEMENT_COLORS[bestiaryNew.element] || ELEMENT_COLORS.none }}>{bestiaryNew.name}</b>
+        </div>
+      )}
 
       {joinOffer && (
         <div className={`join-offer ${joinState}`}>

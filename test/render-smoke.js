@@ -42,7 +42,7 @@ try {
   const lobbyHtml = render(React.createElement(App))
   check('ロビーが描画できる', lobbyHtml.includes('拠点ロビー'))
   check('フッターナビが表示される',
-    ['ダンジョン', '装備', '仲間', '辞典'].every((label) => lobbyHtml.includes(label)))
+    ['ダンジョン', '装備', '仲間', '図鑑', '辞典'].every((label) => lobbyHtml.includes(label)))
   check('現在の装備（簡易表示）がある', lobbyHtml.includes('現在の装備'))
   check('テスト用サンプル武器の表示が無い', !lobbyHtml.includes('テスト用サンプル'))
   // SSRの初期状態＝未装備・初回フラグfalseなので「職業タップで自動装備」の案内が出る
@@ -182,6 +182,23 @@ try {
   const declined = lootWith({ joinOffer: mon, joinState: 'declined' })
   check('リザルト：見送った後の表示', declined.includes('去っていった') && !declined.includes('>仲間にする<'))
   check('リザルト：起き上がらなければ何も出ない', !lootWith({}).includes('join-offer'))
+
+  // ============================================================
+  console.log('\n====== 5. 図鑑 ======')
+  const { default: BestiaryScreen } = await server.ssrLoadModule('/src/pages/BestiaryScreen.jsx')
+  const emptyBook = render(React.createElement(BestiaryScreen, { entries: {}, onBack: () => {} }))
+  check('図鑑：記録が無くても描画できる（総数は144）', emptyBook.includes('図鑑（0/144）') && emptyBook.includes('1〜5階') && emptyBook.includes('86〜90階'))
+  check('図鑑：出会っていない種族は名前を出さない', !emptyBook.includes('ヒノコ') && (emptyBook.match(/？？？/g) || []).length === 144)
+  check('図鑑：出会っていない種族は影で描く（属性色の絵は出さない）',
+    (emptyBook.match(/bestiary-silhouette/g) || []).length === 144 && (emptyBook.match(/class="pixel-sprite"/g) || []).length === 0)
+  const someBook = render(React.createElement(BestiaryScreen, {
+    entries: { ember: { seen: 3, defeated: 2, recruited: 1 }, fireBat: { seen: 1, defeated: 0, recruited: 0 } }, onBack: () => {},
+  }))
+  check('図鑑：出会った種族は名前と絵が出る', someBook.includes('ヒノコ') && someBook.includes('フレイムバット') && (someBook.match(/？？？/g) || []).length === 142)
+  check('図鑑：集計が出る', someBook.includes('図鑑（1/144）') && someBook.includes('仲間 <b>1</b>/126'))
+  check('図鑑：属性は文字で書かない', !/[火水雷土光闇]属性/.test(someBook))
+  const lootNew = lootWith({ bestiaryNew: { name: 'ヒノコ', element: 'fire' } })
+  check('リザルト：初めて倒した種族は「図鑑に登録」と出る', lootNew.includes('図鑑に登録') && lootNew.includes('ヒノコ') && !lootWith({}).includes('図鑑に登録'))
 } finally {
   await server.close()
 }

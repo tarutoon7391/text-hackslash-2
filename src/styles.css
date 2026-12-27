@@ -1425,3 +1425,122 @@ body::after {
 .name-fx { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; transform: translate(-50%, -50%); pointer-events: none; z-index: 5; }
 .name-fx .attack-fx { width: 100%; height: 100%; }
 .join-actions button { margin: 0; width: 100%; }
+
+/* ===== 図鑑 ===== */
+.bestiary-summary { border: 1px solid var(--text); box-shadow: 0 0 8px #00ff4166; background: var(--panel); padding: 8px 10px; }
+.bestiary-bar { height: 6px; background: #111; border: 1px solid var(--line); }
+.bestiary-bar-fill { height: 100%; background: var(--text); box-shadow: 0 0 6px var(--glow); }
+.bestiary-summary-row { display: flex; justify-content: space-between; gap: 6px; margin-top: 6px; font-size: 11px; color: var(--muted); }
+.bestiary-summary-row b { color: var(--text); font-size: 13px; }
+
+/* 絞り込み（全部／属性ごと）。属性は文字で書かず、アイコンと色で表す */
+.bestiary-filters { display: flex; gap: 4px; margin-top: 10px; }
+.bestiary-filter {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--elem-color, var(--muted));
+  font-size: 12px;
+  font-weight: bold;
+}
+.bestiary-filter.selected {
+  border-color: var(--elem-color, var(--accent));
+  background: var(--panel2);
+  box-shadow: 0 0 8px var(--elem-color, var(--accent)), inset 0 0 8px #ffffff11;
+}
+.bestiary-filter-icon { font-size: 14px; line-height: 1; }
+.bestiary-filter-count { font-size: 10px; }
+
+/* 5階ブロックごとの見出し（色＝そのブロックの属性） */
+.bestiary-block { margin-top: 14px; }
+.bestiary-block-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 13px;
+  color: var(--elem-color);
+  border-left: 3px solid var(--elem-color);
+  padding-left: 8px;
+  margin-bottom: 6px;
+  text-shadow: 0 0 6px var(--elem-color);
+}
+.bestiary-block-count { font-size: 11px; }
+
+/* 種族のマス（4列） */
+.bestiary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.bestiary-cell {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 14px 2px 4px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--elem-color);
+}
+.bestiary-cell.unseen { color: var(--line); border-style: dashed; }
+.bestiary-cell.defeated, .bestiary-cell.recruited { border-color: var(--elem-color); }
+.bestiary-cell.recruited { box-shadow: inset 0 0 8px #ff66cc55; }
+.bestiary-cell-no { position: absolute; top: 2px; left: 3px; font-size: 8px; color: var(--muted); }
+.bestiary-cell.unseen .bestiary-cell-no { color: var(--line); }
+.bestiary-cell-tier { position: absolute; top: 2px; right: 3px; font-size: 8px; color: #ffd94a; }
+.bestiary-cell.unseen .bestiary-cell-tier { color: #8a7a30; }
+.bestiary-cell-sprite { line-height: 0; }
+.bestiary-cell.seen .bestiary-cell-sprite { opacity: 0.6; } /* 出会っただけ（まだ倒していない）は少し暗く */
+.bestiary-cell-name {
+  width: 100%;
+  min-height: 22px;
+  font-size: 9px;
+  line-height: 1.2;
+  font-weight: bold;
+  text-align: center;
+  word-break: break-all;
+}
+.bestiary-cell-marks { display: flex; gap: 3px; min-height: 11px; font-size: 10px; line-height: 1; }
+.bestiary-silhouette { fill: #0c3b1a; filter: none; }
+
+/* 詳細ポップアップ */
+.bestiary-popup { gap: 10px; }
+.bestiary-popup-head { display: flex; align-items: center; gap: 12px; }
+.bestiary-popup-sprite { line-height: 0; flex-shrink: 0; border: 1px solid var(--line); background: var(--bg); padding: 4px; }
+.bestiary-popup-title { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.bestiary-no { font-size: 10px; color: var(--muted); }
+.bestiary-tags { min-height: 16px; }
+.bestiary-rows { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.bestiary-row { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px dashed var(--line); padding-bottom: 3px; }
+.bestiary-row span { color: var(--muted); flex-shrink: 0; }
+.bestiary-row b { text-align: right; font-weight: normal; }
+.bestiary-counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.bestiary-count {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 2px;
+  border: 1px solid var(--line);
+  font-size: 10px;
+  color: var(--muted);
+}
+.bestiary-count b { font-size: 16px; }
+.bestiary-count.on { border-color: var(--text); color: var(--text); }
+.bestiary-note { padding: 0; }
+
+/* リザルト：初めて倒した種族が図鑑に載った時の1行 */
+.bestiary-new {
+  text-align: center;
+  font-size: 12px;
+  color: var(--accent);
+  border: 1px solid var(--accent);
+  box-shadow: 0 0 8px #00ccff66;
+  padding: 6px;
+}
+.bestiary-popup .back-btn { min-height: 40px; }

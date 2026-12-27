@@ -13,6 +13,7 @@
     "smoke:equipment": "node test/equipment-smoke.js",
     "smoke:render": "node test/render-smoke.js",
     "smoke:enemy-art": "node test/enemy-art-smoke.js",
+    "smoke:bestiary": "node test/bestiary-smoke.js",
     "check:sprites": "node tools/enemy-art/check.js",
     "sheet": "node tools/enemy-art/sheet.js",
     "sheet:review": "node tools/enemy-art/sheet.js --review --samples",
