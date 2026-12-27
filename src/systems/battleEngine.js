@@ -439,6 +439,7 @@ function handleExtraTurn(battle, actor) {
 
 // 攻撃しないスキル（守り・解除）が、今使って意味があるか。攻撃スキルはいつでも使う
 function enemySkillIsUseful(e, skill) {
+  if (!skill) return false // データに無いスキルIDは選ばない
   if (skill.attack) return true
   return skill.effects.some((eff) => {
     switch (eff.type) {

@@ -23,7 +23,7 @@ export default function PixelSprite({ enemyDef, element, size = 128, variant = n
   const idleRows = idle ? getIdleFrame(spriteKey) : null
   return (
     <svg
-      className={`pixel-sprite ${idleRows ? 'idle-anim' : ''}`}
+      className={idleRows ? 'pixel-sprite idle-anim' : 'pixel-sprite'}
       viewBox={`0 0 ${grid} ${grid}`}
       width={size}
       height={size}
