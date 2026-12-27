@@ -180,6 +180,13 @@ export const SPECIES_TRAITS = {
   abyssDragon:      { fx: 'breath', skills: ['dark_3_1', 'dark_2_2'] }, // 常闇の冥竜
 }
 
+// 攻撃の動きの名前（一覧や説明に出す時用）
+export const SPECIES_FX_NAMES = {
+  bite: 'かみつき', claw: 'ひっかき', peck: 'ついばみ', tail: 'しっぽ打ち', tackle: 'たいあたり', sting: '針', spit: '吐きかけ',
+  punch: 'なぐる', smash: '叩きつけ', slash: '斬る', thrust: '突き', beam: '光線', breath: 'ブレス', stomp: '踏みつけ',
+  gust: 'はばたき', whip: 'むち', spin: '回転', gaze: 'にらみ', shot: '弾', haunt: 'まとわりつく', scythe: '大鎌', sonic: '音波', zap: '放電',
+}
+
 // 種族の攻撃の動き（決めていない種族・種族がいない敵は null → 属性の演出になる）
 export function getSpeciesFx(speciesId) {
   return SPECIES_TRAITS[speciesId]?.fx || null

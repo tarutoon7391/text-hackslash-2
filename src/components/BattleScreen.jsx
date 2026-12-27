@@ -15,6 +15,7 @@ import ActionMenu from './battle/ActionMenu.jsx'
 import PixelSprite from './battle/PixelSprite.jsx'
 import AttackEffect from './battle/AttackEffect.jsx'
 import { resolveEffectKind } from '../data/attackEffects.js'
+import { getSpeciesFx } from '../data/speciesTraits.js'
 import SkillDetailPopup from './battle/SkillDetailPopup.jsx'
 import TargetSelector from './battle/TargetSelector.jsx'
 import StatusEffectShake from './battle/StatusEffectShake.jsx'
@@ -141,6 +142,8 @@ export default function BattleScreen({ battle, setBattle, onExit, onOpenDictiona
   const enemyDef = e.enemyDef || ENEMIES[e.enemyId]
   // 種族の型の札（型が無い敵・差なしの敵は null）
   const statTypeTag = DUNGEON_CONFIG.statTypes[enemyDef.statType]?.tag || null
+  // 仲間モンスターの通常攻撃の動き（種族が分からない仲間は null → 本体の属性の演出）
+  const allyFx = a ? getSpeciesFx(a.allyDef.speciesId || a.allyDef.sprite) : null
   const actions = getActionList(battle)
   const ended = battle.phase === 'ended'
   const extraTurn = battle.phase === 'extraInput'
@@ -197,7 +200,11 @@ export default function BattleScreen({ battle, setBattle, onExit, onOpenDictiona
         uiEvents
           .filter((ev) => ev.target === 'enemy' && ev.type === 'damage')
           .map((ev) => ({
-            kind: resolveEffectKind({ source: ev.source, skillElement: ev.skillElement, element: ev.element, weaponType: battle.player.weapon?.weaponType }),
+            kind: resolveEffectKind({
+              source: ev.source, skillElement: ev.skillElement, element: ev.element, weaponType: battle.player.weapon?.weaponType,
+              // 仲間モンスターの通常攻撃は、その種族の動き（かみつき・ひっかき など）
+              speciesFx: ev.source === 'ally' ? allyFx : null,
+            }),
             // 演出の色：属性つきの攻撃はその属性の色、無属性は刃の色（銀）
             color: ev.element ? ELEMENT_COLORS[ev.element] : '#e8ecf4',
           }))
@@ -208,7 +215,8 @@ export default function BattleScreen({ battle, setBattle, onExit, onOpenDictiona
           .filter((ev) => ev.type === 'damage' && ev.source === 'enemy' && (ev.target === 'player' || ev.target === 'ally'))
           .map((ev) => ({
             target: ev.target,
-            kind: resolveEffectKind({ source: ev.source, skillElement: ev.skillElement, element: ev.element }),
+            // 通常攻撃は種族の動き、スキルは属性の演出
+            kind: resolveEffectKind({ source: ev.source, skillElement: ev.skillElement, element: ev.element, speciesFx: enemyDef.attackFx || null }),
             color: ev.element ? ELEMENT_COLORS[ev.element] : '#e8ecf4',
           }))
       )

@@ -70,6 +70,8 @@ export function buildAllyForBattle(monster, startHp = null) {
     name: monster.name,
     element: monster.element,
     sprite: monster.sprite,
+    // 種族ID（攻撃の動きを出し分ける用）。古いセーブで無い時は絵のキー名から補う
+    speciesId: monster.speciesId ?? speciesIdFromSprite(monster.sprite),
     isBoss: monster.isBoss,
     stats: calcMonsterStats(monster),
     startHp,
