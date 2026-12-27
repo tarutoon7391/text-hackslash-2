@@ -28,10 +28,11 @@ export function applyJobExp({ level, exp }, amount) {
 
 // 敵を倒した時の経験値（階層が深いほど多い）
 // grade：敵の格（'grunt' | 'elite' | 'boss'）。省略した時は boss（true/false）で雑魚かボスかを決める
-export function enemyExpFor({ floor, boss = false, grade = null }) {
-  const { perFloor, ...baseByGrade } = PROGRESSION_CONFIG.enemyExp
+export function enemyExpFor({ floor, boss = false, grade = null, variant = null }) {
+  const { perFloor, variantMult = {}, ...baseByGrade } = PROGRESSION_CONFIG.enemyExp
   const base = baseByGrade[grade] ?? (boss ? baseByGrade.boss : baseByGrade.grunt)
-  return Math.round(base * (1 + floor * perFloor))
+  // 色違いの雑魚（上位種・レア個体）は倍率を掛ける
+  return Math.round(base * (1 + floor * perFloor) * (variantMult[variant] ?? 1))
 }
 
 // ===== 欠片（純関数） =====

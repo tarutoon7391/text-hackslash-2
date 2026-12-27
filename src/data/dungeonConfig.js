@@ -57,6 +57,34 @@ export const DUNGEON_CONFIG = {
     bulky: { name: 'タフ', tag: 'タフ', note: 'HPが多いが一撃は軽い', mult: { hp: 1.3, atk: 0.8 } },
   },
 
+  // 色違い（仮値・実装後調整）。絵は同じで色だけ違う個体。色は enemySprites.js の SPRITE_VARIANTS（キーは同じ）
+  // なるのは種族がいる階（1〜90階）の雑魚だけ。エリート・ボス・91階以降の汎用の敵は色違いにならない
+  // 抽選は雑魚1体ごとに1回。書いた順に確率を積んで判定する（レア個体2%、上位種6%なら、0〜2%がレア個体・2〜8%が上位種）
+  // chance：出る確率／fromFloor：この階から出る（それより前の階では、当たっても普通の個体になる）
+  // mult：同じ階・同じ型の雑魚のステータスに掛ける倍率（書いていない項目は1倍）
+  // drops：勝った時のドロップ（雑魚の drops を上書きする項目だけ書く）／dropGrade：装備と書のレア度をどの格の表で引くか
+  // 経験値の倍率と仲間になる確率は progressionConfig.js（enemyExp.variantMult、join.variantChance）
+  // tag：戦闘画面や仲間の一覧で名前の前に出す短い札
+  variants: {
+    // レア個体：金色。強さは普通の個体と同じで、倒した時の見返りが大きい（装備が必ず落ちる・経験値3倍）。仲間になりやすい
+    rare: {
+      name: 'レア個体', tag: 'レア個体', note: '金色。強さは同じで、見返りが大きい',
+      chance: 0.02, fromFloor: 1,
+      mult: {},
+      drops: { equipChance: 1, bookChance: 0.2, shards: [6, 8] },
+      dropGrade: 'elite',
+    },
+    // 上位種：暗い体色。同じ種族の少し強い個体（HP1.25倍・ATKとDEFが1.1倍）。エリートよりは弱い
+    // 最初のブロック（1〜5階）には出さない：5階のボスは3回目の挑戦あたりで越える想定なので、道中をこれ以上重くしないため
+    elder: {
+      name: '上位種', tag: '上位種', note: '暗い体色。同じ種族の少し強い個体',
+      chance: 0.06, fromFloor: 6,
+      mult: { hp: 1.25, atk: 1.1, def: 1.1 },
+      drops: { equipChance: 0.3, bookChance: 0.08, shards: [3, 4] },
+      dropGrade: 'grunt',
+    },
+  },
+
   // 種族スキルの使い方（仮値・実装後調整）。どの種族がどのスキルを持つかは src/data/speciesTraits.js
   // useRate：自分の番でスキルを使う確率（MPが足りる時だけ。外れたら通常攻撃）
   // casts：1戦で使える回数の目安。敵のMP＝持っているスキルのうち一番重い消費MP×casts

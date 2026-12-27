@@ -1,6 +1,6 @@
 // 敵データ生成システム
 // 階層とゾーン属性から、その階の敵（雑魚／エリート／ボス）を生成する
-// 強さは「階」×「格（雑魚／エリート／ボス）」×「種族の型（硬い・素早い など）」で決まる
+// 強さは「階」×「格（雑魚／エリート／ボス）」×「種族の型（硬い・素早い など）」×「色違い（上位種だけ少し強い）」で決まる
 // 生成する敵定義は enemies.js のENEMIES と同じ形（battleEngineのcreateBattleにそのまま渡せる）
 import { DUNGEON_CONFIG } from '../data/dungeonConfig.js'
 import { ELEMENTS } from '../data/elements.js'
@@ -38,16 +38,37 @@ export function statTypeOf(species) {
   return id && DUNGEON_CONFIG.statTypes[id] ? id : 'balance'
 }
 
+// 色違いの抽選（'rare' | 'elder' | null）。なるのは種族がいる階の雑魚だけ（エリート・ボス・汎用の敵は乱数も使わない）
+// 乱数は1回だけ引く。dungeonConfig.js の variants に書いた順に確率を積んで判定する
+// fromFloor より前の階では、当たっても普通の個体になる
+export function rollVariant({ floor, tier, species }, rng = Math.random) {
+  if (!species || tier !== 'grunt') return null
+  const r = rng()
+  let acc = 0
+  for (const [id, v] of Object.entries(DUNGEON_CONFIG.variants)) {
+    acc += v.chance
+    if (r < acc) return floor >= (v.fromFloor || 1) ? id : null
+  }
+  return null
+}
+
+// 敵データ・仲間データの色違い（'rare' | 'elder' | null）。知らない値・古いデータ（項目が無い）は null＝普通の個体
+export function variantOf(def) {
+  const id = def?.variant
+  return typeof id === 'string' && Object.hasOwn(DUNGEON_CONFIG.variants, id) ? id : null
+}
+
 // その階・その格・その型の敵のステータス（純関数。シミュレーションやテストからも使う）
-// ベース×階層倍率×型の倍率。型の倍率が無い項目は1倍
-export function calcEnemyStats({ floor, tier = 'grunt', statType = 'balance' }) {
+// ベース×階層倍率×型の倍率×色違いの倍率。倍率が無い項目は1倍
+export function calcEnemyStats({ floor, tier = 'grunt', statType = 'balance', variant = null }) {
   const cfg = DUNGEON_CONFIG.enemy[tier]
   const typeMult = DUNGEON_CONFIG.statTypes[statType]?.mult || {}
+  const variantMult = DUNGEON_CONFIG.variants[variant]?.mult || {}
   // TODO: 階層倍率は仮式「ベース×(1 + 階層×growthPerFloor)」。正確な対応表は実装後調整
   const mult = 1 + floor * cfg.growthPerFloor
   const stats = {}
   for (const [key, base] of Object.entries(cfg.base)) {
-    stats[key] = Math.round(base * mult * (typeMult[key] ?? 1))
+    stats[key] = Math.round(base * mult * (typeMult[key] ?? 1) * (variantMult[key] ?? 1))
   }
   return stats
 }
@@ -91,7 +112,9 @@ export function generateEnemy({ floor, rng = Math.random }) {
   const tier = boss ? 'boss' : species?.tier === 'elite' ? 'elite' : 'grunt'
   // 型：種族ごとの強さの出方（硬い・素早い など）。種族がいない階は balance
   const statType = statTypeOf(species)
-  const stats = calcEnemyStats({ floor, tier, statType })
+  // 色違い：雑魚がたまに上位種（暗い体色・少し強い）やレア個体（金色・見返りが大きい）になる
+  const variant = rollVariant({ floor, tier, species }, rng)
+  const stats = calcEnemyStats({ floor, tier, statType, variant })
   // 種族スキル（本体の属性のスキルだけ）と、それを使うためのMP。種族がいない階の敵はスキルなし
   const skills = species ? getSpeciesSkills(species.id) : []
   stats.mp = calcEnemyMp({ tier, skills })
@@ -120,6 +143,7 @@ export function generateEnemy({ floor, rng = Math.random }) {
     description: `${floor}階の${SPECIES_TIERS[tier]}`,
     tier,
     statType,
+    variant,
     isBoss: boss,
     floor,
   }

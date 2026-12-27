@@ -5,6 +5,8 @@ import { getElementDef, getElementLabel } from '../../data/elements.js'
 import { RARITIES } from '../../data/rarities.js'
 import { WEAPON_TYPES } from '../../data/weaponTypes.js'
 import { PROGRESSION_CONFIG } from '../../data/progressionConfig.js'
+import { DUNGEON_CONFIG } from '../../data/dungeonConfig.js'
+import { ELEMENT_COLORS } from '../../data/colorPalette.js'
 import SkillChipList from '../common/SkillChipList.jsx'
 import EnchantChipList from '../common/EnchantChipList.jsx'
 import PixelSprite from '../battle/PixelSprite.jsx'
@@ -17,13 +19,30 @@ export default function LootResultScreen({ result, jobName, hp = null, maxHp = n
   // joinState：'offer'（返事待ち）｜'joined'（仲間にした）｜'declined'（見送った）
   // ally：連れている仲間の経験値結果 {name, levelBefore, levelAfter}（連れていなければnull）
   // book：スキルの書が落ちた時のスキルID（落ちていなければnull）
-  const { floor, item, shards, exp, levelBefore, levelAfter, joinOffer = null, joinState = null, ally = null, book = null } = result
+  // variant：倒した敵が色違い（'rare' | 'elder'）だった時のキー（普通の個体は null）
+  // bestiaryNew：その種族を初めて倒した時の {name, element}（図鑑に登録の表示用。2回目以降はnull）
+  const { floor, item, shards, exp, levelBefore, levelAfter, joinOffer = null, joinState = null, ally = null, book = null, variant = null, bestiaryNew = null } = result
+  const variantDef = DUNGEON_CONFIG.variants[variant] || null
+  const joinVariantTag = DUNGEON_CONFIG.variants[joinOffer?.variant]?.tag || null
   const rarity = item ? RARITIES[item.rarity] : null
   const leveledUp = levelAfter > levelBefore
 
   return (
     <div className="loot-screen">
       <div className="loot-banner">🎉 勝利！</div>
+      {/* 色違いの敵を倒した時のひとこと（経験値とドロップが多い理由が分かるように） */}
+      {variantDef && (
+        <div className={`variant-note variant-${variant}`}>
+          <span className={`enemy-tier-tag variant-${variant}`}>{variantDef.tag}</span>
+          を倒した！ 経験値とドロップが多い
+        </div>
+      )}
+
+      {bestiaryNew && (
+        <div className="bestiary-new">
+          📕 図鑑に登録！ <b style={{ color: ELEMENT_COLORS[bestiaryNew.element] || ELEMENT_COLORS.none }}>{bestiaryNew.name}</b>
+        </div>
+      )}
 
       {joinOffer && (
         <div className={`join-offer ${joinState}`}>
@@ -34,10 +53,13 @@ export default function LootResultScreen({ result, jobName, hp = null, maxHp = n
           </div>
           <div className="monster-card recruited">
             <div className="monster-sprite">
-              <PixelSprite enemyDef={{ isBoss: joinOffer.isBoss, sprite: joinOffer.sprite }} element={joinOffer.element} size={72} />
+              <PixelSprite enemyDef={{ isBoss: joinOffer.isBoss, sprite: joinOffer.sprite, variant: joinOffer.variant }} element={joinOffer.element} size={72} />
             </div>
             <div className="monster-info">
-              <div className="monster-name">{joinOffer.name}</div>
+              <div className="monster-name">
+                {joinVariantTag && <span className={`enemy-tier-tag variant-${joinOffer.variant}`}>{joinVariantTag}</span>}
+                {joinOffer.name}
+              </div>
               <div className="weapon-meta">{getElementDef(joinOffer.element).icon}{getElementLabel(joinOffer.element)}</div>
               <div className="weapon-meta">
                 HP{joinOffer.stats.hp}／ATK{joinOffer.stats.atk}／DEF{joinOffer.stats.def}／SPD{joinOffer.stats.spd}

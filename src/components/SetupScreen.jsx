@@ -87,7 +87,7 @@ export default function SetupScreen({ onDepart, checkpoints, items, equipment, j
       <button className="party-row" onClick={onOpenMonsters}>
         {partyMonster ? (
           <>
-            <PixelSprite enemyDef={{ isBoss: partyMonster.isBoss, sprite: partyMonster.sprite }} element={partyMonster.element} size={36} />
+            <PixelSprite enemyDef={{ isBoss: partyMonster.isBoss, sprite: partyMonster.sprite, variant: partyMonster.variant }} element={partyMonster.element} size={36} />
             <span>
               {partyMonster.name} Lv{partyMonster.level}
               <br />

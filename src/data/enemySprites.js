@@ -31,11 +31,35 @@ export const SPRITE_KEYS = {
 // 副色を決めていない種族が M/D/L を使った時の色（検査では副色なしで M/D/L を使うと止まる）
 export const DEFAULT_ACCENT = '#b8c0cc'
 
-// 色違い（絵は同じで色だけ変える）。まだゲームには出していない。色は仮
+// 色違い（絵は同じで色だけ変える）。ゲームでの出かた・強さは dungeonConfig.js の variants（キーは同じ）
 // base：属性色→体色／accent：副色→副色
+// colors：パレットの一部を決め打ちで差し替える（無ければ体色・副色から自動で作る）
+// glow：絵のまわりのぼんやりした光の色（黒い背景でも輪郭が沈まないようにする）
+// sparkle：true なら、絵の上できらめき（白い十字）が点滅する
 export const SPRITE_VARIANTS = {
-  elder: { name: '上位種', base: (c) => mix(c, 0, 0.45), accent: (c) => mix(c, 0, 0.3) },
-  rare: { name: 'レア個体', base: () => '#ffc928', accent: (c) => mix(c, 255, 0.35) },
+  // 上位種：暗い体色。黒ではなく濃い紺に寄せて、どの属性でも「同じ種族の暗い版」に見えるようにする
+  elder: {
+    name: '上位種',
+    base: (c) => blend(c, '#1c1436', 0.58),
+    accent: (c) => blend(c, '#1c1436', 0.45),
+    colors: { g: '#767e8e' }, // 固定色の灰（雲・金属・石）も少し暗くする
+    glow: '#c0304a',
+  },
+  // レア個体：全身が金色。体色＝金、副色＝濃い金（銅色）の2色にして、副色で体を塗っている種族も金色に見えるようにする
+  // 雷・光は元の体色が黄色〜クリーム色で金色と近いので、影を橙・ハイライトを白にして金属っぽくし、きらめきも足して見分ける
+  rare: {
+    name: 'レア個体',
+    base: () => '#ffc21a',
+    accent: () => '#d9861c',
+    colors: {
+      o: '#5e3600', d: '#d98c00', l: '#fff7d0',
+      D: '#a85e0c', L: '#ffc46a',
+      y: '#fff3c0', // 固定色の黄は金色の体に埋もれるので、クリーム色にずらす
+      g: '#ffe08a', // 固定色の灰（雲・金属・石）は淡い金にする
+    },
+    glow: '#ffd94a',
+    sparkle: true,
+  },
 }
 
 export const ENEMY_SPRITES = {
@@ -89,6 +113,14 @@ function mix(hex, target, t) {
   return `#${out.map((c) => c.toString(16).padStart(2, '0')).join('')}`
 }
 
+// 16進カラー2色を混ぜる（t: 0＝a のまま、1＝b）
+function blend(a, b, t) {
+  const pa = parseInt(a.slice(1), 16)
+  const pb = parseInt(b.slice(1), 16)
+  const out = [16, 8, 0].map((sh) => Math.round(((pa >> sh) & 255) + (((pb >> sh) & 255) - ((pa >> sh) & 255)) * t))
+  return `#${out.map((c) => c.toString(16).padStart(2, '0')).join('')}`
+}
+
 // 属性色（本体色）からドット絵用のパレットを作る
 // accent：種族の副色（M/D/L の色）／variant：色違い（SPRITE_VARIANTS のキー）
 export function buildSpritePalette(baseColor, { accent = null, variant = null } = {}) {
@@ -108,7 +140,41 @@ export function buildSpritePalette(baseColor, { accent = null, variant = null } 
     w: '#ffffff',
     k: '#0a0a0a',
     r: '#ff3355',
+    // 色違いが決め打ちで差し替える色
+    ...(v?.colors || {}),
   }
+}
+
+// 色違いのまわりの光の色（無ければ null）
+export function getVariantGlow(variant) {
+  return SPRITE_VARIANTS[variant]?.glow || null
+}
+
+// きらめき（レア個体用）を置く場所を絵から決める。戻り値：[{ x, y, cells: [[dx, dy, 濃さ]] }]（x,y は中心のマス）
+// 絵の右上・左の中ほど・右下あたりに1つずつ。色違いでない時や、きらめきの無い色違いは空
+export function buildSparkles(rows, variant) {
+  if (!SPRITE_VARIANTS[variant]?.sparkle) return []
+  const n = rows.length
+  let minX = n, maxX = -1, minY = n, maxY = -1
+  rows.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) {
+      if (row[x] === '.') continue
+      if (x < minX) minX = x
+      if (x > maxX) maxX = x
+      if (y < minY) minY = y
+      if (y > maxY) maxY = y
+    }
+  })
+  if (maxX < 0) return []
+  const clamp = (v) => Math.max(1, Math.min(n - 2, v))
+  const big = [[0, 0, 1], [-1, 0, 0.75], [1, 0, 0.75], [0, -1, 0.75], [0, 1, 0.75]]
+  const small = [[0, 0, 1]]
+  const midY = Math.round((minY + maxY) / 2)
+  return [
+    { x: clamp(maxX - 1), y: clamp(minY + 1), cells: big },
+    { x: clamp(minX + 1), y: clamp(midY), cells: small },
+    { x: clamp(maxX - 2), y: clamp(maxY - 2), cells: small },
+  ]
 }
 
 // 絵の1辺のマス数（16 か 24）

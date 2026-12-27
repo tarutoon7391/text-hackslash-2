@@ -144,6 +144,8 @@ export default function BattleScreen({ battle, setBattle, onExit, onOpenDictiona
   const statTypeTag = DUNGEON_CONFIG.statTypes[enemyDef.statType]?.tag || null
   // 仲間モンスターの通常攻撃の動き（種族が分からない仲間は null → 本体の属性の演出）
   const allyFx = a ? getSpeciesFx(a.allyDef.speciesId || a.allyDef.sprite) : null
+  // 色違いの札（上位種・レア個体。普通の個体は null）
+  const variantTag = DUNGEON_CONFIG.variants[enemyDef.variant]?.tag || null
   const actions = getActionList(battle)
   const ended = battle.phase === 'ended'
   const extraTurn = battle.phase === 'extraInput'
@@ -376,6 +378,8 @@ export default function BattleScreen({ battle, setBattle, onExit, onOpenDictiona
               <div className="enemy-title">
                 {/* エリートは名前の前に小さな札を出す（雑魚より強く、ドロップと経験値が多い） */}
                 {enemyDef.tier === 'elite' && <span className="enemy-tier-tag elite">エリート</span>}
+                {/* 色違いの札（上位種＝少し強い／レア個体＝見返りが大きい）。絵の色も変わる */}
+                {variantTag && <span className={`enemy-tier-tag variant-${enemyDef.variant}`}>{variantTag}</span>}
                 {/* 種族の型（硬い・素早い など）の札。差なし（balance）の敵には出さない */}
                 {statTypeTag && <span className="enemy-tier-tag stat-type">{statTypeTag}</span>}
                 {/* 属性は文字で書かず、名前の色で表す（タップでその属性の説明） */}
@@ -449,7 +453,7 @@ export default function BattleScreen({ battle, setBattle, onExit, onOpenDictiona
       {a && (
         <div className={`ally-panel panel ${activeActor === 'ally' ? 'acting' : ''} ${a.stats.hp <= 0 ? 'down' : ''}`}>
           <div className="player-name ally-name">
-            <PixelSprite enemyDef={{ isBoss: a.allyDef.isBoss, sprite: a.allyDef.sprite }} element={a.element} size={20} />
+            <PixelSprite enemyDef={{ isBoss: a.allyDef.isBoss, sprite: a.allyDef.sprite, variant: a.allyDef.variant }} element={a.element} size={20} />
             <span className="ally-name-text elem-name" style={elemNameStyle(a.element)} onClick={(ev) => onElemChipTap(ev, a.element)}>
               {a.name}
             </span>

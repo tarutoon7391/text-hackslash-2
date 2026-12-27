@@ -4,6 +4,7 @@
 import { useState } from 'react'
 import { getElementDef, getElementLabel } from '../data/elements.js'
 import { ELEMENT_COLORS } from '../data/colorPalette.js'
+import { DUNGEON_CONFIG } from '../data/dungeonConfig.js'
 import { MONSTER_BOX_MAX, calcMonsterStats } from '../systems/monsterState.js'
 import { expToNextLevel } from '../systems/progressState.js'
 import PixelSprite from '../components/battle/PixelSprite.jsx'
@@ -21,7 +22,8 @@ export default function MonsterScreen({ monsters, partyId = null, onToggleParty,
       <div className="equip-body">
         <div className="equip-hint">
           敵を倒すと、たまに起き上がって仲間になりたそうにしてくる（ボスは仲間にならない）。持てるのは{MONSTER_BOX_MAX}体まで。
-          1体だけ連れていけて、戦闘で一緒に戦ってくれる（自動で攻撃）。連れていった仲間は経験値をもらって育つ
+          1体だけ連れていけて、戦闘で一緒に戦ってくれる（自動で攻撃）。連れていった仲間は経験値をもらって育つ。
+          色違い（上位種・レア個体）は、その色のまま仲間になる
         </div>
         {full && <div className="depart-note">⚠️ 仲間が満員。これ以上仲間にするには、誰かと別れる必要がある</div>}
         {monsters.length === 0 ? (
@@ -33,13 +35,16 @@ export default function MonsterScreen({ monsters, partyId = null, onToggleParty,
               const color = ELEMENT_COLORS[m.element] || ELEMENT_COLORS.none
               const st = calcMonsterStats(m)
               const inParty = m.id === partyId
+              // 色違いの札（上位種・レア個体。普通の個体は null）
+              const variantTag = DUNGEON_CONFIG.variants[m.variant]?.tag || null
               return (
                 <div key={m.id} className={`monster-card ${inParty ? 'in-party' : ''}`} style={{ borderColor: color }}>
                   <div className="monster-sprite">
-                    <PixelSprite enemyDef={{ isBoss: m.isBoss, sprite: m.sprite }} element={m.element} size={56} />
+                    <PixelSprite enemyDef={{ isBoss: m.isBoss, sprite: m.sprite, variant: m.variant }} element={m.element} size={56} />
                   </div>
                   <div className="monster-info">
                     <div className="monster-name">
+                      {variantTag && <span className={`enemy-tier-tag variant-${m.variant}`}>{variantTag}</span>}
                       {m.name} <span className="monster-level">Lv{m.level}</span>
                       {inParty && <span className="equip-badge">同行中</span>}
                     </div>

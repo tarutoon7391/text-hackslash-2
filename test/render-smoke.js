@@ -42,7 +42,7 @@ try {
   const lobbyHtml = render(React.createElement(App))
   check('ロビーが描画できる', lobbyHtml.includes('拠点ロビー'))
   check('フッターナビが表示される',
-    ['ダンジョン', '装備', '仲間', '辞典'].every((label) => lobbyHtml.includes(label)))
+    ['ダンジョン', '装備', '仲間', '図鑑', '辞典'].every((label) => lobbyHtml.includes(label)))
   check('現在の装備（簡易表示）がある', lobbyHtml.includes('現在の装備'))
   check('テスト用サンプル武器の表示が無い', !lobbyHtml.includes('テスト用サンプル'))
   // SSRの初期状態＝未装備・初回フラグfalseなので「職業タップで自動装備」の案内が出る
@@ -184,19 +184,70 @@ try {
   check('リザルト：起き上がらなければ何も出ない', !lootWith({}).includes('join-offer'))
 
   // ============================================================
-  console.log('\n====== 5. 戦闘画面（ボスの待機アニメ） ======')
+  console.log('\n====== 5. 図鑑 ======')
+  const { default: BestiaryScreen } = await server.ssrLoadModule('/src/pages/BestiaryScreen.jsx')
+  const emptyBook = render(React.createElement(BestiaryScreen, { entries: {}, onBack: () => {} }))
+  check('図鑑：記録が無くても描画できる（総数は144）', emptyBook.includes('図鑑（0/144）') && emptyBook.includes('1〜5階') && emptyBook.includes('86〜90階'))
+  check('図鑑：出会っていない種族は名前を出さない', !emptyBook.includes('ヒノコ') && (emptyBook.match(/？？？/g) || []).length === 144)
+  check('図鑑：出会っていない種族は影で描く（属性色の絵は出さない）',
+    (emptyBook.match(/bestiary-silhouette/g) || []).length === 144 && (emptyBook.match(/class="pixel-sprite"/g) || []).length === 0)
+  const someBook = render(React.createElement(BestiaryScreen, {
+    entries: { ember: { seen: 3, defeated: 2, recruited: 1 }, fireBat: { seen: 1, defeated: 0, recruited: 0 } }, onBack: () => {},
+  }))
+  check('図鑑：出会った種族は名前と絵が出る', someBook.includes('ヒノコ') && someBook.includes('フレイムバット') && (someBook.match(/？？？/g) || []).length === 142)
+  check('図鑑：集計が出る', someBook.includes('図鑑（1/144）') && someBook.includes('仲間 <b>1</b>/126'))
+  check('図鑑：属性は文字で書かない', !/[火水雷土光闇]属性/.test(someBook))
+  const lootNew = lootWith({ bestiaryNew: { name: 'ヒノコ', element: 'fire' } })
+  check('リザルト：初めて倒した種族は「図鑑に登録」と出る', lootNew.includes('図鑑に登録') && lootNew.includes('ヒノコ') && !lootWith({}).includes('図鑑に登録'))
+
+  // ============================================================
+  console.log('\n====== 6. 色違い（上位種・レア個体） ======')
+  const { default: PixelSprite } = await server.ssrLoadModule('/src/components/battle/PixelSprite.jsx')
   const { default: BattleScreen } = await server.ssrLoadModule('/src/components/BattleScreen.jsx')
   const { createBattle } = await server.ssrLoadModule('/src/systems/battleEngine.js')
   const { generateEnemy } = await server.ssrLoadModule('/src/systems/enemyGenerator.js')
+  const { DUNGEON_CONFIG } = await server.ssrLoadModule('/src/data/dungeonConfig.js')
+  const sprite = (variant, size = 128) => render(React.createElement(PixelSprite, { enemyDef: { isBoss: false, sprite: 'ember', variant }, element: 'fire', size }))
+  const normalSprite = sprite(null)
+  check('普通の個体の絵：きらめきも色つきの光も無い（今までと同じ出力）', !normalSprite.includes('sprite-sparkle') && !normalSprite.includes('drop-shadow') && normalSprite.includes('class="pixel-sprite"'))
+  check('レア個体の絵：色が変わり、きらめきと光が付く', sprite('rare').includes('sprite-sparkle') && sprite('rare').includes('drop-shadow') && sprite('rare').includes('#ffc21a') && !normalSprite.includes('#ffc21a'))
+  check('上位種の絵：色が変わり、光が付く（きらめきは無い）', sprite('elder').includes('drop-shadow') && !sprite('elder').includes('sprite-sparkle') && sprite('elder') !== normalSprite)
+  check('小さいアイコンではきらめきを出さない', !sprite('rare', 20).includes('sprite-sparkle') && sprite('rare', 20).includes('#ffc21a'))
+  check('知らない色違いの名前は普通の個体として描く', sprite('gold') === normalSprite)
+  // 乱数の順番：候補の抽選 → 色違いの抽選（7階はエリートが出ない階）
+  const seqRng = (...xs) => { let i = 0; return () => xs[Math.min(i++, xs.length - 1)] }
+  const battleHtml = (variantRoll) => {
+    const enemyDef = generateEnemy({ floor: 7, rng: seqRng(0.2, variantRoll) })
+    const battle = createBattle({ jobId: 'swordsman', weapon: weapons[0], enemyDef, seed: 1 })
+    return render(React.createElement(BattleScreen, { battle, setBattle: () => {}, onExit: () => {}, onOpenDictionary: () => {} }))
+  }
+  const rareBattle = battleHtml(0)
+  const elderBattle = battleHtml(DUNGEON_CONFIG.variants.rare.chance)
+  const normalBattle = battleHtml(0.99)
+  check('戦闘画面：レア個体は金色の札ときらめきが出る', rareBattle.includes('enemy-tier-tag variant-rare') && rareBattle.includes('>レア個体<') && rareBattle.includes('sprite-sparkle'))
+  check('戦闘画面：上位種は札が出る', elderBattle.includes('enemy-tier-tag variant-elder') && elderBattle.includes('>上位種<') && !elderBattle.includes('sprite-sparkle'))
+  check('戦闘画面：普通の個体には色違いの札もきらめきも出ない', !normalBattle.includes('variant-rare') && !normalBattle.includes('variant-elder') && !normalBattle.includes('sprite-sparkle'))
+  const rareMon = { ...mon, id: 'r1', name: 'ヒノコ', sprite: 'ember', speciesId: 'ember', variant: 'rare' }
+  const elderMon = { ...mon, id: 'e1', name: 'ヒノコ', sprite: 'ember', speciesId: 'ember', variant: 'elder' }
+  const variantMonHtml = render(React.createElement(MonsterScreen, { monsters: [rareMon, elderMon, mon], partyId: null, onToggleParty: () => {}, onRelease: () => {}, onBack: () => {} }))
+  check('仲間一覧：色違いの仲間に札が出て、その色で描かれる',
+    variantMonHtml.includes('>レア個体<') && variantMonHtml.includes('>上位種<') && variantMonHtml.includes('#ffc21a') && variantMonHtml.includes('sprite-sparkle'))
+  check('仲間一覧：色違いの項目が無い仲間（古いセーブ）は今までどおり', !monHtml.includes('variant-rare') && !monHtml.includes('variant-elder') && !monHtml.includes('sprite-sparkle'))
+  const rareLoot = lootWith({ variant: 'rare', joinOffer: rareMon, joinState: 'offer' })
+  check('リザルト：レア個体を倒したひとことが出て、起き上がった敵も金色', rareLoot.includes('variant-note') && rareLoot.includes('を倒した！') && rareLoot.includes('#ffc21a'))
+  check('リザルト：普通の敵ではひとことが出ない', !lootWith({}).includes('variant-note'))
+
+  // ============================================================
+  console.log('\n====== 7. 戦闘画面（ボスの待機アニメ） ======')
   const testSword = { id: 'w', slot: 'weapon', weaponType: 'sword', element: null, atk: 10, skills: [], enchants: [] }
-  const battleHtml = (floor) => render(React.createElement(BattleScreen, {
+  const idleBattleHtml = (floor) => render(React.createElement(BattleScreen, {
     battle: createBattle({ jobId: 'swordsman', weapon: testSword, enemyDef: generateEnemy({ floor, rng: () => 0.3 }), seed: 1 }),
     setBattle: () => {}, onExit: () => {}, onOpenDictionary: () => {},
   }))
-  const bossHtml = battleHtml(5)
+  const bossHtml = idleBattleHtml(5)
   check('ボス戦：絵が2コマ（1コマ目と2コマ目）で描かれる',
     bossHtml.includes('炎の魔人') && bossHtml.includes('idle-anim') && bossHtml.includes('class="idle-a"') && bossHtml.includes('class="idle-b"'))
-  const gruntHtml = battleHtml(1)
+  const gruntHtml = idleBattleHtml(1)
   check('雑魚戦：絵は今までどおり1コマ', gruntHtml.includes('ヒノコ') && !gruntHtml.includes('idle-anim') && !gruntHtml.includes('idle-b'))
 } finally {
   await server.close()

@@ -26,7 +26,7 @@ import { SKILLS_ELEMENTAL } from '../src/data/skills_elemental.js'
 import { applyJobExp, expToNextLevel, enemyExpFor, shardTierForFloor } from '../src/systems/progressState.js'
 import { migrateItems } from '../src/systems/inventoryState.js'
 import { createBattle, beginRound, stepBattle } from '../src/systems/battleEngine.js'
-import { generateEnemy, rollSpeciesForFloor, enemyTier, calcEnemyStats, calcEnemyMp, statTypeOf } from '../src/systems/enemyGenerator.js'
+import { generateEnemy, rollSpeciesForFloor, rollVariant, variantOf, enemyTier, calcEnemyStats, calcEnemyMp, statTypeOf } from '../src/systems/enemyGenerator.js'
 import {
   createMonsterFromEnemy, migrateMonsters, calcMonsterStats, buildAllyForBattle, applyMonsterExp, MONSTER_BOX_MAX,
   rollJoin, speciesIdFromSprite,
@@ -34,7 +34,8 @@ import {
 import {
   ENEMY_SPECIES_BY_BLOCK, SPECIES_SPRITES, ALL_SPECIES, SPECIES_BY_ID, getSpeciesForFloor, getSpawnTableForFloor,
 } from '../src/data/enemySpecies.js'
-import { ENEMY_SPRITES, resolveSpriteKey } from '../src/data/enemySprites.js'
+import { ENEMY_SPRITES, SPRITE_VARIANTS, resolveSpriteKey, buildSpritePalette, buildSparkles, getVariantGlow } from '../src/data/enemySprites.js'
+import { ELEMENT_COLORS } from '../src/data/colorPalette.js'
 import { DUNGEON_CONFIG } from '../src/data/dungeonConfig.js'
 import { getElementMultiplier, ELEMENT_IDS } from '../src/data/elements.js'
 import { resolveEffectKind, EFFECTS, getEffectFrames, FX_GRID } from '../src/data/attackEffects.js'
@@ -453,7 +454,8 @@ console.log('\n【10】倒すと起き上がって仲間になる')
 {
   const weapon = { id: 'w', slot: 'weapon', weaponType: 'sword', element: null, atk: 10, skills: [], enchants: [] }
   const cfg = PROGRESSION_CONFIG.join
-  const mk = (floor, seed) => createBattle({ jobId: 'swordsman', weapon, enemyDef: generateEnemy({ floor }), seed })
+  // 敵は「候補の2番目・色違いなし」に固定する（色違いのレア個体は仲間になる確率が違うので、ここでは出さない）
+  const mk = (floor, seed) => createBattle({ jobId: 'swordsman', weapon, enemyDef: generateEnemy({ floor, rng: () => 0.5 }), seed })
   const runRound = (b, action) => { beginRound(b, action); let g = 0; while (b.phase === 'acting' && g++ < 50) stepBattle(b) }
 
   const grunt = mk(2, 1)
@@ -515,8 +517,9 @@ console.log('\n【10】倒すと起き上がって仲間になる')
   const loaded = migrateMonsters(JSON.parse(JSON.stringify(oldSave)))
   check('旧セーブ：種族IDが絵のキー名から補われる（汎用の敵・知らないキーは null）',
     loaded.map((m) => m.speciesId).join(',') === 'ember,,lanternImp,')
-  check('旧セーブ：種族ID以外は1つも変わらない（名前・絵のキー・ステータス・レベル・経験値）',
-    loaded.every((m, i) => { const { speciesId, ...rest } = m; return JSON.stringify(rest) === JSON.stringify(oldSave[i]) }))
+  check('旧セーブ：種族IDと色違い以外は1つも変わらない（名前・絵のキー・ステータス・レベル・経験値）',
+    loaded.every((m, i) => { const { speciesId, variant, ...rest } = m; return JSON.stringify(rest) === JSON.stringify(oldSave[i]) }))
+  check('旧セーブ：色違いの項目が無い仲間は、普通の個体（null）になる', loaded.every((m) => m.variant === null))
   check('旧セーブ：絵は今までと同じ物が出る（知らないキーと汎用の敵は魔獣の絵）',
     loaded.map((m) => resolveSpriteKey({ isBoss: m.isBoss, sprite: m.sprite })).join(',') === 'ember,beast,lanternImp,beast')
   check('旧セーブ：読み直しても同じ結果（2回かけても変わらない）',
@@ -1039,6 +1042,164 @@ console.log('\n【16】よけられたら状態異常が付かない')
     return b.player.mods.length
   })()
   check('自分にかける補助スキルは今まで通り効く', sb > 0)
+}
+
+// ============================================================
+console.log('\n【17】色違い（上位種・レア個体）')
+{
+  const V = DUNGEON_CONFIG.variants
+  const rareC = V.rare.chance
+  const elderC = V.elder.chance
+  const elderFrom = V.elder.fromFloor
+  // 乱数を順番に返す（足りなくなったら最後の値を返し続ける）
+  const seq = (...xs) => { let i = 0; return () => xs[Math.min(i++, xs.length - 1)] }
+  // 雑魚の階（エリートが出ない1・2階目）の乱数は「候補の抽選 → 色違いの抽選」の順
+  const gen = (floor, variantRoll) => generateEnemy({ floor, rng: seq(0.2, variantRoll) })
+
+  check('色違いは2つ（レア個体・上位種）。出かたの設定と色の設定でキーと名前がそろっている',
+    Object.keys(V).join(',') === 'rare,elder' && Object.keys(V).every((id) => SPRITE_VARIANTS[id] && SPRITE_VARIANTS[id].name === V[id].name))
+  check('確率の合計は1未満で、上位種は最初のブロックより後から出る', rareC > 0 && elderC > 0 && rareC + elderC < 1 && elderFrom === 6 && V.rare.fromFloor === 1)
+
+  // --- 抽選 ---
+  const normal1 = gen(1, 0.99)
+  const rare1 = gen(1, 0)
+  check('外れた時は普通の個体（variant は null）で、色違いを入れる前と同じ強さ',
+    normal1.variant === null && JSON.stringify({ ...normal1.stats, mp: 0 }) === JSON.stringify({ ...calcEnemyStats({ floor: 1, tier: 'grunt', statType: normal1.statType }), mp: 0 }) &&
+    normal1.stats.mp === calcEnemyMp({ tier: 'grunt', skills: normal1.skills }))
+  check('レア個体の当たり外れの境目が設定どおり', gen(1, rareC - 0.0001).variant === 'rare' && gen(1, rareC).variant !== 'rare')
+  check(`上位種の当たり外れの境目が設定どおり（${elderFrom}階から）`,
+    gen(elderFrom, rareC).variant === 'elder' && gen(elderFrom, rareC + elderC - 0.0001).variant === 'elder' && gen(elderFrom, rareC + elderC).variant === null)
+  check(`上位種は${elderFrom - 1}階までは出ない（当たっても普通の個体。レア個体は1階から出る）`,
+    [1, 2, 3, 4].every((f) => generateEnemy({ floor: f, rng: seq(0.5, 0.2, rareC + 0.001) }).variant === null) && rare1.variant === 'rare')
+  check('レア個体：名前・種族・絵のキー・型・格・ステータスは普通の個体と同じ（違うのは variant だけ）',
+    (() => { const { id: _a, variant: _b, ...r } = rare1; const { id: _c, variant: _d, ...n } = normal1; return JSON.stringify(r) === JSON.stringify(n) })() &&
+    rare1.name === 'ヒノコ' && rare1.sprite === 'ember' && resolveSpriteKey(rare1) === 'ember')
+
+  // --- 上位種の強さ ---
+  const elder7 = gen(7, rareC)
+  const normal7 = gen(7, 0.99)
+  const eliteStats7 = calcEnemyStats({ floor: 7, tier: 'elite', statType: elder7.statType })
+  const bossStats10 = calcEnemyStats({ floor: 10, tier: 'boss' })
+  check('上位種：名前・種族・絵のキーは普通の個体と同じ', elder7.variant === 'elder' && elder7.name === normal7.name && elder7.speciesId === normal7.speciesId && elder7.sprite === normal7.sprite && elder7.tier === 'grunt' && elder7.isBoss === false)
+  check('上位種は同じ階・同じ種族の普通の個体より強い（HP約1.25倍、ATK・DEFが上、SPDは同じ）',
+    Math.abs(elder7.stats.hp / normal7.stats.hp - V.elder.mult.hp) < 0.02 && elder7.stats.atk > normal7.stats.atk && elder7.stats.def > normal7.stats.def && elder7.stats.spd === normal7.stats.spd,
+    `(HP ${normal7.stats.hp}→${elder7.stats.hp} / ATK ${normal7.stats.atk}→${elder7.stats.atk} / DEF ${normal7.stats.def}→${elder7.stats.def})`)
+  check('上位種は同じ階・同じ型のエリートより HP が少なく、ブロックのボスより弱い',
+    elder7.stats.hp < eliteStats7.hp && elder7.stats.hp < bossStats10.hp && elder7.stats.atk < bossStats10.atk && elder7.stats.def < bossStats10.def)
+  check('calcEnemyStats：色違いを渡さない時・知らない色違いの時は今までと同じ値',
+    JSON.stringify(calcEnemyStats({ floor: 40, tier: 'grunt', statType: 'tank' })) === JSON.stringify(calcEnemyStats({ floor: 40, tier: 'grunt', statType: 'tank', variant: null })) &&
+    JSON.stringify(calcEnemyStats({ floor: 40, tier: 'grunt', statType: 'tank' })) === JSON.stringify(calcEnemyStats({ floor: 40, tier: 'grunt', statType: 'tank', variant: 'nothing' })))
+
+  // --- 色違いにならない敵 ---
+  const always = () => 0 // どの抽選も「当たり」になる乱数
+  check('エリートは色違いにならない（3階で全部当たりの乱数＝エリートの普通の個体）',
+    (() => { const e = generateEnemy({ floor: 3, rng: always }); return e.tier === 'elite' && e.variant === null })())
+  check('ボスと91階以降の汎用の敵は色違いにならない',
+    [5, 30, 90, 91, 93, 95].every((f) => generateEnemy({ floor: f, rng: always }).variant === null))
+  check('色違いの抽選は、雑魚の時だけ乱数を1回使う（エリート・ボス・種族がいない敵では使わない）',
+    (() => {
+      let n = 0; const count = () => { n++; return 0.5 }
+      const sp = getSpeciesForFloor(1)
+      rollVariant({ floor: 1, tier: 'grunt', species: sp }, count); const grunt = n
+      rollVariant({ floor: 3, tier: 'elite', species: sp }, count); rollVariant({ floor: 5, tier: 'boss', species: sp }, count); rollVariant({ floor: 91, tier: 'grunt', species: null }, count)
+      return grunt === 1 && n === 1
+    })())
+  check('variantOf：知らない値・項目なし・継承した名前（toString など）は普通の個体',
+    variantOf({ variant: 'rare' }) === 'rare' && variantOf({ variant: 'elder' }) === 'elder' && variantOf({}) === null && variantOf(null) === null &&
+    variantOf({ variant: 'gold' }) === null && variantOf({ variant: 'toString' }) === null && variantOf({ variant: 3 }) === null)
+
+  // --- 本物の乱数で回した時の割合 ---
+  {
+    const rng = createSeededRng(20261228)
+    const N = 20000
+    const tally = { 1: {}, 7: {}, 8: {} }
+    for (let i = 0; i < N; i++) for (const f of [1, 7, 8]) { const e = generateEnemy({ floor: f, rng }); const k = e.tier === 'elite' ? 'elite' : e.variant || 'normal'; tally[f][k] = (tally[f][k] || 0) + 1 }
+    const rate = (f, k) => (tally[f][k] || 0) / N
+    check('1階：レア個体が設定の確率で出て、上位種は出ない', Math.abs(rate(1, 'rare') - rareC) < 0.005 && rate(1, 'elder') === 0, `(レア個体${(rate(1, 'rare') * 100).toFixed(2)}%)`)
+    check('7階：レア個体と上位種が設定の確率で出る', Math.abs(rate(7, 'rare') - rareC) < 0.005 && Math.abs(rate(7, 'elder') - elderC) < 0.008,
+      `(レア個体${(rate(7, 'rare') * 100).toFixed(2)}% / 上位種${(rate(7, 'elder') * 100).toFixed(2)}%)`)
+    check('8階（エリートが出る階）：エリートの確率は変わらず、色違いはエリート以外から出る',
+      Math.abs(rate(8, 'elite') - DUNGEON_CONFIG.spawn.eliteChance) < 0.01 && Math.abs(rate(8, 'elder') - (1 - DUNGEON_CONFIG.spawn.eliteChance) * elderC) < 0.008,
+      `(エリート${(rate(8, 'elite') * 100).toFixed(1)}% / 上位種${(rate(8, 'elder') * 100).toFixed(2)}%)`)
+  }
+
+  // --- 経験値 ---
+  const expMult = PROGRESSION_CONFIG.enemyExp.variantMult
+  check('経験値：レア個体は雑魚の3倍、上位種は1.5倍。色違いでなければ今までと同じ',
+    enemyExpFor({ floor: 12, grade: 'grunt', variant: 'rare' }) === Math.round(PROGRESSION_CONFIG.enemyExp.grunt * (1 + 12 * PROGRESSION_CONFIG.enemyExp.perFloor) * expMult.rare) &&
+    expMult.rare === 3 && expMult.elder === 1.5 &&
+    enemyExpFor({ floor: 12, grade: 'grunt', variant: 'elder' }) > enemyExpFor({ floor: 12, grade: 'grunt' }) &&
+    enemyExpFor({ floor: 12, grade: 'grunt', variant: null }) === enemyExpFor({ floor: 12, grade: 'grunt' }) &&
+    enemyExpFor({ floor: 12, grade: 'boss' }) === Math.round(PROGRESSION_CONFIG.enemyExp.boss * (1 + 12 * PROGRESSION_CONFIG.enemyExp.perFloor)))
+
+  // --- ドロップ ---
+  {
+    const drng = createSeededRng(909)
+    const N = 3000
+    let rareEquip = 0, rareCommon = 0, rareShardOk = true, elderEquip = 0, elderShardOk = true, gruntEquip = 0
+    for (let i = 0; i < N; i++) {
+      const r = generateDrops({ floor: 7, grade: 'grunt', variant: 'rare', rng: drng })
+      if (r.item) { rareEquip++; if (r.item.rarity === 'common') rareCommon++ }
+      if (r.shards.count < V.rare.drops.shards[0] || r.shards.count > V.rare.drops.shards[1] || r.shards.tier !== 2) rareShardOk = false
+      const e = generateDrops({ floor: 7, grade: 'grunt', variant: 'elder', rng: drng })
+      if (e.item) elderEquip++
+      if (e.shards.count < V.elder.drops.shards[0] || e.shards.count > V.elder.drops.shards[1]) elderShardOk = false
+      if (generateDrops({ floor: 7, grade: 'grunt', rng: drng }).item) gruntEquip++
+    }
+    check('レア個体：装備が必ず落ちて、コモンは出ない（エリートと同じレア度の表）。欠片は6〜8個', rareEquip === N && rareCommon === 0 && rareShardOk)
+    check('上位種：装備は雑魚の約2倍（30%）落ちる。欠片は3〜4個', Math.abs(elderEquip / N - V.elder.drops.equipChance) < 0.03 && elderShardOk, `(${(elderEquip / N * 100).toFixed(1)}%)`)
+    check('普通の雑魚のドロップは今までどおり（装備15%）', Math.abs(gruntEquip / N - DUNGEON_CONFIG.drops.grunt.equipChance) < 0.03, `(${(gruntEquip / N * 100).toFixed(1)}%)`)
+    const a = createSeededRng(4242); const b = createSeededRng(4242)
+    const strip = (d) => JSON.stringify({ ...d, item: d.item && { ...d.item, id: null } })
+    check('色違いを渡さない時のドロップは、色違いを入れる前と同じ引き方（同じ乱数なら同じ結果）',
+      Array.from({ length: 200 }, () => strip(generateDrops({ floor: 14, grade: 'grunt', rng: a })) === strip(generateDrops({ floor: 14, grade: 'grunt', variant: null, rng: b }))).every(Boolean))
+  }
+
+  // --- 仲間 ---
+  {
+    const weapon = createStarterEquipment()[0]
+    const rareBattle = createBattle({ jobId: 'swordsman', weapon, enemyDef: gen(7, 0), seed: 1 })
+    const elderBattle = createBattle({ jobId: 'swordsman', weapon, enemyDef: gen(7, rareC), seed: 1 })
+    const normalBattle = createBattle({ jobId: 'swordsman', weapon, enemyDef: gen(7, 0.99), seed: 1 })
+    const joinRate = (battle, seed) => { const rng = createSeededRng(seed); let hits = 0; for (let i = 0; i < 20000; i++) if (rollJoin(battle.enemy, rng)) hits++; return hits / 20000 }
+    const jc = PROGRESSION_CONFIG.join
+    check('仲間になる確率：レア個体は25%、上位種と普通の個体は雑魚と同じ',
+      Math.abs(joinRate(rareBattle, 1) - jc.variantChance.rare) < 0.015 && jc.variantChance.rare === 0.25 &&
+      Math.abs(joinRate(elderBattle, 2) - jc.gruntChance) < 0.012 && Math.abs(joinRate(normalBattle, 3) - jc.gruntChance) < 0.012)
+    const rareMon = createMonsterFromEnemy(rareBattle.enemy, { now: 3000, rand: () => 0.5 })
+    const elderMon = createMonsterFromEnemy(elderBattle.enemy, { now: 3001, rand: () => 0.5 })
+    const normalMon = createMonsterFromEnemy(normalBattle.enemy, { now: 3002, rand: () => 0.5 })
+    check('色違いの敵は、その色のまま仲間になる（絵のキーと種族IDは普通の個体と同じ）',
+      rareMon.variant === 'rare' && elderMon.variant === 'elder' && normalMon.variant === null &&
+      rareMon.sprite === normalMon.sprite && rareMon.speciesId === normalMon.speciesId && elderMon.sprite === normalMon.sprite && rareMon.name === normalMon.name)
+    check('上位種の仲間は、上位種の強さのまま仲間になる。レア個体の仲間は普通の個体と同じ強さ',
+      elderMon.stats.hp === elderBattle.enemy.stats.maxHp && elderMon.stats.hp > normalMon.stats.hp && JSON.stringify(rareMon.stats) === JSON.stringify(normalMon.stats))
+    check('戦闘に出す時も色違いが伝わる', buildAllyForBattle(rareMon).variant === 'rare' && buildAllyForBattle(elderMon).variant === 'elder' && buildAllyForBattle(normalMon).variant === null)
+    const saved = JSON.parse(JSON.stringify([rareMon, elderMon, normalMon, { ...normalMon, id: 'x', variant: 'gold' }]))
+    const back = migrateMonsters(saved)
+    check('セーブを読み直しても色違いは残る（知らない値は普通の個体に戻す。2回読んでも同じ）',
+      back.map((m) => m.variant).join(',') === 'rare,elder,,' && JSON.stringify(migrateMonsters(back)) === JSON.stringify(back) &&
+      JSON.stringify(back[0]) === JSON.stringify(rareMon) && JSON.stringify(back[1].stats) === JSON.stringify(elderMon.stats))
+  }
+
+  // --- 色 ---
+  {
+    const zones = Object.keys(ELEMENT_COLORS)
+    const pal = (zone, variant) => buildSpritePalette(ELEMENT_COLORS[zone], { accent: '#808080', variant })
+    check('どの属性でも、色違いは体色・影・輪郭・副色が普通の個体と違う',
+      zones.every((z) => ['rare', 'elder'].every((v) => ['o', 'm', 'd', 'M', 'D'].every((k) => pal(z, v)[k] !== pal(z, null)[k]))))
+    check('レア個体は属性に関係なく同じ金色。白・黒・赤は変えない',
+      new Set(zones.map((z) => JSON.stringify(pal(z, 'rare')))).size === 1 && ['w', 'k', 'r'].every((k) => pal('fire', 'rare')[k] === pal('fire', null)[k]))
+    check('上位種は属性ごとに色が違う（属性が色で分かるまま）', new Set(zones.map((z) => pal(z, 'elder').m)).size === zones.length)
+    check('色違いにはまわりの光の色がある（普通の個体には無い）', Boolean(getVariantGlow('rare')) && Boolean(getVariantGlow('elder')) && getVariantGlow(null) === null && getVariantGlow('nothing') === null)
+    check('きらめきはレア個体だけ。144種ぜんぶ、絵の中に3つ収まる',
+      ALL_SPECIES.every((sp) => {
+        const rows = ENEMY_SPRITES[sp.id]; const n = rows.length
+        const s = buildSparkles(rows, 'rare')
+        return s.length === 3 && s.every((p) => p.cells.every(([dx, dy]) => p.x + dx >= 0 && p.x + dx < n && p.y + dy >= 0 && p.y + dy < n)) &&
+          buildSparkles(rows, 'elder').length === 0 && buildSparkles(rows, null).length === 0
+      }))
+  }
 }
 
 // ============================================================
