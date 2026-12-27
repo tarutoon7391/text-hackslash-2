@@ -37,6 +37,10 @@ export const BATTLE_CONFIG = {
     mp: 0,
   },
 
+  // 敵がスキルを使う確率の既定値（MPが足りる時だけ。外れたら通常攻撃）
+  // ダンジョンの敵は格ごとの値を敵データに持っている（dungeonConfig.js の enemySkills.useRate）。これは値を持たない敵（テスト用の固定敵）用
+  enemySkillUseRate: 0.7,
+
   // 操作系スキル（強化）の統一ルール（GDD 5番）
   amplify: {
     ailmentStackAdd: 2,   // 状態異常はスタック+2

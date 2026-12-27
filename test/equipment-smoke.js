@@ -26,7 +26,7 @@ import { SKILLS_ELEMENTAL } from '../src/data/skills_elemental.js'
 import { applyJobExp, expToNextLevel, enemyExpFor, shardTierForFloor } from '../src/systems/progressState.js'
 import { migrateItems } from '../src/systems/inventoryState.js'
 import { createBattle, beginRound, stepBattle } from '../src/systems/battleEngine.js'
-import { generateEnemy, rollSpeciesForFloor, enemyTier, calcEnemyStats, statTypeOf } from '../src/systems/enemyGenerator.js'
+import { generateEnemy, rollSpeciesForFloor, enemyTier, calcEnemyStats, calcEnemyMp, statTypeOf } from '../src/systems/enemyGenerator.js'
 import {
   createMonsterFromEnemy, migrateMonsters, calcMonsterStats, buildAllyForBattle, applyMonsterExp, MONSTER_BOX_MAX,
   rollJoin, speciesIdFromSprite,
@@ -660,12 +660,15 @@ console.log('\n【11】敵の種族と出かた（抽選・エリート）')
   check('バランスは倍率なし。ほかの型は、上がる項目と下がる項目の両方がある',
     Object.keys(TYPES.balance.mult).length === 0 &&
     ['tank', 'swift', 'power', 'bulky'].every((id) => Object.values(TYPES[id].mult).some((v) => v > 1) && Object.values(TYPES[id].mult).some((v) => v < 1)))
-  check('出てくる敵のステータスは「階×格×型」の計算どおりで、敵データに型が入っている',
-    all3.every((e) => e.statType === SPECIES_BY_ID[e.speciesId].statType && JSON.stringify(e.stats) === JSON.stringify(calcEnemyStats({ floor: e.floor, tier: e.tier, statType: e.statType }))))
+  // MPだけは種族スキル用に別の計算で入る（calcEnemyMp）。ほかの項目は「階×格×型」のまま
+  const noMp = (stats) => { const { mp, ...rest } = stats; return rest }
+  check('出てくる敵のステータスは「階×格×型」の計算どおりで、敵データに型が入っている（MPは種族スキル用の別計算）',
+    all3.every((e) => e.statType === SPECIES_BY_ID[e.speciesId].statType && JSON.stringify(noMp(e.stats)) === JSON.stringify(noMp(calcEnemyStats({ floor: e.floor, tier: e.tier, statType: e.statType }))) &&
+      e.stats.mp === calcEnemyMp({ tier: e.tier, skills: e.skills })))
   const oldFormula = (floor, tier) => { const c = DUNGEON_CONFIG.enemy[tier]; return Object.fromEntries(Object.entries(c.base).map(([k, b]) => [k, Math.round(b * (1 + floor * c.growthPerFloor))])) }
   check('バランスの敵は1〜90階のどの階・どの格でも、型を入れる前の式と同じ値',
     all3.filter((e) => e.statType === 'balance').length > 30 &&
-    all3.filter((e) => e.statType === 'balance').every((e) => JSON.stringify(e.stats) === JSON.stringify(oldFormula(e.floor, e.tier))))
+    all3.filter((e) => e.statType === 'balance').every((e) => JSON.stringify(noMp(e.stats)) === JSON.stringify(noMp(oldFormula(e.floor, e.tier)))))
   const base4 = calcEnemyStats({ floor: 4, tier: 'grunt' })
   const turtle = second[3] // 4階の2番目＝カザンガメ（硬い）
   check('硬い（4階カザンガメ）：同じ階のバランスよりHP・DEFが高く、ATK・SPDが低い',

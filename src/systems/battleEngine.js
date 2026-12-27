@@ -434,13 +434,32 @@ function handleExtraTurn(battle, actor) {
 }
 
 // ============================================================
-// 敵AI（テスト用の単純なもの：使えるスキルからランダム）
+// 敵AI（単純なもの：使えるスキルの中からランダム。意味のない守りのスキルは選ばない）
 // ============================================================
+
+// 攻撃しないスキル（守り・解除）が、今使って意味があるか。攻撃スキルはいつでも使う
+function enemySkillIsUseful(e, skill) {
+  if (skill.attack) return true
+  return skill.effects.some((eff) => {
+    switch (eff.type) {
+      // 状態異常の解除・残りターン短縮：自分が状態異常の時だけ
+      case 'cleanse': return getWeakEffects(e).some((w) => eff.scope !== 'ailment' || w.kind === 'ailment')
+      case 'ailmentTurnsReduce': return e.ailments.length > 0
+      // 守りの効果：もうかかっている間は重ねない
+      case 'statMod': return !e.mods.some((m) => m.stat === eff.stat && (m.amount < 0) === (eff.amount < 0))
+      case 'ailmentNullifyOnce': return e.flags.ailmentNullifyOnce <= 0
+      case 'ailmentImmunity': return e.flags.ailmentImmunityTurns <= 0
+      default: return true
+    }
+  })
+}
 
 function chooseEnemyAction(battle) {
   const e = battle.enemy
-  const usable = e.skills.filter((ref) => e.stats.mp >= getSkillMpCost(ref))
-  if (usable.length > 0 && battle.rng() < 0.7) {
+  const usable = e.skills.filter((ref) => e.stats.mp >= getSkillMpCost(ref) && enemySkillIsUseful(e, ALL_SKILLS_BY_ID[ref.skillId]))
+  // スキルを使う確率：敵データに値があればそれ（ダンジョンの敵は格ごと）、無ければ既定値
+  const useRate = e.enemyDef?.skillUseRate ?? BATTLE_CONFIG.enemySkillUseRate
+  if (usable.length > 0 && battle.rng() < useRate) {
     const ref = usable[Math.floor(battle.rng() * usable.length)]
     return { type: 'skill', skillRef: ref }
   }
@@ -568,9 +587,11 @@ function executeNormalAttack(battle, attacker, defender) {
     freezeMult = 1 + STATUS_EFFECTS.freeze.params.breakBonusPerStack * frozen.stacks
   }
 
+  // スキルを持つ敵は、通常攻撃が少し弱い（敵データの basicPower。無ければ1倍）
+  const basicPower = attacker.id === 'enemy' ? attacker.enemyDef?.basicPower ?? 1 : 1
   const variance = 1 + (battle.rng() * 2 - 1) * BATTLE_CONFIG.damageVariance
   const dmg = Math.max(1, Math.round(
-    getEffStat(attacker, 'atk') * cfg.power * elemMult * critMult * mitigation * (1 - cut / 100) * freezeMult * variance
+    getEffStat(attacker, 'atk') * cfg.power * basicPower * elemMult * critMult * mitigation * (1 - cut / 100) * freezeMult * variance
   ))
   applyDamage(battle, defender, dmg)
   defender.lastHitTurn = battle.turn
@@ -612,7 +633,8 @@ function executeAttack(battle, attacker, defender, skill, skillRef, manualTarget
   const elemMult = getElementMultiplier(attackElement, defender.element)
 
   // 属性一致ボーナス（スキル属性と武器属性が一致）
-  const isMatch = Boolean(skill.element && skill.element === attacker.attackElement)
+  // 武器を持たないダンジョンの敵には付けない（敵データの noMatchBonus。種族スキルは必ず本体の属性なので、付けると全部のスキルが+20%になってしまう）
+  const isMatch = Boolean(skill.element && skill.element === attacker.attackElement) && !(attacker.id === 'enemy' && attacker.enemyDef?.noMatchBonus)
   const matchPowerMult = isMatch ? 1 + BATTLE_CONFIG.elementMatchPowerBonus : 1
 
   // 条件付き威力ボーナスの合計（各ヒット倍率へ加算）
@@ -1156,6 +1178,11 @@ function applyAilment(battle, attacker, target, ailmentId, chanceTier, stacks, i
   const dataResist = target.ailmentResists[ailmentId] || 0
   const statResist = clamp(getEffStat(target, 'ailmentResist'), 0, 100) / 100
   chance = chance * (1 - dataResist) * (1 - statResist)
+  // 耐性で完全に効かない相手：付かなかった理由が分かるように一言出す
+  if (dataResist >= 1) {
+    addLog(battle, `　🛡️ ${target.name} に${def.name}は効かない！`, 'ailment')
+    return
+  }
 
   if (battle.rng() >= chance) return // 付与失敗（ログは出さず簡潔に）
 

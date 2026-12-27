@@ -57,6 +57,41 @@ export const DUNGEON_CONFIG = {
     bulky: { name: 'タフ', tag: 'タフ', note: 'HPが多いが一撃は軽い', mult: { hp: 1.3, atk: 0.8 } },
   },
 
+  // 種族スキルの使い方（仮値・実装後調整）。どの種族がどのスキルを持つかは src/data/speciesTraits.js
+  // useRate：自分の番でスキルを使う確率（MPが足りる時だけ。外れたら通常攻撃）
+  // casts：1戦で使える回数の目安。敵のMP＝持っているスキルのうち一番重い消費MP×casts
+  // 種族がいない敵（91階以降の汎用の敵）はスキルを持たない
+  enemySkills: {
+    useRate: { grunt: 0.3, elite: 0.4, boss: 0.4 },
+    casts: { grunt: 1, elite: 2, boss: 2 },
+    // スキルで増えるダメージの釣り合い：スキルを持つ敵は、通常攻撃を少し弱める（計算は enemyGenerator.js の calcEnemyBasicPower）
+    // turns：1戦の敵の行動回数の目安（格ごと）／ailment：状態異常を付けるスキルの重さの上乗せ／min：通常攻撃の倍率の下限
+    balance: {
+      turns: { grunt: 4, elite: 5, boss: 8 },
+      ailment: 0.15,
+      min: 0.7,
+    },
+  },
+
+  // 種族の状態異常耐性の決まり（仮値・実装後調整）。0＝耐性なし〜1＝効かない。組み立ては speciesTraits.js の getSpeciesAilmentResists
+  // ownElement：自分の属性の状態異常（火の敵なら火傷）への耐性。格ごと
+  // lightAll：光の敵は自分の状態異常が無いので、代わりに全部の状態異常に少し強い（弱点の闇＝呪いは除く）
+  // family：系統ごとの耐性／boss：ボスに共通の耐性
+  // 弱点の属性の状態異常（火の敵に対する凍結 など）には、lightAll・family・boss の耐性は付かない
+  ailmentResists: {
+    ownElement: { grunt: 0.5, elite: 0.75, boss: 1 },
+    lightAll: { grunt: 0.2, elite: 0.3, boss: 0.4 },
+    family: {
+      golem: { confusion: 0.5 },
+      machine: { confusion: 0.5, curse: 0.5 },
+      plant: { confusion: 0.5 },
+      aberration: { confusion: 0.5 },
+      spirit: { curse: 0.5 },
+      dragon: { burn: 0.3, freeze: 0.3, shock: 0.3 },
+    },
+    boss: { freeze: 0.5 },
+  },
+
   // 敵の見た目（ゾーン属性ごと）
   enemyIcons: {
     grunt: { fire: '🦊', water: '🐟', thunder: '🦅', earth: '🐗', light: '🦄', dark: '🦇' },

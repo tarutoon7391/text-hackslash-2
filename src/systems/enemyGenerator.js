@@ -6,6 +6,8 @@ import { DUNGEON_CONFIG } from '../data/dungeonConfig.js'
 import { ELEMENTS } from '../data/elements.js'
 import { floorToZoneElement, isBossFloor } from './dungeonState.js'
 import { getSpawnTableForFloor, SPECIES_TIERS } from '../data/enemySpecies.js'
+import { getSpeciesAilmentResists, getSpeciesFx, getSpeciesSkills } from '../data/speciesTraits.js'
+import { ALL_SKILLS_BY_ID } from '../data/skills_elemental.js'
 
 let enemySeq = 1
 
@@ -50,6 +52,36 @@ export function calcEnemyStats({ floor, tier = 'grunt', statType = 'balance' }) 
   return stats
 }
 
+// 種族スキルを使うためのMP（純関数）：持っているスキルのうち一番重い消費MP×その格の casts
+// スキルを持たない敵は0（＝今までどおり通常攻撃だけ）
+export function calcEnemyMp({ tier = 'grunt', skills = [] }) {
+  const costs = skills.map((id) => ALL_SKILLS_BY_ID[id]?.mp || 0)
+  if (costs.length === 0) return 0
+  return Math.max(...costs) * (DUNGEON_CONFIG.enemySkills.casts[tier] ?? 1)
+}
+
+// スキルを持つ敵の、通常攻撃の威力の倍率（純関数）。スキルを持たない敵は1（＝今までどおり）
+// スキルは通常攻撃より強いので、そのぶん通常攻撃を少し弱めて、1戦で受けるダメージの合計が変わらないようにする
+//   1戦の敵の行動回数の目安を T、スキルを使う回数を c、スキル1回の重さ（通常攻撃を1とした時）の平均を p とすると
+//   倍率 = (T − c×p) ÷ (T − c)。下限は balance.min
+//   スキル1回の重さ＝威力＋（状態異常を付けるスキルは balance.ailment を足す）＋（条件つきの上乗せは半分）。攻撃しないスキルは1として数える
+export function calcEnemyBasicPower({ tier = 'grunt', skills = [] }) {
+  const cfg = DUNGEON_CONFIG.enemySkills
+  const casts = cfg.casts[tier] ?? 0
+  const turns = cfg.balance.turns[tier] ?? 0
+  if (skills.length === 0 || casts <= 0 || turns <= casts) return 1
+  const weights = skills.map((id) => {
+    const skill = ALL_SKILLS_BY_ID[id]
+    if (!skill?.attack) return 1
+    const bonus = (skill.attack.powerBonuses || []).reduce((sum, pb) => sum + pb.amount / 2, 0)
+    const ailment = skill.effects.some((eff) => eff.type === 'ailment') ? cfg.balance.ailment : 0
+    return skill.attack.power * (skill.attack.hits || 1) + bonus + ailment
+  })
+  const avg = weights.reduce((a, b) => a + b, 0) / weights.length
+  const mult = (turns - casts * avg) / (turns - casts)
+  return Math.round(Math.max(cfg.balance.min, Math.min(1, mult)) * 100) / 100
+}
+
 export function generateEnemy({ floor, rng = Math.random }) {
   const zone = floorToZoneElement(floor)
   const boss = isBossFloor(floor)
@@ -60,6 +92,9 @@ export function generateEnemy({ floor, rng = Math.random }) {
   // 型：種族ごとの強さの出方（硬い・素早い など）。種族がいない階は balance
   const statType = statTypeOf(species)
   const stats = calcEnemyStats({ floor, tier, statType })
+  // 種族スキル（本体の属性のスキルだけ）と、それを使うためのMP。種族がいない階の敵はスキルなし
+  const skills = species ? getSpeciesSkills(species.id) : []
+  stats.mp = calcEnemyMp({ tier, skills })
 
   // 敵の属性はゾーンのテーマ属性に合わせる（弱点属性が分かりやすいように）
   return {
@@ -71,11 +106,17 @@ export function generateEnemy({ floor, rng = Math.random }) {
     icon: DUNGEON_CONFIG.enemyIcons[boss ? 'boss' : 'grunt'][zone],
     element: zone,
     stats,
-    ailmentResists: {},
-    // TODO: 今後の拡張ポイント。現状ダンジョンの敵はスキルを持たず通常攻撃のみ
-    // （skillsを空にするとbattleEngineの敵AIが常に通常攻撃を選ぶ）。
-    // 将来はゾーン属性の属性スキルや弱体効果スキルを持たせてGDDのシナジーを出す
-    skills: [],
+    // 状態異常耐性（自分の属性の状態異常に強い など。決まりは dungeonConfig.js の ailmentResists）
+    ailmentResists: species ? getSpeciesAilmentResists({ ...species, element: zone }) : {},
+    // 種族スキル。自分の番に skillUseRate の確率で使う（MPが足りなければ通常攻撃）
+    skills: [...skills],
+    skillUseRate: DUNGEON_CONFIG.enemySkills.useRate[tier] ?? 0,
+    // 通常攻撃の威力の倍率（スキルを持つぶん少し弱める。スキルを持たない敵は1）
+    basicPower: calcEnemyBasicPower({ tier, skills }),
+    // 属性一致ボーナス（威力+20%・付与率+10%）は武器の持ち味なので、敵のスキルには付けない
+    noMatchBonus: true,
+    // 通常攻撃の動き（かみつき・ひっかき など）。種族がいない階の敵は属性の演出
+    attackFx: species ? getSpeciesFx(species.id) : null,
     description: `${floor}階の${SPECIES_TIERS[tier]}`,
     tier,
     statType,
