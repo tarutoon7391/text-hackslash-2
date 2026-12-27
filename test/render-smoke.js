@@ -182,6 +182,22 @@ try {
   const declined = lootWith({ joinOffer: mon, joinState: 'declined' })
   check('リザルト：見送った後の表示', declined.includes('去っていった') && !declined.includes('>仲間にする<'))
   check('リザルト：起き上がらなければ何も出ない', !lootWith({}).includes('join-offer'))
+
+  // ============================================================
+  console.log('\n====== 5. 戦闘画面（ボスの待機アニメ） ======')
+  const { default: BattleScreen } = await server.ssrLoadModule('/src/components/BattleScreen.jsx')
+  const { createBattle } = await server.ssrLoadModule('/src/systems/battleEngine.js')
+  const { generateEnemy } = await server.ssrLoadModule('/src/systems/enemyGenerator.js')
+  const testSword = { id: 'w', slot: 'weapon', weaponType: 'sword', element: null, atk: 10, skills: [], enchants: [] }
+  const battleHtml = (floor) => render(React.createElement(BattleScreen, {
+    battle: createBattle({ jobId: 'swordsman', weapon: testSword, enemyDef: generateEnemy({ floor, rng: () => 0.3 }), seed: 1 }),
+    setBattle: () => {}, onExit: () => {}, onOpenDictionary: () => {},
+  }))
+  const bossHtml = battleHtml(5)
+  check('ボス戦：絵が2コマ（1コマ目と2コマ目）で描かれる',
+    bossHtml.includes('炎の魔人') && bossHtml.includes('idle-anim') && bossHtml.includes('class="idle-a"') && bossHtml.includes('class="idle-b"'))
+  const gruntHtml = battleHtml(1)
+  check('雑魚戦：絵は今までどおり1コマ', gruntHtml.includes('ヒノコ') && !gruntHtml.includes('idle-anim') && !gruntHtml.includes('idle-b'))
 } finally {
   await server.close()
 }

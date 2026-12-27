@@ -857,7 +857,7 @@ console.log('\n【13】モンスターの属性攻撃・攻撃演出')
   check('演出：属性スキルはその属性', resolveEffectKind({ source: 'player', weaponType: 'sword', skillElement: 'thunder' }) === 'thunder')
   check('演出：仲間の攻撃は本体の属性', resolveEffectKind({ source: 'ally', element: 'water' }) === 'water')
   check('演出：属性のない仲間は爪', resolveEffectKind({ source: 'ally', element: null }) === 'claw')
-  check('演出：敵の攻撃は本体の属性', resolveEffectKind({ source: 'enemy', element: 'fire' }) === 'fire')
+  check('演出：種族の動きが無い敵の攻撃は本体の属性（種族の動きは test/species-traits-smoke.js）', resolveEffectKind({ source: 'enemy', element: 'fire' }) === 'fire')
   check('演出：属性のない敵は爪', resolveEffectKind({ source: 'enemy', element: null }) === 'claw')
   check('演出：知らない武器種は汎用の打撃', resolveEffectKind({ source: 'player', weaponType: 'spear' }) === 'impact')
   check('演出：全種類のコマが作れて、マスの範囲に収まる',
