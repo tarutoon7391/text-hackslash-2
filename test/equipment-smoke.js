@@ -26,7 +26,7 @@ import { SKILLS_ELEMENTAL } from '../src/data/skills_elemental.js'
 import { applyJobExp, expToNextLevel, enemyExpFor, shardTierForFloor } from '../src/systems/progressState.js'
 import { migrateItems } from '../src/systems/inventoryState.js'
 import { createBattle, beginRound, stepBattle } from '../src/systems/battleEngine.js'
-import { generateEnemy, rollSpeciesForFloor, enemyTier } from '../src/systems/enemyGenerator.js'
+import { generateEnemy, rollSpeciesForFloor, enemyTier, calcEnemyStats, statTypeOf } from '../src/systems/enemyGenerator.js'
 import {
   createMonsterFromEnemy, migrateMonsters, calcMonsterStats, buildAllyForBattle, applyMonsterExp, MONSTER_BOX_MAX,
   rollJoin, speciesIdFromSprite,
@@ -493,6 +493,15 @@ console.log('\n【10】倒すと起き上がって仲間になる')
   check('旧セーブの仲間データも読める（不足項目を補完）',
     migrated.length === 1 && migrated[0].stats.hp === 0 && migrated[0].element === null && migrated[0].isBoss === false)
 
+  // 型（2026-12 追加）：仲間にした敵は、その時の型込みのステータスをそのまま持つ。すでにいる仲間の値は読み込みで変えない
+  {
+    const tankDef = generateEnemy({ floor: 4, rng: () => 0.9 }) // 4階の2番目＝カザンガメ（硬い）
+    const tb = createBattle({ jobId: 'swordsman', weapon: createStarterEquipment()[0], enemyDef: tankDef, seed: 1 })
+    const tm = createMonsterFromEnemy(tb.enemy, { now: 2000, rand: () => 0.5 })
+    check('硬い敵を仲間にすると、硬いステータスのまま仲間になる',
+      tankDef.statType === 'tank' && tm.speciesId === 'volcanoTurtle' && tm.stats.hp === tankDef.stats.hp && tm.stats.def === tankDef.stats.def && tm.stats.atk === tankDef.stats.atk && tm.stats.spd === tankDef.stats.spd)
+  }
+
   // 種族ID（2026-12 追加）。絵は今までどおり sprite のキーで覚え、種族IDは別に持つ
   check('新しく仲間にした敵には種族IDが入る（絵のキーと同じ）',
     mon.speciesId === success.enemy.enemyDef.speciesId && mon.speciesId === mon.sprite && Boolean(SPECIES_BY_ID[mon.speciesId]))
@@ -512,6 +521,15 @@ console.log('\n【10】倒すと起き上がって仲間になる')
     loaded.map((m) => resolveSpriteKey({ isBoss: m.isBoss, sprite: m.sprite })).join(',') === 'ember,beast,lanternImp,beast')
   check('旧セーブ：読み直しても同じ結果（2回かけても変わらない）',
     JSON.stringify(migrateMonsters(loaded)) === JSON.stringify(loaded))
+  check('旧セーブ：型を入れても、すでにいる仲間のステータスは書き換えない（硬い種族も力の種族も保存した値のまま）',
+    (() => {
+      const before = [
+        { id: 't', name: 'カザンガメ', element: 'fire', floor: 4, isBoss: false, sprite: 'volcanoTurtle', speciesId: 'volcanoTurtle', stats: { hp: 77, atk: 9, def: 8, spd: 10 }, level: 4, exp: 3, recruitedAt: 9 },
+        { id: 'p', name: 'マグマトカゲ', element: 'fire', floor: 4, isBoss: false, sprite: 'magmaLizard', stats: { hp: 77, atk: 9, def: 8, spd: 10 }, level: 1, exp: 0, recruitedAt: 10 },
+      ]
+      const after = migrateMonsters(JSON.parse(JSON.stringify(before)))
+      return after.every((m, i) => JSON.stringify(m.stats) === JSON.stringify(before[i].stats) && JSON.stringify(calcMonsterStats(m)) === JSON.stringify(calcMonsterStats(before[i])))
+    })())
   check('旧セーブ：戦闘に出せて、ステータスも前と同じ',
     loaded.every((m, i) => JSON.stringify(calcMonsterStats(m)) === JSON.stringify(calcMonsterStats(oldSave[i])) && buildAllyForBattle(m).sprite === oldSave[i].sprite))
   check('壊れた種族IDは絵のキーから直す', migrateMonsters([{ id: 'e', name: 'x', sprite: 'fireBat', speciesId: 'zzz' }])[0].speciesId === 'fireBat' &&
@@ -554,8 +572,9 @@ console.log('\n【11】敵の種族と出かた（抽選・エリート）')
   check('2番目を引くと：1〜5階はヒダネネズミ・ヒダネネズミ・ホムラガ・カザンガメ・炎の魔人', names(second, 1).join(',') === 'ヒダネネズミ,ヒダネネズミ,ホムラガ,カザンガメ,炎の魔人')
   check('2番目を引くと：雑魚の階は全部、1番目と違う敵（ボスは同じ）',
     second.every((e, i) => (e.isBoss ? e.speciesId === first[i].speciesId : e.speciesId !== first[i].speciesId)))
-  check('2番目を引いても、ステータスは1番目と同じ（種族でステータスは変えていない）',
-    second.every((e, i) => JSON.stringify(e.stats) === JSON.stringify(first[i].stats)))
+  check('2番目を引いても、同じ型どうしならステータスは1番目と同じ（違うのは型のぶんだけ）',
+    second.every((e, i) => e.statType !== first[i].statType || JSON.stringify(e.stats) === JSON.stringify(first[i].stats)) &&
+    second.some((e, i) => !e.isBoss && e.statType === first[i].statType) && second.some((e, i) => e.statType !== first[i].statType))
 
   // --- エリート ---
   const elite = run(ELITE)
@@ -569,10 +588,11 @@ console.log('\n【11】敵の種族と出かた（抽選・エリート）')
     generateEnemy({ floor: 3, rng: () => eliteChance - 0.0001 }).tier === 'elite' && generateEnemy({ floor: 3, rng: () => eliteChance }).tier === 'grunt')
   check('1・2階目とボスの階には、乱数が何でもエリートは出ない',
     [1, 2, 5, 6, 7, 10, 31, 32, 35, 90].every((f) => elite[f - 1].tier !== 'elite'))
-  const cmp = (f) => ({ g: first[f - 1].stats, e: elite[f - 1].stats })
-  check('エリートは同じ階の雑魚より強い（HP・ATK・DEF が上、SPDは同じ以上）',
+  // 比べる相手は「同じ階・同じ型の雑魚」（型が違うと、型のぶんの差が混ざるため）
+  const cmp = (f) => ({ g: calcEnemyStats({ floor: f, tier: 'grunt', statType: elite[f - 1].statType }), e: elite[f - 1].stats })
+  check('エリートは同じ階・同じ型の雑魚より強い（HP・ATK・DEF が上、SPDは同じ以上）',
     eliteFloors.every((f) => { const { g, e } = cmp(f); return e.hp > g.hp && e.atk > g.atk && e.def > g.def && e.spd >= g.spd }))
-  check('エリートのHPは同じ階の雑魚の約1.5倍', eliteFloors.every((f) => { const { g, e } = cmp(f); return Math.abs(e.hp / g.hp - 1.5) < 0.03 }))
+  check('エリートのHPは同じ階・同じ型の雑魚の約1.5倍', eliteFloors.every((f) => { const { g, e } = cmp(f); return Math.abs(e.hp / g.hp - 1.5) < 0.03 }))
   check('エリートはそのブロックのボスより弱い（HP・ATK・DEF すべて下）',
     eliteFloors.every((f) => { const b = first[Math.ceil(f / 5) * 5 - 1].stats; const e = elite[f - 1].stats; return e.hp < b.hp && e.atk < b.atk && e.def < b.def }))
   check('エリートの絵は16×16（雑魚と同じ大きさ）で、絵がある',
@@ -624,9 +644,64 @@ console.log('\n【11】敵の種族と出かた（抽選・エリート）')
   check('91階以降は汎用の敵のまま（抽選もエリートも無い）',
     getSpeciesForFloor(91) === null && getSpawnTableForFloor(93) === null && beyond.speciesId === null && beyond.name.includes('魔獣') && resolveSpriteKey(beyond) === 'beast' &&
     beyond93.tier === 'grunt' && beyond93.speciesId === null)
-  check('種族が付いてもステータスは階層で決まる（1階と2階で伸びる）', first[1].stats.hp > first[0].stats.hp)
-  check('雑魚とボスのステータスは抽選を入れる前と同じ（1階 HP64/ATK7、5階ボス HP155/ATK17）',
-    first[0].stats.hp === 64 && first[0].stats.atk === 7 && first[4].stats.hp === 155 && first[4].stats.atk === 17)
+  check('同じ種族なら階が深いほど強い（1階と2階で伸びる）', first[1].stats.hp > first[0].stats.hp)
+  check('型が「バランス」の敵は、型を入れる前と同じ強さ（1階ヒノコ HP64/ATK7、5階ボスの基準 HP155/ATK17）',
+    first[0].statType === 'balance' && first[0].stats.hp === 64 && first[0].stats.atk === 7 &&
+    calcEnemyStats({ floor: 5, tier: 'boss' }).hp === 155 && calcEnemyStats({ floor: 5, tier: 'boss' }).atk === 17)
+
+  // --- 種族ごとのステータスの型（2026-12 追加）---
+  const TYPES = DUNGEON_CONFIG.statTypes
+  const all3 = [...first, ...second, ...elite]
+  check('型は5つ（バランス・硬い・素早い・力・タフ）で、全144種にどれかが付いている',
+    Object.keys(TYPES).join(',') === 'balance,tank,swift,power,bulky' && ALL_SPECIES.every((sp) => Boolean(TYPES[sp.statType])) &&
+    Object.keys(TYPES).every((id) => ALL_SPECIES.some((sp) => sp.statType === id)))
+  check('倍率は ±30% まで。掛ける項目は HP・ATK・DEF・SPD だけ',
+    Object.values(TYPES).every((t) => Object.entries(t.mult).every(([k, v]) => ['hp', 'atk', 'def', 'spd'].includes(k) && v >= 0.7 - 1e-9 && v <= 1.3 + 1e-9)))
+  check('バランスは倍率なし。ほかの型は、上がる項目と下がる項目の両方がある',
+    Object.keys(TYPES.balance.mult).length === 0 &&
+    ['tank', 'swift', 'power', 'bulky'].every((id) => Object.values(TYPES[id].mult).some((v) => v > 1) && Object.values(TYPES[id].mult).some((v) => v < 1)))
+  check('出てくる敵のステータスは「階×格×型」の計算どおりで、敵データに型が入っている',
+    all3.every((e) => e.statType === SPECIES_BY_ID[e.speciesId].statType && JSON.stringify(e.stats) === JSON.stringify(calcEnemyStats({ floor: e.floor, tier: e.tier, statType: e.statType }))))
+  const oldFormula = (floor, tier) => { const c = DUNGEON_CONFIG.enemy[tier]; return Object.fromEntries(Object.entries(c.base).map(([k, b]) => [k, Math.round(b * (1 + floor * c.growthPerFloor))])) }
+  check('バランスの敵は1〜90階のどの階・どの格でも、型を入れる前の式と同じ値',
+    all3.filter((e) => e.statType === 'balance').length > 30 &&
+    all3.filter((e) => e.statType === 'balance').every((e) => JSON.stringify(e.stats) === JSON.stringify(oldFormula(e.floor, e.tier))))
+  const base4 = calcEnemyStats({ floor: 4, tier: 'grunt' })
+  const turtle = second[3] // 4階の2番目＝カザンガメ（硬い）
+  check('硬い（4階カザンガメ）：同じ階のバランスよりHP・DEFが高く、ATK・SPDが低い',
+    turtle.name === 'カザンガメ' && turtle.statType === 'tank' && turtle.stats.hp > base4.hp && turtle.stats.def > base4.def && turtle.stats.atk < base4.atk && turtle.stats.spd < base4.spd)
+  const lizard = first[3] // 4階の1番目＝マグマトカゲ（力）
+  check('力（4階マグマトカゲ）：ATKが高く、HP・DEFが低い',
+    lizard.name === 'マグマトカゲ' && lizard.statType === 'power' && lizard.stats.atk > base4.atk && lizard.stats.hp < base4.hp && lizard.stats.def < base4.def && lizard.stats.spd === base4.spd)
+  const base3 = calcEnemyStats({ floor: 3, tier: 'grunt' })
+  const bat = first[2] // 3階の1番目＝フレイムバット（素早い）
+  check('素早い（3階フレイムバット）：SPDが高く、HPが低い。ATK・DEFは同じ',
+    bat.name === 'フレイムバット' && bat.statType === 'swift' && bat.stats.spd > base3.spd && bat.stats.hp < base3.hp && bat.stats.atk === base3.atk && bat.stats.def === base3.def)
+  const frog = second[8] // 9階の2番目＝しずくガエル（タフ）
+  const base9 = calcEnemyStats({ floor: 9, tier: 'grunt' })
+  check('タフ（9階しずくガエル）：HPが高く、ATKが低い。DEF・SPDは同じ',
+    frog.name === 'しずくガエル' && frog.statType === 'bulky' && frog.stats.hp > base9.hp && frog.stats.atk < base9.atk && frog.stats.def === base9.def && frog.stats.spd === base9.spd)
+  check('ボスにも型が付く（5階 炎の魔人＝力：基準よりATKが高くHPが低い）',
+    first[4].statType === 'power' && first[4].stats.atk > 17 && first[4].stats.hp < 155)
+  check('91階以降の汎用の敵はバランス（型を入れる前と同じ強さ）',
+    beyond.statType === 'balance' && JSON.stringify(beyond.stats) === JSON.stringify(oldFormula(91, 'grunt')) &&
+    JSON.stringify(generateEnemy({ floor: 95 }).stats) === JSON.stringify(oldFormula(95, 'boss')))
+  check('型が書いていない種族・知らない型は、バランスとして扱う',
+    statTypeOf(null) === 'balance' && statTypeOf({}) === 'balance' && statTypeOf({ statType: 'zzz' }) === 'balance' && statTypeOf({ statType: 'tank' }) === 'tank' &&
+    JSON.stringify(calcEnemyStats({ floor: 7, tier: 'grunt', statType: 'zzz' })) === JSON.stringify(oldFormula(7, 'grunt')))
+  // ブロックごとの偏り：雑魚の階（1〜4階目）に出る敵の、出やすさで重みを付けた倍率の平均
+  const blockAvg = (blk, key) => {
+    let sum = 0; let w = 0
+    for (let i = 1; i <= 4; i++) {
+      const t = getSpawnTableForFloor(blk * 5 + i)
+      const parts = t.candidates.map((sp) => [sp, (t.elite ? 1 - eliteChance : 1) / t.candidates.length])
+      if (t.elite) parts.push([t.elite, eliteChance])
+      for (const [sp, p] of parts) { sum += p * (TYPES[sp.statType].mult[key] ?? 1); w += p }
+    }
+    return sum / w
+  }
+  check('どのブロックも、道中の敵の倍率の平均が偏りすぎていない（HP・ATK・DEFとも0.85〜1.15倍）',
+    Array.from({ length: 18 }, (_, b) => b).every((b) => ['hp', 'atk', 'def'].every((k) => { const v = blockAvg(b, k); return v >= 0.85 && v <= 1.15 })))
   check('敵データの格：雑魚／エリート／ボス', enemyTier(first[0]) === 'grunt' && enemyTier(elite[2]) === 'elite' && enemyTier(first[4]) === 'boss' &&
     enemyTier({ isBoss: true }) === 'boss' && enemyTier({}) === 'grunt' && enemyTier({ tier: 'zzz', isBoss: false }) === 'grunt')
 

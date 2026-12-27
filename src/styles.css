@@ -1075,6 +1075,11 @@ body::after {
   text-shadow: none;
   vertical-align: middle;
 }
+/* 種族の型の札（硬い・素早い など）。エリートの札より控えめな色 */
+.enemy-tier-tag.stat-type {
+  border-color: #9fb4c8;
+  color: #c8d6e4;
+}
 .enemy-sprite { line-height: 0; animation: spriteIdle 1.6s steps(2, end) infinite; }
 .enemy-sprite.boss .pixel-sprite { width: 168px; height: 168px; }
 .pixel-sprite {

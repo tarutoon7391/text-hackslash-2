@@ -5,6 +5,7 @@
 import { useRef, useState } from 'react'
 import { ELEMENTS, getElementDef } from '../data/elements.js'
 import { ENEMIES } from '../data/enemies.js'
+import { DUNGEON_CONFIG } from '../data/dungeonConfig.js'
 import { STATUS_EFFECTS } from '../data/statusEffects.js'
 import {
   beginRound, stepBattle, peekNextActor, escapeBattle,
@@ -138,6 +139,8 @@ export default function BattleScreen({ battle, setBattle, onExit, onOpenDictiona
   const a = battle.ally || null // 一緒に戦う仲間（いなければnull）
   // ダンジョンの生成敵はENEMIESに存在しないため、battle側が保持する定義を優先する
   const enemyDef = e.enemyDef || ENEMIES[e.enemyId]
+  // 種族の型の札（型が無い敵・差なしの敵は null）
+  const statTypeTag = DUNGEON_CONFIG.statTypes[enemyDef.statType]?.tag || null
   const actions = getActionList(battle)
   const ended = battle.phase === 'ended'
   const extraTurn = battle.phase === 'extraInput'
@@ -365,6 +368,8 @@ export default function BattleScreen({ battle, setBattle, onExit, onOpenDictiona
               <div className="enemy-title">
                 {/* エリートは名前の前に小さな札を出す（雑魚より強く、ドロップと経験値が多い） */}
                 {enemyDef.tier === 'elite' && <span className="enemy-tier-tag elite">エリート</span>}
+                {/* 種族の型（硬い・素早い など）の札。差なし（balance）の敵には出さない */}
+                {statTypeTag && <span className="enemy-tier-tag stat-type">{statTypeTag}</span>}
                 {/* 属性は文字で書かず、名前の色で表す（タップでその属性の説明） */}
                 <span className="elem-name" style={elemNameStyle(e.element)} onClick={(ev) => onElemChipTap(ev, e.element)}>
                   {e.name}

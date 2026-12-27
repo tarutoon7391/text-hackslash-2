@@ -11,15 +11,16 @@
 // 1行の並び：[枠, id, 名前, 系統, ステータスの型, 立ち方, 見た目のひとこと]
 //   id：見た目のキーも兼ねる。既存20種の id は仲間の保存データが使っているので変えない
 //   系統：src/data/enemySpecies.js の SPECIES_FAMILIES
-//   ステータスの型：下の STAT_TYPES（まだ案。ゲームには入っていない）
+//   ステータスの型：下の STAT_TYPES。2026-12-27にゲームに入れた（倍率は src/data/dungeonConfig.js の statTypes）
+//                   種族データ（src/data/species/）の statType と同じでないと検査で止まる
 //   立ち方：ground＝地面に立つ（絵の下端を揃える）／float＝浮いている（下端は自由）
 
-// ステータスの型（案。倍率は仮で、ゲームには入っていない）
+// ステータスの型（名前とひとこと。実際の倍率は src/data/dungeonConfig.js の statTypes で、どれも仮値）
 export const STAT_TYPES = {
   balance: { name: 'バランス', note: '差なし' },
-  tank: { name: '硬い', note: 'DEF高め・SPD低め' },
+  tank: { name: '硬い', note: 'DEF・HP高め、ATK・SPD低め' },
   swift: { name: '素早い', note: 'SPD高め・HP低め' },
-  power: { name: '力', note: 'ATK高め・DEF低め' },
+  power: { name: '力', note: 'ATK高め、HP・DEF低め' },
   bulky: { name: 'タフ', note: 'HP高め・ATK低め' },
 }
 

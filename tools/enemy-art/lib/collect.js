@@ -1,6 +1,7 @@
 // ゲームのデータ（src/data/species/）と名簿（roster.js）を集めて、検査と見本シートが使う形にまとめる
 import { ENEMY_SPRITES, SPRITE_SIZES } from '../../../src/data/enemySprites.js'
 import { ALL_SPECIES, SPRITE_SOURCES, SPECIES_FAMILIES, SPECIES_TIERS } from '../../../src/data/enemySpecies.js'
+import { DUNGEON_CONFIG } from '../../../src/data/dungeonConfig.js'
 import {
   ROSTER, ROSTER_BY_ID, LEGACY_SPECIES_IDS, STAT_TYPES, STANCES, SLOT_ORDER, ZONE_ORDER, CYCLE_COUNT,
 } from '../roster.js'
@@ -81,6 +82,10 @@ export function checkRoster() {
     if (e.id in GENERIC_SPRITES) err(`${e.id}：汎用の絵と同じキーは使えない`)
   }
   for (const id of LEGACY_SPECIES_IDS) if (!ROSTER_BY_ID[id]) err(`既存の種族「${id}」が名簿にない`)
+  // 名簿の型と、ゲームの型（倍率の表）が同じ顔ぶれ・同じ名前か
+  const gameTypes = DUNGEON_CONFIG.statTypes
+  if (!sameList(Object.keys(STAT_TYPES), Object.keys(gameTypes))) err(`ステータスの型が、名簿（${Object.keys(STAT_TYPES).join(',')}）とゲーム（${Object.keys(gameTypes).join(',')}）で違う`)
+  for (const [id, t] of Object.entries(STAT_TYPES)) if (gameTypes[id] && gameTypes[id].name !== t.name) err(`ステータスの型「${id}」の名前が、名簿（${t.name}）とゲーム（${gameTypes[id].name}）で違う`)
   return out
 }
 
@@ -110,7 +115,7 @@ export function checkGameData() {
       err(sp.id, '名簿（tools/enemy-art/roster.js）にない種族')
       continue
     }
-    for (const [field, label] of [['name', '名前'], ['element', '属性'], ['cycle', '周'], ['tier', '格'], ['family', '系統']]) {
+    for (const [field, label] of [['name', '名前'], ['element', '属性'], ['cycle', '周'], ['tier', '格'], ['family', '系統'], ['statType', 'ステータスの型']]) {
       if (sp[field] !== entry[field]) err(sp.id, `${label}が名簿と違う（データ：${sp[field]}／名簿：${entry[field]}）`)
     }
     if (!sameList(sp.floors || [], entry.floorsInBlock)) {

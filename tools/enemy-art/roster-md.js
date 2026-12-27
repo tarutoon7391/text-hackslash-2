@@ -22,7 +22,7 @@ function artStatus(entry) {
 // 属性1つ・1周ぶんの表（Markdown）。Claude Doc に貼る時にも使う
 export function rosterTable(element, cycle) {
   const rows = ROSTER.filter((e) => e.element === element && e.cycle === cycle)
-  const lines = ['| 枠 | 名前 | 階 | 系統 | 型（案） | 見た目のひとこと | 絵 |', '| --- | --- | --- | --- | --- | --- | --- |']
+  const lines = ['| 枠 | 名前 | 階 | 系統 | 型 | 見た目のひとこと | 絵 |', '| --- | --- | --- | --- | --- | --- | --- |']
   for (const e of rows) {
     const floors = e.floors.length > 1 ? `${e.floors[0]}・${e.floors[e.floors.length - 1]}` : `${e.floors[0]}`
     const stance = e.stance === 'float' ? '（浮いている）' : ''
@@ -42,7 +42,7 @@ export function buildRosterMarkdown() {
   out.push('')
   out.push('- 枠 a・b・c は雑魚。a はブロックの1・2階目、b は3階目、c は4階目に出る。各枠に2種いて、戦うたびにどちらかが同じ確率で出る')
   out.push('- エリートは3・4階目でたまに雑魚の代わりに出る（確率は src/data/dungeonConfig.js の spawn.eliteChance）')
-  out.push(`- 型（案）：${Object.values(STAT_TYPES).map((t) => `${t.name}＝${t.note}`).join('／')}。まだゲームに入っていない`)
+  out.push(`- 型：${Object.values(STAT_TYPES).map((t) => `${t.name}＝${t.note}`).join('／')}。同じ階・同じ格でも型で強さの出方が変わる（倍率は src/data/dungeonConfig.js の statTypes）`)
   out.push(`- 立ち方：${STANCES.ground}絵は下端を揃える。${STANCES.float}絵は表の「見た目」に（浮いている）と書いてある`)
   out.push('')
   for (const element of ZONE_ORDER) {

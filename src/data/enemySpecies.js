@@ -1,7 +1,7 @@
 // 敵の種族データの入口（種族と絵は属性ごとのファイル src/data/species/ に分けてある）
 // ブロック内の出かた：1・2階目＝同じ敵／3階目・4階目＝それぞれ別の敵／5階目＝ボス
 // 種族の id は見た目（ドット絵）のキーも兼ねる
-// ステータスは今のところ種族で変えていない（階層で決まる。enemyGenerator.js）
+// ステータスは「階」×「格」×「種族の型（statType）」で決まる（enemyGenerator.js。型の倍率は dungeonConfig.js の statTypes）
 // 1〜3周目（1〜90階）は、枠ごとに候補2種から抽選で出る。3・4階目はたまにエリートが雑魚の代わりに出る
 // 種族がいない階（91階以降）は、従来の汎用の敵（◯の魔獣／◯の守護者）が出る
 import { SPECIES as FIRE, SPRITES as FIRE_SPRITES } from './species/fire.js'

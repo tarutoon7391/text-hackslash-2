@@ -1,5 +1,6 @@
 // 敵データ生成システム
 // 階層とゾーン属性から、その階の敵（雑魚／エリート／ボス）を生成する
+// 強さは「階」×「格（雑魚／エリート／ボス）」×「種族の型（硬い・素早い など）」で決まる
 // 生成する敵定義は enemies.js のENEMIES と同じ形（battleEngineのcreateBattleにそのまま渡せる）
 import { DUNGEON_CONFIG } from '../data/dungeonConfig.js'
 import { ELEMENTS } from '../data/elements.js'
@@ -28,6 +29,27 @@ export function enemyTier(enemyDef) {
   return enemyDef?.isBoss ? 'boss' : 'grunt'
 }
 
+// 種族のステータスの型（'balance' | 'tank' | 'swift' | 'power' | 'bulky'）
+// 型が書いていない種族・知らない型・種族がいない敵（汎用の敵）は balance（＝差なし）
+export function statTypeOf(species) {
+  const id = species?.statType
+  return id && DUNGEON_CONFIG.statTypes[id] ? id : 'balance'
+}
+
+// その階・その格・その型の敵のステータス（純関数。シミュレーションやテストからも使う）
+// ベース×階層倍率×型の倍率。型の倍率が無い項目は1倍
+export function calcEnemyStats({ floor, tier = 'grunt', statType = 'balance' }) {
+  const cfg = DUNGEON_CONFIG.enemy[tier]
+  const typeMult = DUNGEON_CONFIG.statTypes[statType]?.mult || {}
+  // TODO: 階層倍率は仮式「ベース×(1 + 階層×growthPerFloor)」。正確な対応表は実装後調整
+  const mult = 1 + floor * cfg.growthPerFloor
+  const stats = {}
+  for (const [key, base] of Object.entries(cfg.base)) {
+    stats[key] = Math.round(base * mult * (typeMult[key] ?? 1))
+  }
+  return stats
+}
+
 export function generateEnemy({ floor, rng = Math.random }) {
   const zone = floorToZoneElement(floor)
   const boss = isBossFloor(floor)
@@ -35,14 +57,9 @@ export function generateEnemy({ floor, rng = Math.random }) {
   const species = rollSpeciesForFloor(floor, rng)
   // 格：ボスの階はボス。それ以外は、抽選でエリートが出た時だけエリート
   const tier = boss ? 'boss' : species?.tier === 'elite' ? 'elite' : 'grunt'
-  const cfg = DUNGEON_CONFIG.enemy[tier]
-
-  // TODO: 階層倍率は仮式「ベース×(1 + 階層×0.05)」。正確な対応表は実装後調整
-  const mult = 1 + floor * cfg.growthPerFloor
-  const stats = {}
-  for (const [key, base] of Object.entries(cfg.base)) {
-    stats[key] = Math.round(base * mult)
-  }
+  // 型：種族ごとの強さの出方（硬い・素早い など）。種族がいない階は balance
+  const statType = statTypeOf(species)
+  const stats = calcEnemyStats({ floor, tier, statType })
 
   // 敵の属性はゾーンのテーマ属性に合わせる（弱点属性が分かりやすいように）
   return {
@@ -61,6 +78,7 @@ export function generateEnemy({ floor, rng = Math.random }) {
     skills: [],
     description: `${floor}階の${SPECIES_TIERS[tier]}`,
     tier,
+    statType,
     isBoss: boss,
     floor,
   }
