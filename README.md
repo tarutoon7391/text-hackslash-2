@@ -26,6 +26,18 @@
 - 144種の名簿：`docs/enemy-art/roster.md`（元データは `tools/enemy-art/roster.js`）
 - 検査：`npm run check:sprites`／見本シート：`npm run sheet`・`npm run sheet:review`
 
+## 図鑑について
+
+拠点の下のタブ「図鑑」から開く。出会った・倒した・仲間にしたを種族ごとに数えて、5階ブロックごとに並べる。
+
+- 載る種族と総数は種族データから自動で決まる（`src/systems/bestiaryState.js` の `BESTIARY_BLOCKS`。種族を足せば図鑑も増える）
+- 記録の場所：戦闘が始まった時＝出会った／勝った時＝倒した／リザルトで仲間にした時＝仲間にした（`src/App.jsx`）
+- まだ出会っていない種族は影と「？？？」。出会うと絵と名前と出る階、倒すと型と系統が分かる
+- 属性は文字で書かず、名前と見出しの色で表す
+- セーブは端末内の `bestiary`（`{ 種族ID: { seen, defeated, recruited } }`）。図鑑が無かった頃のセーブは空から始まり、今いる仲間だけ登録される
+- 91階以降の汎用の敵は図鑑に載らない
+- 画面：`src/pages/BestiaryScreen.jsx`／テスト：`npm run smoke:bestiary`
+
 ## アイコンについて
 
 画面の絵文字は自作のドット絵アイコン（12x12）に自動で差し替わる。

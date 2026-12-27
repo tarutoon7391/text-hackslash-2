@@ -6,6 +6,7 @@ import { RARITIES } from '../../data/rarities.js'
 import { WEAPON_TYPES } from '../../data/weaponTypes.js'
 import { PROGRESSION_CONFIG } from '../../data/progressionConfig.js'
 import { DUNGEON_CONFIG } from '../../data/dungeonConfig.js'
+import { ELEMENT_COLORS } from '../../data/colorPalette.js'
 import SkillChipList from '../common/SkillChipList.jsx'
 import EnchantChipList from '../common/EnchantChipList.jsx'
 import PixelSprite from '../battle/PixelSprite.jsx'
@@ -19,7 +20,8 @@ export default function LootResultScreen({ result, jobName, hp = null, maxHp = n
   // ally：連れている仲間の経験値結果 {name, levelBefore, levelAfter}（連れていなければnull）
   // book：スキルの書が落ちた時のスキルID（落ちていなければnull）
   // variant：倒した敵が色違い（'rare' | 'elder'）だった時のキー（普通の個体は null）
-  const { floor, item, shards, exp, levelBefore, levelAfter, joinOffer = null, joinState = null, ally = null, book = null, variant = null } = result
+  // bestiaryNew：その種族を初めて倒した時の {name, element}（図鑑に登録の表示用。2回目以降はnull）
+  const { floor, item, shards, exp, levelBefore, levelAfter, joinOffer = null, joinState = null, ally = null, book = null, variant = null, bestiaryNew = null } = result
   const variantDef = DUNGEON_CONFIG.variants[variant] || null
   const joinVariantTag = DUNGEON_CONFIG.variants[joinOffer?.variant]?.tag || null
   const rarity = item ? RARITIES[item.rarity] : null
@@ -33,6 +35,12 @@ export default function LootResultScreen({ result, jobName, hp = null, maxHp = n
         <div className={`variant-note variant-${variant}`}>
           <span className={`enemy-tier-tag variant-${variant}`}>{variantDef.tag}</span>
           を倒した！ 経験値とドロップが多い
+        </div>
+      )}
+
+      {bestiaryNew && (
+        <div className="bestiary-new">
+          📕 図鑑に登録！ <b style={{ color: ELEMENT_COLORS[bestiaryNew.element] || ELEMENT_COLORS.none }}>{bestiaryNew.name}</b>
         </div>
       )}
 

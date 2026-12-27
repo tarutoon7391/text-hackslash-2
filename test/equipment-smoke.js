@@ -454,7 +454,8 @@ console.log('\n【10】倒すと起き上がって仲間になる')
 {
   const weapon = { id: 'w', slot: 'weapon', weaponType: 'sword', element: null, atk: 10, skills: [], enchants: [] }
   const cfg = PROGRESSION_CONFIG.join
-  const mk = (floor, seed) => createBattle({ jobId: 'swordsman', weapon, enemyDef: generateEnemy({ floor }), seed })
+  // 敵は「候補の2番目・色違いなし」に固定する（色違いのレア個体は仲間になる確率が違うので、ここでは出さない）
+  const mk = (floor, seed) => createBattle({ jobId: 'swordsman', weapon, enemyDef: generateEnemy({ floor, rng: () => 0.5 }), seed })
   const runRound = (b, action) => { beginRound(b, action); let g = 0; while (b.phase === 'acting' && g++ < 50) stepBattle(b) }
 
   const grunt = mk(2, 1)

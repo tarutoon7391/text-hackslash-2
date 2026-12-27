@@ -14,6 +14,7 @@ import LootResultScreen from './components/dungeon/LootResultScreen.jsx'
 import GlossaryDictionary from './pages/GlossaryDictionary.jsx'
 import EquipmentScreen from './pages/EquipmentScreen.jsx'
 import MonsterScreen from './pages/MonsterScreen.jsx'
+import BestiaryScreen from './pages/BestiaryScreen.jsx'
 import FooterNav from './components/common/FooterNav.jsx'
 import { createBattle } from './systems/battleEngine.js'
 import { useDungeonState, isBossFloor } from './systems/dungeonState.js'
@@ -22,6 +23,7 @@ import { useEquipmentState } from './systems/equipmentState.js'
 import { useProgressState, enemyExpFor } from './systems/progressState.js'
 import { useMonsterState, createMonsterFromEnemy, rollJoin, buildAllyForBattle, calcMonsterStats } from './systems/monsterState.js'
 import { usePersistentState } from './systems/saveStorage.js'
+import { useBestiaryState, speciesIdOf, getBestiaryEntry } from './systems/bestiaryState.js'
 import { buildPlayerStats } from './systems/playerStats.js'
 import { generateEnemy, enemyTier, variantOf } from './systems/enemyGenerator.js'
 import { generateDrops } from './systems/lootSystem.js'
@@ -29,7 +31,7 @@ import { createStarterEquipment } from './data/starterEquipment.js'
 import { JOBS } from './data/jobs.js'
 
 export default function App() {
-  const [screen, setScreen] = useState('lobby') // lobby | equipment | monsters | dungeon | battle | loot
+  const [screen, setScreen] = useState('lobby') // lobby | equipment | monsters | bestiary | dungeon | battle | loot
   const [battle, setBattle] = useState(null)
   // 職業はロビーと装備管理画面で共有する（武器スロットの装備可否チェックに使う）
   const [jobId, setJobId] = usePersistentState('jobId', 'swordsman', (saved) => (JOBS[saved] ? saved : 'swordsman'))
@@ -46,6 +48,8 @@ export default function App() {
   const equipment = useEquipmentState()
   const progress = useProgressState()
   const monsterBox = useMonsterState()
+  // 図鑑（出会った・倒した・仲間にしたを種族ごとに記録）
+  const bestiary = useBestiaryState()
   const itemsById = useMemo(() => Object.fromEntries(inventory.items.map((it) => [it.id, it])), [inventory.items])
   const jobLevel = progress.jobLevels[jobId]?.level || 1
   // 今の最大HP（職業レベル・装備込み）。探索中の残りHP表示に使う
@@ -55,6 +59,11 @@ export default function App() {
   // セーブがあればインベントリは空ではないので、ここは本当の初回だけ通る
   useEffect(() => {
     if (inventory.items.length === 0) inventory.addItems(createStarterEquipment())
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // 図鑑が無かった頃に仲間にした分を図鑑に登録する（今いる仲間だけ。すでに登録済みなら何も変わらない）
+  useEffect(() => {
+    bestiary.syncFromMonsters(monsterBox.monsters)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // 職業選択（フェーズ3パート3）
@@ -76,6 +85,7 @@ export default function App() {
   // ダンジョンで「進む」→ その階の敵を生成して戦闘開始
   const advance = () => {
     const enemyDef = generateEnemy({ floor: dungeon.currentFloor })
+    bestiary.markSeen(speciesIdOf(enemyDef)) // 図鑑：出会った
     // 戦闘のたびに「今の職業レベル＋今の装備」から実ステータスを作る
     // （探索中にレベルが上がれば、次の戦闘からすぐ反映される）
     const weapon = itemsById[equipment.slots.weapon]
@@ -99,6 +109,10 @@ export default function App() {
     setBattle(null)
     if (result === 'win' && floor != null) {
       const boss = isBossFloor(floor)
+      // 図鑑：倒した。その種族を初めて倒した時は、リザルトに「図鑑に登録」と出す
+      const defeatedId = speciesIdOf(defeatedEnemy?.enemyDef)
+      const firstDefeat = defeatedId != null && getBestiaryEntry(bestiary.entries, defeatedId).defeated === 0
+      bestiary.markDefeated(defeatedId)
       // 倒した敵の格（雑魚／エリート／ボス）。ドロップと経験値はこの格で決まる
       const grade = enemyTier(defeatedEnemy?.enemyDef ?? { isBoss: boss })
       // ドロップ：欠片は必ず、装備は雑魚だとたまに・エリートは2回に1回くらい・ボスは確定
@@ -124,6 +138,7 @@ export default function App() {
       setLastResult({
         floor, item, shards, book, exp, variant, joinOffer, joinState: joinOffer ? 'offer' : null, levelBefore: before.level, levelAfter: after.level,
         ally: allyGain && { name: partner.name, levelBefore: allyGain.before.level, levelAfter: allyGain.after.level },
+        bestiaryNew: firstDefeat ? { name: defeatedEnemy.name, element: defeatedEnemy.element || null } : null,
       })
       setScreen('loot')
     } else {
@@ -140,6 +155,7 @@ export default function App() {
     if (accept) {
       if (monsterBox.isFull) return
       monsterBox.addMonster(lastResult.joinOffer)
+      bestiary.markRecruited(speciesIdOf(lastResult.joinOffer)) // 図鑑：仲間にした
     }
     setLastResult({ ...lastResult, joinState: accept ? 'joined' : 'declined' })
   }
@@ -171,14 +187,15 @@ export default function App() {
     }
     setShowDictionary(false)
     if (screen === 'dungeon' || screen === 'loot') dungeon.leaveDungeon()
-    setScreen(tab === 'home' ? 'lobby' : tab === 'monsters' ? 'monsters' : 'equipment')
+    setScreen(tab === 'home' ? 'lobby' : tab === 'monsters' ? 'monsters' : tab === 'bestiary' ? 'bestiary' : 'equipment')
   }
 
-  // フッターは拠点（ロビー・装備・仲間）にいる時だけ表示する
+  // フッターは拠点（ロビー・装備・仲間・図鑑）にいる時だけ表示する
   // ダンジョンに潜っている間（ダンジョン・戦闘・リザルト）は出さない：
   // 戦闘が終わっても下部が切り替わらず、探索中に装備タブへ飛んで探索が終わってしまう事故も防ぐ
-  const showFooter = screen === 'lobby' || screen === 'equipment' || screen === 'monsters'
-  const activeTab = showDictionary ? 'dictionary' : screen === 'equipment' ? 'equipment' : screen === 'monsters' ? 'monsters' : 'home'
+  const showFooter = screen === 'lobby' || screen === 'equipment' || screen === 'monsters' || screen === 'bestiary'
+  const activeTab = showDictionary ? 'dictionary'
+    : screen === 'equipment' ? 'equipment' : screen === 'monsters' ? 'monsters' : screen === 'bestiary' ? 'bestiary' : 'home'
 
   return (
     <div className="app-shell">
@@ -221,6 +238,9 @@ export default function App() {
             onRelease={monsterBox.releaseMonster}
             onBack={() => setScreen('lobby')}
           />
+        )}
+        {screen === 'bestiary' && (
+          <BestiaryScreen entries={bestiary.entries} onBack={() => setScreen('lobby')} />
         )}
         {screen === 'dungeon' && (
           <DungeonScreen
