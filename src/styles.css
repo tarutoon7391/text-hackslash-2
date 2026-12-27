@@ -1093,6 +1093,18 @@ body::after {
   50% { transform: translateY(-4px); }
   100% { transform: translateY(0); }
 }
+/* 待機アニメの2コマ（ボス）：上下のゆれと同じ1.6秒で、1コマ目→2コマ目をパッと切り替える。2コマ目は浮いている間に出す */
+.pixel-sprite .idle-b { visibility: hidden; }
+.pixel-sprite.idle-anim .idle-a { animation: idleFrameA 1.6s steps(1, end) infinite; }
+.pixel-sprite.idle-anim .idle-b { animation: idleFrameB 1.6s steps(1, end) infinite; }
+@keyframes idleFrameA {
+  0% { visibility: visible; }
+  50%, 100% { visibility: hidden; }
+}
+@keyframes idleFrameB {
+  0% { visibility: hidden; }
+  50%, 100% { visibility: visible; }
+}
 /* 倒したら点滅して消える */
 .enemy-sprite.defeated { animation: spriteDefeat 0.6s steps(6, end) forwards; }
 @keyframes spriteDefeat {

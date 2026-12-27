@@ -388,7 +388,8 @@ export default function BattleScreen({ battle, setBattle, onExit, onOpenDictiona
             </div>
             {/* 被弾中（shakes.enemy）はドット絵を点滅。倒した時は消滅演出を優先 */}
             <div className={`enemy-sprite ${e.stats.hp <= 0 ? 'defeated' : shakes.enemy ? 'hit' : ''} ${enemyDef.isBoss ? 'boss' : ''}`}>
-              <PixelSprite enemyDef={enemyDef} element={e.element} />
+              {/* idle：待機アニメ（2コマ目がある絵＝ボスは、2コマを交互に出す） */}
+              <PixelSprite enemyDef={enemyDef} element={e.element} idle />
               {/* 攻撃演出：敵の絵の上に重ねてコマ送り再生 */}
               {enemyFx.map((fx) => (
                 <AttackEffect key={fx.id} kind={fx.kind} color={fx.color} delay={fx.delay} onDone={() => removeEnemyFx(fx.id)} />

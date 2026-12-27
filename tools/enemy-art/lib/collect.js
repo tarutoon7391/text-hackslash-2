@@ -1,5 +1,6 @@
 // ゲームのデータ（src/data/species/）と名簿（roster.js）を集めて、検査と見本シートが使う形にまとめる
-import { ENEMY_SPRITES, SPRITE_SIZES } from '../../../src/data/enemySprites.js'
+import { ENEMY_SPRITES, SPRITE_SIZES, SPRITE_KEYS, spriteHash, getIdleFrame } from '../../../src/data/enemySprites.js'
+import { BOSS_IDLE_FRAMES } from '../../../src/data/species/bossIdle.js'
 import { ALL_SPECIES, SPRITE_SOURCES, SPECIES_FAMILIES, SPECIES_TIERS } from '../../../src/data/enemySpecies.js'
 import { DUNGEON_CONFIG } from '../../../src/data/dungeonConfig.js'
 import {
@@ -134,6 +135,36 @@ export function checkGameData() {
     if (!ENEMY_SPRITES[key]) err(key, '例外（exceptions.js）に書いてあるが、その絵がない')
   }
   return out
+}
+
+// 待機アニメの2コマ目（src/data/species/bossIdle.js）の検査
+// 形式の間違い（知らないキー・行番号・長さ・文字）はエラー
+// 1コマ目が描き直されて合言葉が合わなくなった物は「参考」で知らせる（ゲームでは2コマ目を出さず、上下にゆれるだけになる）
+export function checkIdleFrames() {
+  const out = []
+  const push = (key, level, message) => out.push({ key, level, rule: '待機アニメ', message })
+  for (const [key, idle] of Object.entries(BOSS_IDLE_FRAMES)) {
+    const rows = ENEMY_SPRITES[key]
+    if (!rows) { push(key, 'error', '2コマ目はあるが、その絵（1コマ目）がない'); continue }
+    const entries = Object.entries(idle.rows || {})
+    if (entries.length === 0) push(key, 'error', '2コマ目の行（rows）が空')
+    for (const [y, row] of entries) {
+      if (!/^\d+$/.test(y) || Number(y) >= rows.length) push(key, 'error', `行番号 ${y} は 0〜${rows.length - 1} にする`)
+      else if (row.length !== rows.length) push(key, 'error', `${y}行目の長さが ${row.length}（${rows.length} にする）`)
+      else if ([...row].some((ch) => !(ch in SPRITE_KEYS))) push(key, 'error', `${y}行目に使えない文字がある`)
+      else if (row === rows[Number(y)]) push(key, 'error', `${y}行目が1コマ目と同じ（変わる行だけを書く）`)
+    }
+    const now = spriteHash(rows)
+    if (idle.base !== now) push(key, 'note', `1コマ目が描き直されている。2コマ目は使われず、上下にゆれるだけになる（2コマ目を描き直して base を '${now}' にする）`)
+  }
+  return out
+}
+
+// 待機アニメの進み具合：2コマ目を持っている絵と、そのうち今ゲームで使われている絵
+export function idleProgress() {
+  const keys = Object.keys(BOSS_IDLE_FRAMES)
+  const active = keys.filter((key) => getIdleFrame(key))
+  return { total: keys.length, active: active.length, stale: keys.filter((key) => !active.includes(key)) }
 }
 
 // 名簿の進み具合

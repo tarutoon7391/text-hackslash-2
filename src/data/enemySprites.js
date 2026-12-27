@@ -4,6 +4,7 @@
 // 新しい敵を足すときは、属性ごとのファイル（src/data/species/）に種族と絵を足す。
 //   書き方は docs/enemy-art/README.md、絵のルールは docs/enemy-art/RULES.md、検査は npm run check:sprites
 import { SPECIES_SPRITES, SPECIES_BY_ID } from './enemySpecies.js'
+import { BOSS_IDLE_FRAMES } from './species/bossIdle.js'
 
 export const SPRITE_SIZE = 16      // 雑魚・エリートの1辺のマス数
 export const BOSS_SPRITE_SIZE = 24 // ボスの1辺のマス数
@@ -141,4 +142,26 @@ export function buildSpriteRuns(rows) {
 export function resolveSpriteKey(enemyDef) {
   if (enemyDef?.sprite && ENEMY_SPRITES[enemyDef.sprite]) return enemyDef.sprite
   return enemyDef?.isBoss ? 'guardian' : 'beast'
+}
+
+// ===== 待機アニメ（2コマ目） =====
+// 絵の中身から作る短い合言葉（FNV-1a）。2コマ目が「どの絵をもとに描いたか」を覚えておくのに使う
+export function spriteHash(rows) {
+  let h = 0x811c9dc5
+  for (const ch of rows.join('\n')) {
+    h ^= ch.charCodeAt(0)
+    h = Math.imul(h, 0x01000193) >>> 0
+  }
+  return h.toString(16).padStart(8, '0')
+}
+
+// 待機アニメの2コマ目（絵の全部の行）を返す。無ければ null
+// 2コマ目は「1コマ目から変わる行だけ」を持っている（src/data/species/bossIdle.js）
+// 1コマ目の絵があとから描き直されていたら（合言葉が合わなければ）、ずれた絵を出さないよう null を返す
+//   → その敵は今までどおり上下にゆれるだけになる。検査（npm run check:sprites）が知らせる
+export function getIdleFrame(spriteKey) {
+  const idle = BOSS_IDLE_FRAMES[spriteKey]
+  const rows = ENEMY_SPRITES[spriteKey]
+  if (!idle || !rows || idle.base !== spriteHash(rows)) return null
+  return rows.map((row, y) => idle.rows[y] ?? row)
 }

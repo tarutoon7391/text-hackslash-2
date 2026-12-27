@@ -7,7 +7,7 @@
 //   node tools/enemy-art/check.js --only id  その絵だけ詳しく出す
 import { analyzeSprite } from './lib/analyze.js'
 import { checkSprite, checkSimilarity } from './lib/rules.js'
-import { collectGameSprites, collectSampleSprites, checkRoster, checkGameData, rosterProgress } from './lib/collect.js'
+import { collectGameSprites, collectSampleSprites, checkRoster, checkGameData, checkIdleFrames, idleProgress, rosterProgress } from './lib/collect.js'
 
 // 検査をまとめて実行する（テストからも呼ぶ）
 export function runCheck() {
@@ -16,12 +16,13 @@ export function runCheck() {
   const findings = [
     ...checkRoster(),
     ...checkGameData(),
+    ...checkIdleFrames(),
     ...[...game, ...samples].flatMap((s) => checkSprite(s)),
     // 似すぎ：ゲームの絵どうし、見本とゲームの絵
     ...checkSimilarity(game),
     ...samples.flatMap((s) => checkSimilarity([s, ...game.filter((g) => !s.key.endsWith(`:${g.key}`))]).filter((f) => f.key.startsWith(s.key))),
   ]
-  return { game, samples, findings, progress: rosterProgress() }
+  return { game, samples, findings, progress: rosterProgress(), idle: idleProgress() }
 }
 
 const MARK = { error: '✖', warn: '⚠', note: '・' }
@@ -33,13 +34,14 @@ function main() {
   const onlyIndex = args.indexOf('--only')
   const only = onlyIndex >= 0 ? args[onlyIndex + 1] : null
 
-  const { game, samples, findings, progress } = runCheck()
+  const { game, samples, findings, progress, idle } = runCheck()
   const count = (level) => findings.filter((f) => f.level === level).length
   const sizeCount = (n) => game.filter((s) => s.rows.length === n).length
 
   console.log('====== 敵のドット絵の検査 ======')
   console.log(`ゲームの絵 ${game.length}枚（16×16：${sizeCount(16)}枚／24×24：${sizeCount(24)}枚）＋仕様の見本 ${samples.length}枚`)
   console.log(`名簿 ${progress.total}種のうち絵あり ${progress.drawn}種（うちボス16×16のまま ${progress.bossAt16}体）。これから描く絵は ${progress.remaining}枚`)
+  console.log(`待機アニメ（2コマ目）${idle.total}体。今ゲームで動いている物 ${idle.active}体${idle.stale.length ? `／1コマ目が描き直されて止まっている物：${idle.stale.join('、')}` : ''}`)
   console.log(`✖ エラー ${count('error')}件／⚠ 警告 ${count('warn')}件／・参考（既存の絵・例外） ${count('note')}件`)
 
   if (only) {
