@@ -261,7 +261,7 @@ try {
   check('ロビー（App）：確認が済むまでアカウントの行は出さない', !lobbyHtml.includes('account-row'))
   const guestHtml = accountHtml({})
   check('アカウント：ゲストには新規登録とログインの入力欄が出る',
-    guestHtml.includes('新規登録') && guestHtml.includes('ログイン') && guestHtml.includes('type="password"') && guestHtml.includes('autoComplete="new-password"'.toLowerCase()))
+    guestHtml.includes('新規登録') && guestHtml.includes('ログイン') && guestHtml.includes('type="password"') && /autocomplete="new-password"/i.test(guestHtml))
   check('アカウント：パスワードを忘れると戻せないと書いてある', guestHtml.includes('パスワードを忘れると戻せない'))
   check('アカウント：エラーは日本語の文で出る', accountHtml({ error: 'name_taken' }).includes('その名前はもう使われている'))
   check('アカウント：通信中はボタンが「通信中…」になって押せない', /<button[^>]*disabled[^>]*>通信中…/.test(accountHtml({ busy: true })))
