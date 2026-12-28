@@ -17,6 +17,7 @@ import GlossaryDictionary from './pages/GlossaryDictionary.jsx'
 import EquipmentScreen from './pages/EquipmentScreen.jsx'
 import MonsterScreen from './pages/MonsterScreen.jsx'
 import BestiaryScreen from './pages/BestiaryScreen.jsx'
+import RankingScreen from './pages/RankingScreen.jsx'
 import AccountScreen, { SaveConflictDialog } from './pages/AccountScreen.jsx'
 import FooterNav from './components/common/FooterNav.jsx'
 import { createBattle } from './systems/battleEngine.js'
@@ -37,7 +38,7 @@ import { createStarterEquipment } from './data/starterEquipment.js'
 import { JOBS } from './data/jobs.js'
 
 export default function App() {
-  const [screen, setScreen] = useState('lobby') // lobby | equipment | monsters | bestiary | account | dungeon | battle
+  const [screen, setScreen] = useState('lobby') // lobby | equipment | monsters | bestiary | account | ranking | dungeon | battle
   const [battle, setBattle] = useState(null)
   // 職業はロビーと装備管理画面で共有する（武器スロットの装備可否チェックに使う）
   const [jobId, setJobId] = usePersistentState('jobId', 'swordsman', (saved) => (JOBS[saved] ? saved : 'swordsman'))
@@ -63,8 +64,8 @@ export default function App() {
     () => buildIconOptions({ entries: bestiary.entries, unlocks: profile.unlocks, monsters: monsterBox.monsters }),
     [bestiary.entries, profile.unlocks, monsterBox.monsters],
   )
-  // 拠点（ロビー・装備・仲間・図鑑・アカウント）にいるか。フッターを出すのも、セーブの入れ替えで画面を開き直してよいのも拠点だけ
-  const atBase = screen === 'lobby' || screen === 'equipment' || screen === 'monsters' || screen === 'bestiary' || screen === 'account'
+  // 拠点（ロビー・装備・仲間・図鑑・アカウント・ランキング）にいるか。フッターを出すのも、セーブの入れ替えで画面を開き直してよいのも拠点だけ
+  const atBase = screen === 'lobby' || screen === 'equipment' || screen === 'monsters' || screen === 'bestiary' || screen === 'account' || screen === 'ranking'
   // アカウント（登録・ログイン・セーブの同期）。探索中は勝手にセーブを入れ替えない
   const account = useAccount({ canReload: atBase })
   const itemsById = useMemo(() => Object.fromEntries(inventory.items.map((it) => [it.id, it])), [inventory.items])
@@ -232,7 +233,18 @@ export default function App() {
             onOpenEquipment={() => setScreen('equipment')}
             account={account}
             onOpenAccount={() => setScreen('account')}
+            onOpenRanking={() => setScreen('ranking')}
             profileIcon={profile.icon}
+          />
+        )}
+        {screen === 'ranking' && (
+          <RankingScreen
+            account={account}
+            deepestFloor={dungeon.deepestFloor}
+            jobLevels={progress.jobLevels}
+            profileIcon={profile.icon}
+            onBack={() => setScreen('lobby')}
+            onOpenAccount={() => setScreen('account')}
           />
         )}
         {screen === 'account' && (

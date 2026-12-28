@@ -6,7 +6,7 @@ import crypto from 'node:crypto'
 import express from 'express'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { createApiHandler } from './server/api.js'
+import { backfillRecords, createApiHandler } from './server/api.js'
 import { nameKeyOf } from './server/auth.js'
 import { createMemoryStore } from './server/memoryStore.js'
 import { createPgStore } from './server/pgStore.js'
@@ -33,6 +33,10 @@ async function connectStore() {
         await candidate.init()
         store = candidate
         console.log('[account] データベースにつながった。アカウント機能は有効')
+        // ランキングができる前に保存した人の記録を作る（失敗しても、アカウントとゲームはそのまま使える）
+        backfillRecords(candidate)
+          .then((count) => count > 0 && console.log(`[account] ランキングの記録を作った: ${count}人`))
+          .catch((err) => console.error('[account] ランキングの記録を作れなかった:', err.message))
       } catch (err) {
         console.error('[account] データベースにつながらない。30秒後にやり直す:', err.message)
         setTimeout(tryInit, 30_000).unref()

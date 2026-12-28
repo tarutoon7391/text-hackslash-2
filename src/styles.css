@@ -1700,3 +1700,55 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   0% { opacity: 0; transform: translateY(18px); }
   100% { opacity: 1; transform: translateY(0); }
 }
+
+/* ===== ランキング ===== */
+/* 拠点の左上のトロフィー（右上のアカウントのアイコンと同じ大きさ・高さ） */
+.ranking-btn {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+}
+/* 上（切り替え・自分の記録）は動かさず、一覧の枠の中だけが縦に動く */
+.ranking-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px; }
+.ranking-body > * { flex-shrink: 0; }
+.ranking-tabs { margin-top: 0; }
+.ranking-mine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  background: var(--panel2);
+  border: 1px solid var(--accent);
+}
+.ranking-mine-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ranking-mine-label { font-size: 11px; color: var(--muted); }
+.ranking-mine-rank { font-weight: bold; color: var(--accent); }
+.ranking-join { text-align: center; color: var(--accent); }
+.ranking-note { padding: 24px 0; text-align: center; color: var(--muted); font-size: 13px; }
+.ranking-note .select-btn { margin-top: 12px; text-align: center; color: var(--text); }
+.ranking-body > .ranking-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+.ranking-row { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.ranking-row.me { background: var(--panel2); box-shadow: inset 3px 0 0 var(--accent); }
+.ranking-rank { width: 30px; flex-shrink: 0; text-align: center; font-weight: bold; color: var(--muted); }
+.ranking-row.top-1 .ranking-rank { color: #ffdd00; font-size: 20px; }
+.ranking-row.top-2 .ranking-rank { color: #d5dbe5; font-size: 18px; }
+.ranking-row.top-3 .ranking-rank { color: #e09a55; font-size: 18px; }
+.ranking-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.ranking-row.me .ranking-name { color: var(--accent); font-weight: bold; }
+.ranking-value { flex-shrink: 0; font-size: 12px; }
+.ranking-value b { font-size: 18px; margin: 0 2px; }
+.ranking-job { margin-right: 8px; color: var(--muted); }
+.ranking-more { padding: 10px 0; text-align: center; color: var(--muted); font-size: 11px; }

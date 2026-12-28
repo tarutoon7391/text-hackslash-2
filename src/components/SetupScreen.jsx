@@ -5,7 +5,7 @@
 // 職業の選択と装備の付け替えは「装備」タブ、仲間の入れ替えは「仲間」タブで行う
 // 初めて遊ぶ時（まだ何も装備したことがない）だけ、ここで最初の職業を選ぶ（選ぶと初期装備が自動で付く）
 // 1画面に収める（スクロールなし）。チェックポイントが増えて入りきらない時だけ、チェックポイントの枠の中が動く
-// 右上にアカウントのアイコン（登録・ログイン・アイコン選びの入口）
+// 右上にアカウントのアイコン（登録・ログイン・アイコン選びの入口）、左上にランキングの入口（どちらも見出しの行の中なので、場所は増えない）
 import { useMemo, useState } from 'react'
 import { JOBS } from '../data/jobs.js'
 import { WEAPON_TYPES } from '../data/weaponTypes.js'
@@ -23,7 +23,7 @@ function accountIconLabel(account) {
   return `アカウント：${account.name}`
 }
 
-export default function SetupScreen({ onDepart, checkpoints, items, equipment, jobId, jobLevels = {}, partyMonster = null, onOpenMonsters, onSelectJob, onOpenEquipment, account = null, onOpenAccount, profileIcon = null }) {
+export default function SetupScreen({ onDepart, checkpoints, items, equipment, jobId, jobLevels = {}, partyMonster = null, onOpenMonsters, onSelectJob, onOpenEquipment, account = null, onOpenAccount, onOpenRanking, profileIcon = null }) {
   const [startFloor, setStartFloor] = useState(checkpoints[checkpoints.length - 1]) // 既定は最深チェックポイント
 
   const job = JOBS[jobId]
@@ -39,11 +39,14 @@ export default function SetupScreen({ onDepart, checkpoints, items, equipment, j
 
   return (
     <div className="setup">
-      {/* 見出しの行：まん中にタイトル、右上にアカウントのアイコン */}
+      {/* 見出しの行：まん中にタイトル、左上にランキング、右上にアカウントのアイコン */}
       <div className="setup-head">
         <h1 className="setup-title">⚔️ text-hackslash-2</h1>
         <p className="setup-sub">拠点ロビー</p>
         {/* 使える時だけ出す（準備中・確認中は出さない）。保存できていない時・セーブを選んでいない時は赤い印が付く */}
+        {account && (account.status === 'guest' || account.status === 'loggedIn') && (
+          <button className="ranking-btn" onClick={onOpenRanking} aria-label="ランキング">🏆</button>
+        )}
         {account && (account.status === 'guest' || account.status === 'loggedIn') && (
           <button className="account-icon-btn" onClick={onOpenAccount} aria-label={accountIconLabel(account)}>
             <ProfileIcon icon={profileIcon} name={account.status === 'loggedIn' ? account.name : null} size={40} />

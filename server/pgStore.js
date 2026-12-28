@@ -2,6 +2,8 @@
 // - 表は起動時に「無ければ作る」。あとから列を足す時も、ここに「無ければ足す」を書き足す
 // - セーブは端末のセーブ（キーごとの値）をまとめて1つのJSON文字列として置く（中身には手を加えない）。
 //   形の補正は今まで通りゲーム側が読みこむ時に行う
+// - ランキングの記録（th2_records）は、セーブから取り出した最高到達階・最大レベルの控え。
+//   ランキングを出すたびに全員のセーブを開かなくて済むように、保存のたびに書きかえる
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS th2_users (
   id BIGSERIAL PRIMARY KEY,
@@ -27,6 +29,16 @@ CREATE TABLE IF NOT EXISTS th2_saves (
   data TEXT NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS th2_records (
+  user_id BIGINT PRIMARY KEY REFERENCES th2_users(id) ON DELETE CASCADE,
+  save_rev INTEGER NOT NULL,
+  floor INTEGER NOT NULL,
+  floor_at TIMESTAMPTZ NOT NULL,
+  level INTEGER NOT NULL,
+  level_at TIMESTAMPTZ NOT NULL,
+  job_id TEXT,
+  icon TEXT
+);
 `
 
 const ms = (value) => (value == null ? null : new Date(value).getTime())
@@ -41,6 +53,9 @@ const USER_COLUMNS = {
   passwordHash: 'password_hash', secretQuestion: 'secret_question', secretAnswerHash: 'secret_answer_hash',
   resetCodeHash: 'reset_code_hash', resetCodeExpiresAt: 'reset_code_expires_at',
 }
+
+// ランキングの種類 → 数字の列と、達成した時刻の列（SQLに入れる列名はここにあるものだけ）
+const RECORD_COLUMNS = { floor: { col: 'floor', at: 'floor_at' }, level: { col: 'level', at: 'level_at' } }
 
 // pool は pg の Pool（query(text, params) があれば何でもよい）
 export function createPgStore(pool) {
@@ -128,6 +143,57 @@ export function createPgStore(pool) {
       if (rows[0]) return { ok: true, rev: rows[0].rev, updatedAt: ms(rows[0].updated_at) }
       const current = await this.getSaveInfo(userId)
       return { ok: false, rev: current ? current.rev : 0, updatedAt: current ? current.updatedAt : null }
+    },
+
+    // ===== ランキングの記録 =====
+    // record：{ floor, level, jobId, icon }／saveRev：どの版のセーブから取り出したか（古い版の記録で上書きしない）
+    // 達成した時刻（floor_at・level_at）は、数字が変わった時だけ新しくする
+    async putRecord(userId, saveRev, record, at = Date.now()) {
+      await q(
+        `INSERT INTO th2_records AS r (user_id, save_rev, floor, floor_at, level, level_at, job_id, icon)
+         VALUES ($1, $2, $3, $4, $5, $4, $6, $7)
+         ON CONFLICT (user_id) DO UPDATE SET
+           save_rev = EXCLUDED.save_rev,
+           floor_at = CASE WHEN r.floor = EXCLUDED.floor THEN r.floor_at ELSE EXCLUDED.floor_at END,
+           floor = EXCLUDED.floor,
+           level_at = CASE WHEN r.level = EXCLUDED.level THEN r.level_at ELSE EXCLUDED.level_at END,
+           level = EXCLUDED.level, job_id = EXCLUDED.job_id, icon = EXCLUDED.icon
+         WHERE r.save_rev < EXCLUDED.save_rev`,
+        [userId, saveRev, record.floor, new Date(at), record.level, record.jobId, record.icon ? JSON.stringify(record.icon) : null],
+      )
+    },
+    // セーブはあるのに記録がまだ無い人（この表ができる前に保存した人）
+    async listSavesWithoutRecord(limit = 50) {
+      const { rows } = await q(
+        `SELECT s.user_id, s.rev, s.updated_at, s.data FROM th2_saves s
+         LEFT JOIN th2_records r ON r.user_id = s.user_id WHERE r.user_id IS NULL ORDER BY s.user_id LIMIT $1`,
+        [limit],
+      )
+      return rows.map((row) => ({ userId: Number(row.user_id), rev: row.rev, updatedAt: ms(row.updated_at), data: JSON.parse(row.data) }))
+    },
+    // 上位の人（board：'floor' か 'level'）。同じ数字は同じ順位で、先に達成した人が上に並ぶ
+    async listRanking(board, limit) {
+      const { col, at } = RECORD_COLUMNS[board]
+      const { rows } = await q(
+        `SELECT r.user_id, u.name, r.${col} AS value, r.job_id, r.icon, RANK() OVER (ORDER BY r.${col} DESC) AS rank
+         FROM th2_records r JOIN th2_users u ON u.id = r.user_id
+         ORDER BY r.${col} DESC, r.${at} ASC, r.user_id ASC LIMIT $1`,
+        [limit],
+      )
+      return rows.map((row) => ({
+        userId: Number(row.user_id), rank: Number(row.rank), name: row.name, value: row.value,
+        jobId: row.job_id ?? null, icon: row.icon ? JSON.parse(row.icon) : null,
+      }))
+    },
+    // 1人ぶんの順位（まだ記録が無ければ null）
+    async getRank(board, userId) {
+      const { col } = RECORD_COLUMNS[board]
+      const { rows } = await q(
+        `SELECT me.${col} AS value, me.job_id, (SELECT count(*) FROM th2_records o WHERE o.${col} > me.${col}) + 1 AS rank
+         FROM th2_records me WHERE me.user_id = $1`,
+        [userId],
+      )
+      return rows[0] ? { rank: Number(rows[0].rank), value: rows[0].value, jobId: rows[0].job_id ?? null } : null
     },
   }
 }

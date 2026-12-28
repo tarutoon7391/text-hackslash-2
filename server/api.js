@@ -9,6 +9,8 @@
 //   GET  /save                       → 200 {rev, updatedAt, data}／404
 //   PUT  /save     {baseRev, data}   → 200 {rev, updatedAt}／409（別の端末が先に保存していた）
 //
+//   GET  /ranking                    → 200 {boards:{floor, level}}（登録していない人も見られる。ログイン中なら自分の順位も付く）
+//
 // パスワードを忘れた時の救済：
 //   POST /register には secretQuestion（質問のID）と secretAnswer（答え）も要る
 //   POST /secret   {password, secretQuestion, secretAnswer} → 200 {user}（ログイン中に質問を設定・変更。今のパスワードが要る）
@@ -24,6 +26,8 @@ import {
 } from './auth.js'
 import { createRateLimiter } from './rateLimit.js'
 import { SECRET_QUESTION_IDS } from '../src/data/secretQuestions.js'
+import { RANKING_BOARD_IDS, RANKING_CACHE_MS, RANKING_LIMIT } from '../src/data/rankingConfig.js'
+import { recordFromSave } from '../src/systems/rankingRecord.js'
 
 export const MAX_BODY_BYTES = 2 * 1024 * 1024 // セーブ1つの上限（2MB）
 const SAVE_KEY_PATTERN = /^[A-Za-z0-9_-]{1,40}$/
@@ -88,6 +92,20 @@ export function validateSaveData(data) {
   return keys.every((k) => SAVE_KEY_PATTERN.test(k) && data[k] !== undefined)
 }
 
+// ランキングの記録がまだ無い人の分を、保管してあるセーブから作る（ランキングができる前に保存した人のため。起動時に1回）
+// 戻り値：作った人数
+export async function backfillRecords(store) {
+  let done = 0
+  for (;;) {
+    const saves = await store.listSavesWithoutRecord()
+    if (saves.length === 0) return done
+    for (const save of saves) {
+      await store.putRecord(save.userId, save.rev, recordFromSave(save.data), save.updatedAt)
+      done++
+    }
+  }
+}
+
 // よそのサイトのページから送られた書きこみは断る（Originが付いている時だけ調べる）
 function sameOrigin(req) {
   const origin = req.headers.origin
@@ -134,6 +152,22 @@ export function createApiHandler({
   const fakeQuestionFor = (nameKey) => {
     const digest = crypto.createHmac('sha256', String(fakeSeed)).update(nameKey).digest()
     return SECRET_QUESTION_IDS[digest[0] % SECRET_QUESTION_IDS.length]
+  }
+
+  // ランキングの上位（みんなに同じものを返すので、少しの間おぼえておく。記録が変わったら捨てる）
+  let rankingCache = null // { at, boards }
+  let rankingVersion = 0
+  const forgetRanking = () => {
+    rankingCache = null
+    rankingVersion++
+  }
+  async function topRanking(store) {
+    if (rankingCache && now() - rankingCache.at < RANKING_CACHE_MS) return rankingCache.boards
+    const version = rankingVersion
+    const boards = {}
+    for (const board of RANKING_BOARD_IDS) boards[board] = await store.listRanking(board, RANKING_LIMIT)
+    if (version === rankingVersion) rankingCache = { at: now(), boards } // 作っている間に記録が変わっていたら、おぼえない
+    return boards
   }
 
   async function startSession(store, req, res, user, status) {
@@ -304,7 +338,29 @@ export function createApiHandler({
       if (!Number.isInteger(baseRev) || baseRev < 0) throw new HttpError(400, 'bad_save')
       const result = await store.putSave(user.id, baseRev, body.data)
       if (!result.ok) throw new HttpError(409, 'conflict', { body: { rev: result.rev, updatedAt: result.updatedAt } })
+      // ランキングの記録を書きかえる。ここでつまずいても、セーブは保存できているのでそのまま成功を返す
+      try {
+        await store.putRecord(user.id, result.rev, recordFromSave(body.data))
+        forgetRanking()
+      } catch (err) {
+        log.error?.('[account-api] ランキングの記録を書けなかった:', err?.message || err)
+      }
       send(res, 200, { rev: result.rev, updatedAt: result.updatedAt })
+    },
+
+    // ランキング：外に出すのは、順位・名前・数字・職業・アイコンだけ（内部のIDは出さない）
+    'GET /ranking': async (store, req, res) => {
+      const token = readCookie(req.headers.cookie, SESSION_COOKIE)
+      const session = token ? await store.findSession(hashToken(token)) : null
+      const top = await topRanking(store)
+      const boards = {}
+      for (const board of RANKING_BOARD_IDS) {
+        boards[board] = {
+          top: top[board].map(({ userId, ...row }) => (session && userId === session.userId ? { ...row, me: true } : row)),
+          me: session ? await store.getRank(board, session.userId) : null,
+        }
+      }
+      send(res, 200, { boards })
     },
   }
 

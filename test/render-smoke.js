@@ -330,6 +330,36 @@ try {
     setupWith(acct({}), { profileIcon: iconOf('rare') }).includes('profile-icon monster variant-rare') && setupWith(acct({}), { profileIcon: iconOf('rare') }).includes('#ffc21a')
     && setupWith(acct({}), { profileIcon: iconOf('elder') }).includes('profile-icon monster variant-elder') && !setupWith(acct({}), { profileIcon: iconOf('elder') }).includes('#ffc21a'))
 
+  check('ロビー：左上にランキングの入口が出る（準備中・確認中は出さない）',
+    /class="ranking-btn"[^>]*aria-label="ランキング"[^>]*>🏆</.test(guestSetup) && inSetup.includes('ranking-btn') && !setupWith(acct({ status: 'unavailable' })).includes('ranking-btn') && !setupWith(null).includes('ranking-btn'))
+
+  // ランキング画面
+  const { RankingView } = await server.ssrLoadModule('/src/pages/RankingScreen.jsx')
+  const rankRow = (rank, name, value, over = {}) => ({ rank, name, value, jobId: 'mage', icon: null, ...over })
+  const rankBoards = {
+    floor: { top: [rankRow(1, 'たろう', 42, { icon: { sprite: 'ember', element: 'fire', variant: 'rare', isBoss: false } }), rankRow(2, 'トーン', 23, { me: true })], me: { rank: 2, value: 23, jobId: 'mage' } },
+    level: { top: [rankRow(1, 'トーン', 31, { me: true })], me: { rank: 1, value: 31, jobId: 'mage' } },
+  }
+  const ranking = (over) => render(React.createElement(RankingView, {
+    status: 'ready', boards: rankBoards, account: acct({ status: 'loggedIn', name: 'トーン', sync: 'saved' }), deepestFloor: 23, jobLevels: { mage: { level: 31, exp: 0 } },
+    onBack: noop, onRetry: noop, onOpenAccount: noop, ...over,
+  }))
+  const rankFloor = ranking({})
+  check('ランキング：最高到達階が並び、自分の行と自分の順位が分かる',
+    rankFloor.includes('最高到達階') && rankFloor.includes('最大レベル') && rankFloor.includes('たろう') && rankFloor.includes('<b>42</b>階') && rankFloor.includes('ranking-row me') && rankFloor.includes('2位'))
+  check('ランキング：モンスターのアイコンも出る', rankFloor.includes('profile-icon monster variant-rare'))
+  const rankLevel = ranking({ initialBoard: 'level' })
+  check('ランキング：最大レベルは職業つきで出る', rankLevel.includes('Lv<b>31</b>') && rankLevel.includes('魔導士') && !rankLevel.includes('たろう'))
+  const rankGuest = ranking({ account: acct({}), boards: { floor: { top: rankBoards.floor.top.map(({ me, ...r }) => r), me: null }, level: { top: [], me: null } }, deepestFloor: 8 })
+  check('ランキング：ゲストも見られて、自分の記録（順位なし）と登録への案内が出る',
+    rankGuest.includes('たろう') && rankGuest.includes('<b>8</b>階') && rankGuest.includes('ゲスト（順位なし）') && rankGuest.includes('登録・ログインするとランキングにのる') && !rankGuest.includes('ranking-row me'))
+  check('ランキング：でたらめなアイコンの値が来ても、画面は壊れない',
+    ranking({ boards: { ...rankBoards, floor: { me: null, top: [rankRow(1, 'わるもの', 9, { icon: { sprite: 'constructor', element: 'toString', variant: '__proto__' }, jobId: 'constructor' })] } } }).includes('わるもの'))
+  check('ランキング：読みこみ中・失敗・まだ誰もいない時の表示',
+    ranking({ status: 'loading', boards: null }).includes('読みこみ中') && ranking({ status: 'error', boards: null }).includes('もう一度')
+    && ranking({ boards: { floor: { top: [], me: null }, level: { top: [], me: null } } }).includes('まだ誰ものっていない'))
+  check('アカウント：登録の説明に、名前がランキングで見えると書いてある', guestHtml.includes('ランキングでほかの人にも見える'))
+
   // ダンジョンタブ（2回目以降）：出発の準備は2行だけ
   const { createStarterEquipment: starterForLobby } = await server.ssrLoadModule('/src/data/starterEquipment.js')
   const lobbyItems = starterForLobby()

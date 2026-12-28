@@ -42,6 +42,7 @@ export function createAccountApi({ fetchImpl = (...args) => fetch(...args), base
     login: (name, password) => call('POST', '/login', { name, password }),
     logout: () => call('POST', '/logout'),
     getSave: () => call('GET', '/save'),
+    ranking: () => call('GET', '/ranking'),
     putSave: (baseRev, data, options) => call('PUT', '/save', { baseRev, data }, options),
   }
 }

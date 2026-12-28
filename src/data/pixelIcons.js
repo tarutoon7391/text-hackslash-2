@@ -197,6 +197,11 @@ export const PIXEL_ICONS = {
     '............', '..........gg', '.........ggg', '........ggg.', '.......ggg..', 'gg....ggg...',
     'ggg..ggg....', '.ggggggg....', '..ggggg.....', '...ggg......', '....g.......', '............',
   ],
+  // ===== ランキング =====
+  trophy: [
+    '..yyyyyyyy..', 'yyywyyyyyyyy', 'y.ywyyyyyY.y', 'y.ywyyyyyY.y', 'yyywyyyyyYyy', '.yywyyyyyYy.',
+    '...yyyyyY...', '....yyyY....', '.....yY.....', '.....yY.....', '...nnnnnn...', '..NNNNNNNN..',
+  ],
   // ===== 図鑑 =====
   bestiary: [
     '............', '.gggggggggg.', '.gGGGGGGGGgw', '.gGGyyyyGGgw', '.gGyywwyyGgw', '.gGywkkwyGgw',
@@ -218,5 +223,5 @@ export const EMOJI_TO_ICON = {
   '👺': 'beast', '🦎': 'beast', '👤': 'beast',
   '🐲': 'guardian', '🐙': 'guardian', '🦖': 'guardian', '🗿': 'guardian', '👼': 'guardian', '😈': 'guardian',
   '💥': 'crit', '💚': 'heal', '🔻': 'down', '🔺': 'up', '⬆': 'levelup', '✅': 'check',
-  '📕': 'bestiary',
+  '📕': 'bestiary', '🏆': 'trophy',
 }

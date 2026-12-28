@@ -8,6 +8,7 @@ export function createMemoryStore({ now = () => Date.now() } = {}) {
   const byKey = new Map() // nameKey → id
   const sessions = new Map() // tokenHash → {userId, expiresAt}
   const saves = new Map() // userId → {rev, data(JSON文字列), updatedAt}
+  const records = new Map() // userId → {saveRev, floor, floorAt, level, levelAt, jobId, icon}
   let nextId = 1
 
   return {
@@ -90,6 +91,35 @@ export function createMemoryStore({ now = () => Date.now() } = {}) {
       const next = { rev: currentRev + 1, data: JSON.stringify(data), updatedAt: now() }
       saves.set(userId, next)
       return { ok: true, rev: next.rev, updatedAt: next.updatedAt }
+    },
+
+    // ===== ランキングの記録（決まりは pgStore.js と同じ） =====
+    async putRecord(userId, saveRev, record, at = now()) {
+      const prev = records.get(userId)
+      if (prev && prev.saveRev >= saveRev) return
+      records.set(userId, {
+        saveRev,
+        floor: record.floor, floorAt: prev && prev.floor === record.floor ? prev.floorAt : at,
+        level: record.level, levelAt: prev && prev.level === record.level ? prev.levelAt : at,
+        jobId: record.jobId ?? null, icon: record.icon ? { ...record.icon } : null,
+      })
+    },
+    async listSavesWithoutRecord(limit = 50) {
+      return [...saves].filter(([id]) => !records.has(id)).slice(0, limit)
+        .map(([id, s]) => ({ userId: id, rev: s.rev, updatedAt: s.updatedAt, data: JSON.parse(s.data) }))
+    },
+    async listRanking(board, limit) {
+      const at = `${board}At`
+      const all = [...records].sort(([idA, a], [idB, b]) => b[board] - a[board] || a[at] - b[at] || idA - idB)
+      return all.slice(0, limit).map(([id, r]) => ({
+        userId: id, rank: all.filter(([, o]) => o[board] > r[board]).length + 1, name: users.get(id).name,
+        value: r[board], jobId: r.jobId, icon: r.icon ? { ...r.icon } : null,
+      }))
+    },
+    async getRank(board, userId) {
+      const me = records.get(userId)
+      if (!me) return null
+      return { rank: [...records.values()].filter((o) => o[board] > me[board]).length + 1, value: me[board], jobId: me.jobId }
     },
   }
 }

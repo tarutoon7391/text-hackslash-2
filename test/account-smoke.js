@@ -226,6 +226,29 @@ async function storeContract(label, store, suffix) {
   check(`${label}：古い版を前提にした保存は断られ、今の版が返る`, stale.ok === false && stale.rev === 2 && (await store.getSave(user.id)).data.a === 2)
   const both = await Promise.all([store.putSave(user.id, 2, { a: 'x' }), store.putSave(user.id, 2, { a: 'y' })])
   check(`${label}：同時に2つ書いても通るのは片方だけ`, both.filter((r) => r.ok).length === 1 && (await store.getSaveInfo(user.id)).rev === 3)
+
+  // ランキングの記録（ほかの人の記録があっても通るよう、このテストの2人だけを見る）
+  const HIGH = 900_000_000
+  const rec = (floor, level, over = {}) => ({ floor: HIGH + floor, level: HIGH + level, jobId: 'mage', icon: null, ...over })
+  const mine = async (board) => (await store.listRanking(board, 1000)).filter((r) => r.userId === user.id || r.userId === withSecret.id)
+  check(`${label}：記録の無い人のセーブが見つかる`, (await store.listSavesWithoutRecord(1000)).some((s) => s.userId === user.id && s.rev === 3 && s.data.a !== undefined))
+  check(`${label}：記録が無ければ順位は null`, (await store.getRank('floor', user.id)) === null)
+  await store.putRecord(user.id, 3, rec(7, 5, { icon: { sprite: 'ember', element: 'fire', variant: null, isBoss: false } }), 1000)
+  await store.putRecord(withSecret.id, 1, rec(9, 5), 2000)
+  let floors = await mine('floor')
+  check(`${label}：最高到達階の深い順に並ぶ（名前・職業・アイコンつき）`,
+    floors.map((r) => r.value - HIGH).join() === '9,7' && floors.map((r) => r.rank).join() === '1,2' && floors[1].name === user.name && floors[1].icon.sprite === 'ember' && floors[0].icon === null && floors[0].jobId === 'mage')
+  let levels = await mine('level')
+  check(`${label}：同じレベルは同じ順位で、先に達成した人が上`, levels.map((r) => r.rank).join() === '1,1' && levels[0].userId === user.id)
+  check(`${label}：1人ぶんの順位は一覧と同じ`, (await store.getRank('floor', user.id)).rank === 2 && (await store.getRank('level', withSecret.id)).rank === 1)
+  await store.putRecord(user.id, 2, rec(99, 99), 3000)
+  check(`${label}：古い版のセーブの記録では上書きしない`, (await store.getRank('floor', user.id)).value === HIGH + 7)
+  await store.putRecord(user.id, 4, rec(9, 5), 4000)
+  floors = await mine('floor')
+  levels = await mine('level')
+  check(`${label}：達成した時刻は、数字が変わった方だけ新しくなる`, floors[0].userId === withSecret.id && floors[1].rank === 1 && levels[0].userId === user.id)
+  check(`${label}：人数を絞れる`, (await store.listRanking('floor', 1)).length === 1)
+  check(`${label}：記録ができたら「記録の無い人」から外れる`, !(await store.listSavesWithoutRecord(1000)).some((s) => s.userId === user.id))
 }
 
 console.log('\n====== 2. 保管庫の決まりごと ======')
