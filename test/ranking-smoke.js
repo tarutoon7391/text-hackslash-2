@@ -2,11 +2,21 @@
 // 1. セーブから記録を取り出す（古いセーブ・おかしな値）
 // 2. API（保存→ランキングに出る・ゲストも見られる・出してはいけないものが出ない）
 // 3. ランキングができる前に保存した人の分を作る
+// 4. プロフィール（見せる項目・自己紹介・公開ID）
+import crypto from 'node:crypto'
 import http from 'node:http'
 import { backfillRecords, createApiHandler } from '../server/api.js'
-import { SESSION_COOKIE } from '../server/auth.js'
+import { SESSION_COOKIE, isPublicId } from '../server/auth.js'
 import { createMemoryStore } from '../server/memoryStore.js'
 import { MAX_RANKED_FLOOR, RANKING_CACHE_MS, RANKING_LIMIT } from '../src/data/rankingConfig.js'
+import { COMMENT_MAX } from '../src/data/profileConfig.js'
+import { SKILLS_NORMAL } from '../src/data/skills_normal.js'
+import { createStarterEquipment } from '../src/data/starterEquipment.js'
+import { EQUIP_SLOTS } from '../src/systems/equipmentState.js'
+import { generateLoot } from '../src/systems/lootSystem.js'
+import { buildPlayerStats } from '../src/systems/playerStats.js'
+import { PROFILE_SLOTS, cleanComment, cleanProfile, commentOrDefault, profileFromSave } from '../src/systems/profileData.js'
+import { createSeededRng } from '../src/systems/weaponGenerator.js'
 import { deepestFloorOf, rankingIcon, recordFromSave, topJobOf } from '../src/systems/rankingRecord.js'
 
 let passCount = 0
@@ -36,7 +46,7 @@ check('最大レベル：知らない職業・おかしな値は数えない。�
 check('アイコン：ゲームに無い絵・属性・色違いは通さない',
   JSON.stringify(rankingIcon({ sprite: 'constructor', element: 'toString', variant: '__proto__', name: '<b>', isBoss: 'yes' })) === '{"sprite":null,"element":null,"variant":null,"isBoss":false}'
   && rankingIcon({ sprite: 'ember', element: 'fire', variant: 'rare' }).sprite === 'ember' && rankingIcon('x') === null)
-check('記録：空のセーブでも落ちない', JSON.stringify(recordFromSave(null)) === '{"floor":1,"level":1,"jobId":null,"icon":null}')
+check('記録：空のセーブでも落ちない', (({ floor, level, jobId, icon, profile }) => floor === 1 && level === 1 && jobId === null && icon === null && profile.comment === '' && Object.values(profile.equipment).every((v) => v === null))(recordFromSave(null)))
 
 console.log('\n====== 2. API ======')
 let clock = 1_700_000_000_000
@@ -71,8 +81,8 @@ const { floor, level } = res.body.boards
 check('保存するとすぐのる。最高到達階は深い順', floor.top.map((r) => `${r.rank}${r.name}${r.value}`).join() === '1みどり11,2あおい8')
 check('最大レベルは別の順番で、職業も分かる', level.top.map((r) => `${r.rank}${r.name}${r.value}${r.jobId}`).join() === '1あおい9mage,2みどり7swordsman')
 check('自分の行に印が付き、自分の順位も返る', floor.top[1].me === true && !('me' in floor.top[0]) && floor.me.rank === 2 && level.me.rank === 1)
-check('外に出すのは順位・名前・数字・職業・アイコンだけ',
-  floor.top.every((r) => Object.keys(r).every((k) => ['rank', 'name', 'value', 'jobId', 'icon', 'me'].includes(k))) && !/scrypt|password|secret|ヒミツ|userId|nameKey/.test(res.text))
+check('外に出すのは公開ID・順位・名前・数字・職業・アイコンだけ',
+  floor.top.every((r) => Object.keys(r).every((k) => ['id', 'rank', 'name', 'value', 'jobId', 'icon', 'me'].includes(k))) && !/scrypt|password|secret|ヒミツ|userId|nameKey/.test(res.text))
 res = await call('GET', '/ranking')
 check('ログインしていなくても見られる（自分の印は付かない）', res.status === 200 && res.body.boards.floor.top.length === 2 && !res.text.includes('"me":true') && res.body.boards.floor.me === null)
 res = await call('GET', '/ranking', undefined, `${SESSION_COOKIE}=detarame`)
@@ -113,6 +123,73 @@ console.log('\n====== 3. ランキングができる前に保存した人 ======
   check('全員ぶんの記録ができる（50人ずつに分けても取りこぼさない）', (await backfillRecords(old)) === total && (await old.listRanking('level', 1000)).length === total)
   check('2回目は何もしない', (await backfillRecords(old)) === 0)
   check('上位だけに絞っても、下の人の順位が分かる', (await old.listRanking('level', RANKING_LIMIT)).length === RANKING_LIMIT && (await old.getRank('level', 1)).rank === total)
+}
+
+console.log('\n====== 4. プロフィール ======')
+{
+  const items = [
+    { id: 'w', slot: 'weapon', name: '火の剣', weaponType: 'sword', rarity: 'epic', element: 'fire', atk: 20, plus: 3, plusExp: 5, floor: 9, skills: [{ skillId: SKILLS_NORMAL.find((s) => s.weaponType === 'sword').id, plus: 1 }], enchants: [{ enchantId: 'atkPct', name: '<b>ATK</b>', kind: 'x', value: 10 }] },
+    { id: 'a', slot: 'armor', name: '水の鎧', icon: '🛡️', rarity: 'rare', element: 'water', def: 5, hp: 12, skills: [], enchants: [] },
+    { id: 'bag', slot: 'accessory', name: 'かばんの中身', rarity: 'rare', element: 'dark', hp: 1, mp: 1 },
+  ]
+  const data = {
+    items, equipSlots: { weapon: 'w', armor: 'a', accessory1: null, accessory2: 'ない物' }, jobId: 'swordsman', checkpoints: [1, 6], deepestFloor: 9,
+    jobLevels: { swordsman: { level: 5, exp: 0 }, mage: { level: 12, exp: 0 } }, profileComment: '  火の\n剣士です  ',
+  }
+  const p = profileFromSave(data)
+  check('今の職業・全職業のレベル・付けている装備・自己紹介が出る',
+    p.jobId === 'swordsman' && p.levels.mage === 12 && p.levels.hunter === 1 && p.equipment.weapon.name === '火の剣' && p.equipment.weapon.plus === 3 && p.equipment.armor.def === 5 && p.equipment.accessory1 === null && p.comment === '火の 剣士です')
+  check('付けていない持ち物は出ない', !JSON.stringify(p).includes('かばん'))
+  const slots = Object.fromEntries(Object.keys(PROFILE_SLOTS).map((k) => [k, k]))
+  check('ステータスが、装備画面・戦闘と同じ計算の数字になる',
+    JSON.stringify(buildPlayerStats({ jobId: 'swordsman', level: 5, slots, itemsById: p.equipment }))
+    === JSON.stringify(buildPlayerStats({ jobId: 'swordsman', level: 5, slots: data.equipSlots, itemsById: Object.fromEntries(items.map((it) => [it.id, it])) })))
+  check('整え直しても変わらない（控える時と描く時の2回通しても同じ）', JSON.stringify(cleanProfile(p)) === JSON.stringify(p))
+  check('スロットの名前と部位は、装備画面の決まりと同じ', EQUIP_SLOTS.every((s) => PROFILE_SLOTS[s.key] === s.accepts) && EQUIP_SLOTS.length === Object.keys(PROFILE_SLOTS).length)
+  const rng = createSeededRng(7)
+  const drops = [...createStarterEquipment(), ...Array.from({ length: 600 }, (_, i) => generateLoot({ floor: i % 90 + 1, grade: ['grunt', 'elite', 'boss'][i % 3], rng }))]
+  const bad = drops.filter((it) => {
+    const key = { weapon: 'weapon', armor: 'armor', accessory: 'accessory1' }[it.slot]
+    const c = cleanProfile({ equipment: { [key]: it } }).equipment[key]
+    return !c || c.name !== it.name || c.rarity !== it.rarity || (it.icon && c.icon !== it.icon) || ['atk', 'def', 'hp', 'mp'].some((k) => c[k] !== it[k])
+      || c.skills.length !== it.skills.length || c.enchants.length !== it.enchants.length || c.enchants.some((e, i) => e.value !== it.enchants[i].value)
+  })
+  check('初期装備と、ふつうに落ちる装備600個は、名前も中身も変わらずに出る', bad.length === 0, JSON.stringify(bad[0]))
+  const evil = cleanProfile({
+    jobId: 'constructor', levels: { mage: 1e9, hunter: 'x' }, comment: { a: 1 },
+    equipment: { weapon: { slot: 'weapon', name: '見てはいけない文', weaponType: 'sword', rarity: '__proto__', element: 'toString', atk: 1e99, plus: -5, skills: [{ skillId: 'constructor' }, null], enchants: [{ enchantId: 'valueOf', value: 1 }] }, armor: { slot: 'weapon', weaponType: 'sword' }, accessory1: 'x' },
+  })
+  check('でたらめなセーブでも、ゲームにある物・決まった形だけになる（装備の名前に文を仕込めない）',
+    evil.jobId === 'swordsman' && evil.levels.mage === 99 && evil.levels.hunter === 1 && evil.equipment.weapon.name === '剣' && evil.equipment.weapon.rarity === 'common' && evil.equipment.weapon.element === null
+    && evil.equipment.weapon.atk === 999999 && evil.equipment.weapon.plus === 0 && evil.equipment.weapon.skills.length === 0 && evil.equipment.weapon.enchants.length === 0 && evil.equipment.armor === null && evil.equipment.accessory1 === null && evil.comment === '')
+
+  check('自己紹介：長すぎる分は切る（絵文字も1文字と数えて、途中で切れない）', cleanComment('あ'.repeat(80)).length === COMMENT_MAX && Array.from(cleanComment('😀'.repeat(80))).length === COMMENT_MAX)
+  check('自己紹介：改行・見えない文字・向きを変える文字は取り、重ねすぎた記号は減らす', cleanComment('a\n\u0000b\u202Ec\u200Bd') === 'a bcd' && Array.from(cleanComment(`x${'\u0336'.repeat(40)}`)).length === 3)
+  check('自己紹介：濁点やタグの文字はそのまま文字として残る', cleanComment('がんばる <b>!') === 'がんばる <b>!')
+  check('自己紹介：書いていない・空白だけ・昔のセーブは「よろしくお願いします！」', [undefined, '', '   ', '\u200B', null, 5].every((v) => commentOrDefault(v) === 'よろしくお願いします！') && commentOrDefault('やあ') === 'やあ')
+
+  const pstore = createMemoryStore()
+  const handlerP = createApiHandler({ getStore: () => pstore, adminNameKeys: () => new Set(['あおい']) })
+  const serverP = http.createServer(handlerP)
+  await new Promise((resolve) => serverP.listen(0, '127.0.0.1', resolve))
+  const baseP = `http://127.0.0.1:${serverP.address().port}`
+  const json = { 'Content-Type': 'application/json' }
+  let r = await fetch(`${baseP}/register`, { method: 'POST', headers: json, body: JSON.stringify({ name: 'あおい', password: 'password123', secretQuestion: 'pet', secretAnswer: 'ぽち' }) })
+  const cookieP = r.headers.getSetCookie()[0].split(';')[0]
+  const publicId = (await pstore.findUserByNameKey('あおい')).publicId
+  check('セーブがまだ無い人のプロフィールは 404', (await fetch(`${baseP}/profile?id=${publicId}`)).status === 404)
+  await fetch(`${baseP}/save`, { method: 'PUT', headers: { ...json, Cookie: cookieP }, body: JSON.stringify({ baseRev: 0, data }) })
+  const row = (await (await fetch(`${baseP}/ranking`)).json()).boards.floor.top[0]
+  check('ランキングの行に付いている公開IDは、連番ではない', row.id === publicId && isPublicId(row.id))
+  r = await fetch(`${baseP}/profile?id=${row.id}`)
+  const text = await r.text()
+  const got = JSON.parse(text)
+  check('その公開IDで、ログインしていなくてもプロフィールが見られる', r.status === 200 && got.name === 'あおい' && got.floor === 9 && got.profile.comment === '火の 剣士です')
+  check('プロフィールに、セーブ全体・パスワード・秘密の質問・運営かどうかは入っていない',
+    Object.keys(got).sort().join() === 'floor,icon,id,name,profile' && Object.keys(got.profile).sort().join() === 'comment,equipment,jobId,levels' && !/かばん|scrypt|password|secret|admin|nameKey|"userId"/.test(text))
+  const statuses = await Promise.all(['', '?id=1', '?id=あおい', '?name=あおい', `?id=${crypto.randomUUID()}`, "?id=' OR 1=1"].map(async (q) => (await fetch(`${baseP}/profile${q}`)).status))
+  check('名前・連番・でたらめなIDでは引けない（404）', statuses.every((s) => s === 404), statuses.join())
+  serverP.close()
 }
 
 console.log('\n====== 結果 ======')

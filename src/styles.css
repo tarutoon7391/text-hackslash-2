@@ -1740,7 +1740,7 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   list-style: none;
   border-top: 1px solid var(--line);
 }
-.ranking-row { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.ranking-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: left; }
 .ranking-row.me { background: var(--panel2); box-shadow: inset 3px 0 0 var(--accent); }
 .ranking-rank { width: 30px; flex-shrink: 0; text-align: center; font-weight: bold; color: var(--muted); }
 .ranking-row.top-1 .ranking-rank { color: #ffdd00; font-size: 20px; }
@@ -1752,3 +1752,47 @@ select.account-input { appearance: none; -webkit-appearance: none; }
 .ranking-value b { font-size: 18px; margin: 0 2px; }
 .ranking-job { margin-right: 8px; color: var(--muted); }
 .ranking-more { padding: 10px 0; text-align: center; color: var(--muted); font-size: 11px; }
+
+/* ===== プロフィール（今の画面の上に重ねて開く） ===== */
+.profile-view { position: absolute; inset: 0; z-index: 6; background: var(--bg); }
+.profile-head { display: flex; align-items: center; gap: 12px; }
+.profile-head-text { min-width: 0; }
+.profile-head-text .account-sub b { color: var(--text); font-size: 16px; }
+.profile-comment {
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: var(--panel2);
+  border-left: 3px solid var(--accent);
+  font-size: 13px;
+  line-height: 1.6;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.profile-actions { display: flex; gap: 6px; margin-top: 8px; }
+.profile-view .section-label { margin: 14px 0 6px; }
+.profile-jobs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.profile-job {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 2px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.profile-job b { color: var(--text); }
+.profile-job.current { border-color: var(--accent); background: var(--panel2); }
+.profile-job-icon { font-size: 18px; line-height: 1; }
+.profile-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.profile-stat { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 8px; border: 1px solid var(--line); background: var(--panel); font-size: 12px; }
+.profile-stat span { color: var(--muted); }
+.profile-stat b { font-size: 14px; }
+.profile-equip { margin-bottom: 6px; padding: 8px 10px; border: 1px solid var(--line); background: var(--panel); }
+.profile-equip.empty { color: var(--muted); font-size: 12px; }
+/* 自己紹介の文字数 */
+.comment-count { text-align: right; font-size: 11px; color: var(--muted); }
+.comment-count.over { color: var(--danger); font-weight: bold; }

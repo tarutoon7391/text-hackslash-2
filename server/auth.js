@@ -21,6 +21,9 @@ export function nameKeyOf(name) {
   return normalizeName(name).toLowerCase()
 }
 
+// 外に出してよいID（プロフィールなどで人を指すためのもの。UUID）の形か
+export const isPublicId = (id) => typeof id === 'string' && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id)
+
 // 名前の検査。問題なければ null、あれば理由コードを返す
 export function validateName(raw) {
   const name = normalizeName(raw)

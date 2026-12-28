@@ -2,8 +2,12 @@
 // - 表は起動時に「無ければ作る」。あとから列を足す時も、ここに「無ければ足す」を書き足す
 // - セーブは端末のセーブ（キーごとの値）をまとめて1つのJSON文字列として置く（中身には手を加えない）。
 //   形の補正は今まで通りゲーム側が読みこむ時に行う
-// - ランキングの記録（th2_records）は、セーブから取り出した最高到達階・最大レベルの控え。
+// - public_id は、画面やAPIで「この人」を指すためのID（連番の id やログインの名前の代わりに外へ出す）。
+//   データベースが自動で付けるので、前からいる人にも付く
+// - ランキングの記録（th2_records）は、セーブから取り出した最高到達階・最大レベルと、人に見せるプロフィールの控え。
 //   ランキングを出すたびに全員のセーブを開かなくて済むように、保存のたびに書きかえる
+import { isPublicId } from './auth.js'
+
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS th2_users (
   id BIGSERIAL PRIMARY KEY,
@@ -16,6 +20,8 @@ ALTER TABLE th2_users ADD COLUMN IF NOT EXISTS secret_question TEXT;
 ALTER TABLE th2_users ADD COLUMN IF NOT EXISTS secret_answer_hash TEXT;
 ALTER TABLE th2_users ADD COLUMN IF NOT EXISTS reset_code_hash TEXT;
 ALTER TABLE th2_users ADD COLUMN IF NOT EXISTS reset_code_expires_at TIMESTAMPTZ;
+ALTER TABLE th2_users ADD COLUMN IF NOT EXISTS public_id UUID NOT NULL DEFAULT gen_random_uuid();
+CREATE UNIQUE INDEX IF NOT EXISTS th2_users_public_id_idx ON th2_users (public_id);
 CREATE TABLE IF NOT EXISTS th2_sessions (
   token_hash TEXT PRIMARY KEY,
   user_id BIGINT NOT NULL REFERENCES th2_users(id) ON DELETE CASCADE,
@@ -37,13 +43,14 @@ CREATE TABLE IF NOT EXISTS th2_records (
   level INTEGER NOT NULL,
   level_at TIMESTAMPTZ NOT NULL,
   job_id TEXT,
-  icon TEXT
+  icon TEXT,
+  profile TEXT
 );
 `
 
 const ms = (value) => (value == null ? null : new Date(value).getTime())
 const toUser = (row) => row && {
-  id: Number(row.id), name: row.name, nameKey: row.name_key, passwordHash: row.password_hash,
+  id: Number(row.id), publicId: row.public_id, name: row.name, nameKey: row.name_key, passwordHash: row.password_hash,
   secretQuestion: row.secret_question ?? null, secretAnswerHash: row.secret_answer_hash ?? null,
   resetCodeHash: row.reset_code_hash ?? null, resetCodeExpiresAt: ms(row.reset_code_expires_at),
   createdAt: new Date(row.created_at).getTime(),
@@ -102,6 +109,13 @@ export function createPgStore(pool) {
       return toUser(rows[0]) || null
     },
 
+    // 外に出してよいID（publicId）で探す
+    async findUserByPublicId(publicId) {
+      if (!isPublicId(publicId)) return null
+      const { rows } = await q('SELECT * FROM th2_users WHERE public_id = $1', [publicId])
+      return toUser(rows[0]) || null
+    },
+
     async createSession({ tokenHash, userId, expiresAt }) {
       await q('INSERT INTO th2_sessions (token_hash, user_id, expires_at) VALUES ($1, $2, $3)', [tokenHash, userId, new Date(expiresAt)])
     },
@@ -146,20 +160,21 @@ export function createPgStore(pool) {
     },
 
     // ===== ランキングの記録 =====
-    // record：{ floor, level, jobId, icon }／saveRev：どの版のセーブから取り出したか（古い版の記録で上書きしない）
+    // record：{ floor, level, jobId, icon, profile }／saveRev：どの版のセーブから取り出したか（古い版の記録で上書きしない）
     // 達成した時刻（floor_at・level_at）は、数字が変わった時だけ新しくする
     async putRecord(userId, saveRev, record, at = Date.now()) {
       await q(
-        `INSERT INTO th2_records AS r (user_id, save_rev, floor, floor_at, level, level_at, job_id, icon)
-         VALUES ($1, $2, $3, $4, $5, $4, $6, $7)
+        `INSERT INTO th2_records AS r (user_id, save_rev, floor, floor_at, level, level_at, job_id, icon, profile)
+         VALUES ($1, $2, $3, $4, $5, $4, $6, $7, $8)
          ON CONFLICT (user_id) DO UPDATE SET
            save_rev = EXCLUDED.save_rev,
            floor_at = CASE WHEN r.floor = EXCLUDED.floor THEN r.floor_at ELSE EXCLUDED.floor_at END,
            floor = EXCLUDED.floor,
            level_at = CASE WHEN r.level = EXCLUDED.level THEN r.level_at ELSE EXCLUDED.level_at END,
-           level = EXCLUDED.level, job_id = EXCLUDED.job_id, icon = EXCLUDED.icon
+           level = EXCLUDED.level, job_id = EXCLUDED.job_id, icon = EXCLUDED.icon, profile = EXCLUDED.profile
          WHERE r.save_rev < EXCLUDED.save_rev`,
-        [userId, saveRev, record.floor, new Date(at), record.level, record.jobId, record.icon ? JSON.stringify(record.icon) : null],
+        [userId, saveRev, record.floor, new Date(at), record.level, record.jobId, record.icon ? JSON.stringify(record.icon) : null,
+          record.profile ? JSON.stringify(record.profile) : null],
       )
     },
     // セーブはあるのに記録がまだ無い人（この表ができる前に保存した人）
@@ -175,13 +190,13 @@ export function createPgStore(pool) {
     async listRanking(board, limit) {
       const { col, at } = RECORD_COLUMNS[board]
       const { rows } = await q(
-        `SELECT r.user_id, u.name, r.${col} AS value, r.job_id, r.icon, RANK() OVER (ORDER BY r.${col} DESC) AS rank
+        `SELECT r.user_id, u.public_id, u.name, r.${col} AS value, r.job_id, r.icon, RANK() OVER (ORDER BY r.${col} DESC) AS rank
          FROM th2_records r JOIN th2_users u ON u.id = r.user_id
          ORDER BY r.${col} DESC, r.${at} ASC, r.user_id ASC LIMIT $1`,
         [limit],
       )
       return rows.map((row) => ({
-        userId: Number(row.user_id), rank: Number(row.rank), name: row.name, value: row.value,
+        userId: Number(row.user_id), id: row.public_id, rank: Number(row.rank), name: row.name, value: row.value,
         jobId: row.job_id ?? null, icon: row.icon ? JSON.parse(row.icon) : null,
       }))
     },
@@ -194,6 +209,12 @@ export function createPgStore(pool) {
         [userId],
       )
       return rows[0] ? { rank: Number(rows[0].rank), value: rows[0].value, jobId: rows[0].job_id ?? null } : null
+    },
+    // ほかの人に見せるプロフィールの控え（まだ記録が無ければ null）
+    async getProfile(userId) {
+      const { rows } = await q('SELECT floor, icon, profile FROM th2_records WHERE user_id = $1', [userId])
+      const row = rows[0]
+      return row ? { floor: row.floor, icon: row.icon ? JSON.parse(row.icon) : null, profile: row.profile ? JSON.parse(row.profile) : null } : null
     },
   }
 }

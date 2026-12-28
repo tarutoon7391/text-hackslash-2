@@ -1,4 +1,4 @@
-// セーブの中身から、ランキングにのせる記録（最高到達階・最大レベル・アイコン）を取り出す
+// セーブの中身から、ランキングにのせる記録（最高到達階・最大レベル・アイコン・プロフィール）を取り出す
 // - サーバー（保存を受け取った時）と画面（ゲストの自分の記録）の両方で使う。React なしの純関数だけ
 // - セーブはブラウザから送られてくるので、値はここで必ず整える（おかしな値・あり得ない組み合わせは丸める）
 //   それでも、つじつまの合う数字に書きかえられたセーブは見分けられない
@@ -8,6 +8,7 @@ import { ENEMY_SPRITES } from '../data/enemySprites.js'
 import { JOB_IDS } from '../data/jobs.js'
 import { PROGRESSION_CONFIG } from '../data/progressionConfig.js'
 import { MAX_RANKED_FLOOR } from '../data/rankingConfig.js'
+import { profileFromSave } from './profileData.js'
 
 const isFloor = (f) => Number.isInteger(f) && f >= 1 && f <= MAX_RANKED_FLOOR
 
@@ -53,5 +54,5 @@ export function rankingIcon(raw) {
 export function recordFromSave(data) {
   const d = data && typeof data === 'object' ? data : {}
   const { level, jobId } = topJobOf(d.jobLevels)
-  return { floor: deepestFloorOf(d), level, jobId, icon: rankingIcon(d.profileIcon) }
+  return { floor: deepestFloorOf(d), level, jobId, icon: rankingIcon(d.profileIcon), profile: profileFromSave(d) }
 }

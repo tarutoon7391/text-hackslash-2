@@ -1,5 +1,7 @@
 // メモリの中だけの保管庫（テスト用・手元で試す用）
 // 本番は pgStore.js（PostgreSQL）を使う。どちらも同じ関数をそろえている
+import crypto from 'node:crypto'
+
 // あとから書き変えられるユーザーの項目（pgStore.js と同じ）
 export const USER_FIELDS = ['passwordHash', 'secretQuestion', 'secretAnswerHash', 'resetCodeHash', 'resetCodeExpiresAt']
 
@@ -8,7 +10,7 @@ export function createMemoryStore({ now = () => Date.now() } = {}) {
   const byKey = new Map() // nameKey → id
   const sessions = new Map() // tokenHash → {userId, expiresAt}
   const saves = new Map() // userId → {rev, data(JSON文字列), updatedAt}
-  const records = new Map() // userId → {saveRev, floor, floorAt, level, levelAt, jobId, icon}
+  const records = new Map() // userId → {saveRev, floor, floorAt, level, levelAt, jobId, icon, profile}
   let nextId = 1
 
   return {
@@ -19,7 +21,7 @@ export function createMemoryStore({ now = () => Date.now() } = {}) {
     async createUser({ name, nameKey, passwordHash, secretQuestion = null, secretAnswerHash = null }) {
       if (byKey.has(nameKey)) return null
       const user = {
-        id: nextId++, name, nameKey, passwordHash, secretQuestion, secretAnswerHash,
+        id: nextId++, publicId: crypto.randomUUID(), name, nameKey, passwordHash, secretQuestion, secretAnswerHash,
         resetCodeHash: null, resetCodeExpiresAt: null, createdAt: now(),
       }
       users.set(user.id, user)
@@ -29,6 +31,10 @@ export function createMemoryStore({ now = () => Date.now() } = {}) {
     async findUserByNameKey(nameKey) {
       const id = byKey.get(nameKey)
       return id ? { ...users.get(id) } : null
+    },
+    async findUserByPublicId(publicId) {
+      const user = [...users.values()].find((u) => u.publicId === publicId)
+      return user ? { ...user } : null
     },
     async findUserById(id) {
       const user = users.get(id)
@@ -102,6 +108,7 @@ export function createMemoryStore({ now = () => Date.now() } = {}) {
         floor: record.floor, floorAt: prev && prev.floor === record.floor ? prev.floorAt : at,
         level: record.level, levelAt: prev && prev.level === record.level ? prev.levelAt : at,
         jobId: record.jobId ?? null, icon: record.icon ? { ...record.icon } : null,
+        profile: record.profile ? structuredClone(record.profile) : null,
       })
     },
     async listSavesWithoutRecord(limit = 50) {
@@ -112,7 +119,7 @@ export function createMemoryStore({ now = () => Date.now() } = {}) {
       const at = `${board}At`
       const all = [...records].sort(([idA, a], [idB, b]) => b[board] - a[board] || a[at] - b[at] || idA - idB)
       return all.slice(0, limit).map(([id, r]) => ({
-        userId: id, rank: all.filter(([, o]) => o[board] > r[board]).length + 1, name: users.get(id).name,
+        userId: id, id: users.get(id).publicId, rank: all.filter(([, o]) => o[board] > r[board]).length + 1, name: users.get(id).name,
         value: r[board], jobId: r.jobId, icon: r.icon ? { ...r.icon } : null,
       }))
     },
@@ -120,6 +127,10 @@ export function createMemoryStore({ now = () => Date.now() } = {}) {
       const me = records.get(userId)
       if (!me) return null
       return { rank: [...records.values()].filter((o) => o[board] > me[board]).length + 1, value: me[board], jobId: me.jobId }
+    },
+    async getProfile(userId) {
+      const r = records.get(userId)
+      return r ? { floor: r.floor, icon: r.icon ? { ...r.icon } : null, profile: r.profile ? structuredClone(r.profile) : null } : null
     },
   }
 }

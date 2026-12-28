@@ -17,6 +17,7 @@ import GlossaryDictionary from './pages/GlossaryDictionary.jsx'
 import EquipmentScreen from './pages/EquipmentScreen.jsx'
 import MonsterScreen from './pages/MonsterScreen.jsx'
 import BestiaryScreen from './pages/BestiaryScreen.jsx'
+import ProfileScreen from './pages/ProfileScreen.jsx'
 import RankingScreen from './pages/RankingScreen.jsx'
 import AccountScreen, { SaveConflictDialog } from './pages/AccountScreen.jsx'
 import FooterNav from './components/common/FooterNav.jsx'
@@ -30,6 +31,7 @@ import { usePersistentState } from './systems/saveStorage.js'
 import { useAccount } from './systems/accountState.js'
 import { useBestiaryState, speciesIdOf, getBestiaryEntry } from './systems/bestiaryState.js'
 import { useProfileIcon, buildIconOptions } from './systems/profileIcon.js'
+import { useProfileComment } from './systems/profileComment.js'
 import { buildPlayerStats } from './systems/playerStats.js'
 import { generateEnemy, enemyTier, variantOf } from './systems/enemyGenerator.js'
 import { generateDrops } from './systems/lootSystem.js'
@@ -50,6 +52,8 @@ export default function App() {
   // 探索中の仲間の残りHP（持ち越し）。null＝満タン、0＝倒れている（ロビーに戻るまで戦闘に出ない）
   const [runAllyHp, setRunAllyHp] = useState(null)
   const [showDictionary, setShowDictionary] = useState(false)
+  // 開いているプロフィールの人（公開ID）。拠点のどの画面からでも、これを入れれば上に重なって開く
+  const [profileId, setProfileId] = useState(null)
   const dungeon = useDungeonState()
   const inventory = useInventoryState()
   const equipment = useEquipmentState()
@@ -59,6 +63,8 @@ export default function App() {
   const bestiary = useBestiaryState()
   // アカウントのアイコン（選んだアイコンと、選べるようになった色違い）
   const profile = useProfileIcon()
+  // 自己紹介コメント（ランキングから開くプロフィールに出る）
+  const profileComment = useProfileComment()
   // 選べるアイコン：仲間にしたことのある種族（図鑑の記録）＋仲間にしたことのある色違い＋今いる仲間
   const iconOptions = useMemo(
     () => buildIconOptions({ entries: bestiary.entries, unlocks: profile.unlocks, monsters: monsterBox.monsters }),
@@ -205,6 +211,7 @@ export default function App() {
       return
     }
     setShowDictionary(false)
+    setProfileId(null)
     if (screen === 'dungeon') dungeon.leaveDungeon()
     setScreen(tab === 'home' ? 'lobby' : tab === 'monsters' ? 'monsters' : tab === 'bestiary' ? 'bestiary' : 'equipment')
   }
@@ -245,6 +252,7 @@ export default function App() {
             profileIcon={profile.icon}
             onBack={() => setScreen('lobby')}
             onOpenAccount={() => setScreen('account')}
+            onOpenProfile={setProfileId}
           />
         )}
         {screen === 'account' && (
@@ -254,6 +262,8 @@ export default function App() {
             profileIcon={profile.icon}
             iconOptions={iconOptions}
             onSelectIcon={profile.selectIcon}
+            comment={profileComment.comment}
+            onSaveComment={profileComment.saveComment}
           />
         )}
         {screen === 'equipment' && (
@@ -307,6 +317,10 @@ export default function App() {
             onLobby={toLobby}
             onOpenDictionary={() => setShowDictionary(true)}
           />
+        )}
+        {/* 人のプロフィール（今の画面に重ねる。閉じれば元の画面にそのまま復帰） */}
+        {atBase && profileId && (
+          <ProfileScreen key={profileId} id={profileId} onBack={() => setProfileId(null)} onOpenDictionary={() => setShowDictionary(true)} />
         )}
         {/* 用語辞典（メイン領域内の最前面オーバーレイ。閉じれば元の画面にそのまま復帰） */}
         {showDictionary && <GlossaryDictionary onBack={() => setShowDictionary(false)} />}

@@ -10,6 +10,7 @@
 //   PUT  /save     {baseRev, data}   → 200 {rev, updatedAt}／409（別の端末が先に保存していた）
 //
 //   GET  /ranking                    → 200 {boards:{floor, level}}（登録していない人も見られる。ログイン中なら自分の順位も付く）
+//   GET  /profile?id=公開ID          → 200 {id, name, floor, icon, profile}／404（ランキングにのっている人だけ。登録していない人も見られる）
 //
 // パスワードを忘れた時の救済：
 //   POST /register には secretQuestion（質問のID）と secretAnswer（答え）も要る
@@ -348,7 +349,7 @@ export function createApiHandler({
       send(res, 200, { rev: result.rev, updatedAt: result.updatedAt })
     },
 
-    // ランキング：外に出すのは、順位・名前・数字・職業・アイコンだけ（内部のIDは出さない）
+    // ランキング：外に出すのは、公開ID・順位・名前・数字・職業・アイコンだけ（データベースの連番は出さない）
     'GET /ranking': async (store, req, res) => {
       const token = readCookie(req.headers.cookie, SESSION_COOKIE)
       const session = token ? await store.findSession(hashToken(token)) : null
@@ -361,6 +362,15 @@ export function createApiHandler({
         }
       }
       send(res, 200, { boards })
+    },
+
+    // プロフィール：保存の時に取り出しておいた「見せる項目」だけを返す（セーブ・秘密の質問・運営かどうかは出さない）
+    'GET /profile': async (store, req, res) => {
+      const query = new URLSearchParams(String(req.url).split('?')[1] || '')
+      const user = await store.findUserByPublicId(query.get('id'))
+      const found = user ? await store.getProfile(user.id) : null
+      if (!found) throw new HttpError(404, 'no_profile')
+      send(res, 200, { id: user.publicId, name: user.name, floor: found.floor, icon: found.icon, profile: found.profile })
     },
   }
 

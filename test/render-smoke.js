@@ -335,14 +335,14 @@ try {
 
   // ランキング画面
   const { RankingView } = await server.ssrLoadModule('/src/pages/RankingScreen.jsx')
-  const rankRow = (rank, name, value, over = {}) => ({ rank, name, value, jobId: 'mage', icon: null, ...over })
+  const rankRow = (rank, name, value, over = {}) => ({ id: `id-${name}`, rank, name, value, jobId: 'mage', icon: null, ...over })
   const rankBoards = {
     floor: { top: [rankRow(1, 'たろう', 42, { icon: { sprite: 'ember', element: 'fire', variant: 'rare', isBoss: false } }), rankRow(2, 'トーン', 23, { me: true })], me: { rank: 2, value: 23, jobId: 'mage' } },
     level: { top: [rankRow(1, 'トーン', 31, { me: true })], me: { rank: 1, value: 31, jobId: 'mage' } },
   }
   const ranking = (over) => render(React.createElement(RankingView, {
     status: 'ready', boards: rankBoards, account: acct({ status: 'loggedIn', name: 'トーン', sync: 'saved' }), deepestFloor: 23, jobLevels: { mage: { level: 31, exp: 0 } },
-    onBack: noop, onRetry: noop, onOpenAccount: noop, ...over,
+    onBack: noop, onRetry: noop, onOpenAccount: noop, onOpenProfile: noop, ...over,
   }))
   const rankFloor = ranking({})
   check('ランキング：最高到達階が並び、自分の行と自分の順位が分かる',
@@ -358,7 +358,40 @@ try {
   check('ランキング：読みこみ中・失敗・まだ誰もいない時の表示',
     ranking({ status: 'loading', boards: null }).includes('読みこみ中') && ranking({ status: 'error', boards: null }).includes('もう一度')
     && ranking({ boards: { floor: { top: [], me: null }, level: { top: [], me: null } } }).includes('まだ誰ものっていない'))
-  check('アカウント：登録の説明に、名前がランキングで見えると書いてある', guestHtml.includes('ランキングでほかの人にも見える'))
+  check('ランキング：行を押すとプロフィールが開くボタンになっている', /<button[^>]*class="ranking-row me[^>]*aria-label="2位 トーン のプロフィール"/.test(rankFloor))
+
+  // プロフィール画面
+  const { ProfileView } = await server.ssrLoadModule('/src/pages/ProfileScreen.jsx')
+  const { profileFromSave } = await server.ssrLoadModule('/src/systems/profileData.js')
+  const { generateLoot: lootForProfile } = await server.ssrLoadModule('/src/systems/lootSystem.js')
+  const profRng = createSeededRng(5)
+  const profItems = Array.from({ length: 200 }, () => lootForProfile({ floor: 40, grade: 'boss', rng: profRng }))
+  const profWeapon = profItems.find((it) => it.slot === 'weapon' && it.weaponType === 'sword' && it.skills.length > 1 && it.enchants.length > 0)
+  const profSave = {
+    items: [...profItems, ...createStarterEquipment()], jobId: 'swordsman', jobLevels: { swordsman: { level: 21, exp: 0 }, cleric: { level: 4, exp: 0 } },
+    equipSlots: { weapon: profWeapon.id, armor: 'starter_armor', accessory1: null, accessory2: null },
+  }
+  const profile = (save, over = {}) => render(React.createElement(ProfileView, {
+    status: 'ready', data: { id: 'x', name: 'たろう', floor: 42, icon: iconOf('rare'), profile: profileFromSave(save) }, onBack: noop, onRetry: noop, onOpenDictionary: noop, ...over,
+  }))
+  const profHtml = profile(profSave)
+  check('プロフィール：名前・到達階・5職業のレベル・ステータス・装備が出る',
+    profHtml.includes('たろう') && profHtml.includes('<b>42</b>階') && (profHtml.match(/class="profile-job /g) || []).length === 5 && profHtml.includes('Lv21') && profHtml.includes('剣士・装備込み')
+    && profHtml.includes(profWeapon.name) && profHtml.includes('なめし革の胴着') && profHtml.includes('会心') && profHtml.includes('skill-chip') && profHtml.includes('enchant-chip'))
+  check('プロフィール：付けていない所は「なし」', (profHtml.match(/profile-equip empty/g) || []).length === 2)
+  check('プロフィール：自己紹介を書いていない人は「よろしくお願いします！」', profHtml.includes('>よろしくお願いします！<'))
+  check('プロフィール：自己紹介のタグは、動かずに文字のまま出る', (() => {
+    const html = profile({ ...profSave, profileComment: '<img src=x onerror=alert(1)>' })
+    return html.includes('&lt;img src=x onerror=alert(1)&gt;') && !html.includes('<img')
+  })())
+  check('プロフィール：空のセーブの人でも、読みこみ中・失敗・見つからない時でも、画面は壊れない',
+    profile({}).includes('武器') && profile({}, { status: 'loading', data: null }).includes('読みこみ中') && profile({}, { status: 'error', data: null }).includes('もう一度') && profile({}, { status: 'missing', data: null }).includes('見つからなかった'))
+  check('プロフィール：フレンド用のボタンを置く場所は、中身が無い間は何も出ない', !profHtml.includes('profile-actions') && profile(profSave, { actions: 'ここ' }).includes('profile-actions'))
+  const commentHtml = accountHtml({ status: 'loggedIn', name: 'トーン', sync: 'saved' })
+  const withComment = render(React.createElement(AccountScreen, { account: acct({ status: 'loggedIn', name: 'トーン', sync: 'saved' }), onBack: noop, comment: 'やあ', onSaveComment: noop }))
+  check('アカウント：ログイン中は自己紹介を書ける（今の文と文字数・既定の文が分かる）', withComment.includes('自己紹介') && withComment.includes('value="やあ"') && withComment.includes('2/50文字') && withComment.includes('placeholder="よろしくお願いします！"'))
+  check('アカウント：ゲストには自己紹介の欄を出さない', !render(React.createElement(AccountScreen, { account: acct({}), onBack: noop, comment: '', onSaveComment: noop })).includes('profile-comment') && !commentHtml.includes('profile-comment'))
+  check('アカウント：登録の説明に、ほかの人にも見えるものが書いてある', guestHtml.includes('自己紹介は、ランキングからほかの人にも見える'))
 
   // ダンジョンタブ（2回目以降）：出発の準備は2行だけ
   const { createStarterEquipment: starterForLobby } = await server.ssrLoadModule('/src/data/starterEquipment.js')

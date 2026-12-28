@@ -7,6 +7,8 @@ import { useState } from 'react'
 import { accountErrorText } from '../systems/accountApi.js'
 import { SECRET_QUESTIONS, SECRET_QUESTION_IDS, secretQuestionText } from '../data/secretQuestions.js'
 import { DUNGEON_CONFIG } from '../data/dungeonConfig.js'
+import { COMMENT_MAX, DEFAULT_COMMENT } from '../data/profileConfig.js'
+import { cleanComment, commentLength } from '../systems/profileData.js'
 import { iconKey } from '../systems/profileIcon.js'
 import ProfileIcon from '../components/common/ProfileIcon.jsx'
 
@@ -253,7 +255,7 @@ function EntryForm({ account }) {
             <br />
             パスワードを忘れた時は、秘密の質問に答えると新しいパスワードにできる。答えは自分だけが分かるものにしよう。
             <br />
-            名前とアイコンは、ランキングでほかの人にも見える。
+            名前・アイコン・レベル・ステータス・装備・自己紹介は、ランキングからほかの人にも見える。
           </>
         ) : (
           <>ログインすると、アカウントのセーブで続きから遊べる。この端末にもセーブがある時は、どちらを使うか選べる。</>
@@ -460,7 +462,38 @@ function IconSection({ name, icon, options, onSelect }) {
   )
 }
 
-export default function AccountScreen({ account, onBack, profileIcon = null, iconOptions = [], onSelectIcon = null }) {
+// 自己紹介コメントを書く欄（ログイン中だけ。ランキングから開くプロフィールに出る）
+function CommentSection({ comment, onSave }) {
+  const [draft, setDraft] = useState(comment)
+  const [done, setDone] = useState(false)
+  const length = commentLength(draft)
+  const tooLong = length > COMMENT_MAX
+  const submit = (ev) => {
+    ev.preventDefault()
+    if (tooLong) return
+    onSave(draft)
+    setDraft(cleanComment(draft))
+    setDone(true)
+  }
+  return (
+    <div className="account-card">
+      <div className="account-save-title">自己紹介</div>
+      <form className="account-form" onSubmit={submit}>
+        <input
+          className="account-input" type="text" name="profile-comment" autoComplete="off" aria-label="自己紹介" placeholder={DEFAULT_COMMENT}
+          value={draft} onChange={(ev) => { setDraft(ev.target.value); setDone(false) }}
+        />
+        <div className={`comment-count ${tooLong ? 'over' : ''}`}>{length}/{COMMENT_MAX}文字</div>
+        <button type="submit" className="select-btn account-retry" disabled={tooLong || cleanComment(draft) === comment}>
+          {done && cleanComment(draft) === comment ? '保存した' : '保存する'}
+        </button>
+      </form>
+      <div className="account-sub">ランキングで自分のアイコンを押した人に見える。何も書かないと「{DEFAULT_COMMENT}」と出る。</div>
+    </div>
+  )
+}
+
+export default function AccountScreen({ account, onBack, profileIcon = null, iconOptions = [], onSelectIcon = null, comment = '', onSaveComment = null }) {
   const canPickIcon = Boolean(onSelectIcon) && (account.status === 'loggedIn' || account.status === 'guest')
   return (
     <div className="equip-screen">
@@ -472,6 +505,7 @@ export default function AccountScreen({ account, onBack, profileIcon = null, ico
         {canPickIcon && (
           <IconSection name={account.status === 'loggedIn' ? account.name : null} icon={profileIcon} options={iconOptions} onSelect={onSelectIcon} />
         )}
+        {account.status === 'loggedIn' && onSaveComment && <CommentSection comment={comment} onSave={onSaveComment} />}
         {account.status === 'loggedIn' && <LoggedIn account={account} />}
         {account.status === 'guest' && <EntryForm account={account} />}
         {account.status === 'checking' && <div className="equip-hint">確認中…</div>}

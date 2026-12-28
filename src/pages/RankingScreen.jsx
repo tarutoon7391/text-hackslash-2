@@ -2,6 +2,7 @@
 // - 入口は拠点の左上のトロフィー。上のボタンで2つのランキングを切り替える
 // - のるのは登録した人だけ（ゲストのセーブは端末の中だけにあるので、サーバーからは分からない）。見るだけなら誰でもできる
 // - 最大レベル＝5つの職業のうち、一番高いレベル（その職業のアイコンも出す）
+// - 行（アイコン・名前）を押すと、その人のプロフィール（ProfileScreen.jsx）が重なって開く（閉じると、見ていた一覧の場所にそのまま戻る）
 // - 自分の記録は一覧の上にいつも出す。画面全体は動かさず、一覧の枠の中だけが縦に動く
 import { useEffect, useState } from 'react'
 import { createAccountApi } from '../systems/accountApi.js'
@@ -22,20 +23,26 @@ function RankingValue({ board, value, jobId }) {
   )
 }
 
-function RankingRow({ board, row }) {
+// 1人ぶんの行。アイコンだけだと小さくて押しにくいので、行のどこを押してもプロフィールが開く
+function RankingRow({ board, row, onOpenProfile }) {
   return (
-    <li className={`ranking-row ${row.me ? 'me' : ''} ${row.rank <= 3 ? `top-${row.rank}` : ''}`}>
-      <span className="ranking-rank">{row.rank}</span>
-      <ProfileIcon icon={rankingIcon(row.icon)} name={row.name} size={32} />
-      <span className="ranking-name">{row.name}</span>
-      <RankingValue board={board} value={row.value} jobId={row.jobId} />
+    <li>
+      <button
+        type="button" className={`ranking-row ${row.me ? 'me' : ''} ${row.rank <= 3 ? `top-${row.rank}` : ''}`}
+        aria-label={`${row.rank}位 ${row.name} のプロフィール`} onClick={() => onOpenProfile(row.id)}
+      >
+        <span className="ranking-rank">{row.rank}</span>
+        <ProfileIcon icon={rankingIcon(row.icon)} name={row.name} size={32} />
+        <span className="ranking-name">{row.name}</span>
+        <RankingValue board={board} value={row.value} jobId={row.jobId} />
+      </button>
     </li>
   )
 }
 
 // 見た目だけ（通信はしない。描画テストからも使う）
 //   status：loading | ready | error／boards：サーバーの答え（{ floor: { top, me }, level: { top, me } }）
-export function RankingView({ status, boards = null, account, deepestFloor = 1, jobLevels = {}, profileIcon = null, initialBoard = 'floor', onBack, onRetry, onOpenAccount }) {
+export function RankingView({ status, boards = null, account, deepestFloor = 1, jobLevels = {}, profileIcon = null, initialBoard = 'floor', onBack, onRetry, onOpenAccount, onOpenProfile }) {
   const [board, setBoard] = useState(initialBoard)
   const loggedIn = account?.status === 'loggedIn'
   const current = boards?.[board]
@@ -84,7 +91,7 @@ export function RankingView({ status, boards = null, account, deepestFloor = 1, 
         {status === 'ready' && rows.length === 0 && <div className="ranking-note">まだ誰ものっていない</div>}
         {status === 'ready' && rows.length > 0 && (
           <ol className="ranking-list" key={board}>
-            {rows.map((row) => <RankingRow key={row.name} board={board} row={row} />)}
+            {rows.map((row) => <RankingRow key={row.id} board={board} row={row} onOpenProfile={onOpenProfile} />)}
             {rows.length >= RANKING_LIMIT && <li className="ranking-more">{RANKING_LIMIT}位まで表示</li>}
           </ol>
         )}

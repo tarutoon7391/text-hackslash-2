@@ -43,6 +43,8 @@ export function createAccountApi({ fetchImpl = (...args) => fetch(...args), base
     logout: () => call('POST', '/logout'),
     getSave: () => call('GET', '/save'),
     ranking: () => call('GET', '/ranking'),
+    // 人を指すのは公開ID（ランキングの行などに付いている id）。ログインの名前では探せない
+    profile: (id) => call('GET', `/profile?id=${encodeURIComponent(id)}`),
     putSave: (baseRev, data, options) => call('PUT', '/save', { baseRev, data }, options),
   }
 }

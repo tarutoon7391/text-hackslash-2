@@ -9,7 +9,7 @@
 // 7. パスワードを忘れた時（秘密の質問・運営の再設定コード）
 import http from 'node:http'
 import {
-  SESSION_COOKIE, SESSION_TTL_MS, hashPassword, hashToken, nameKeyOf, newResetCode, normalizeAnswer, normalizeName, normalizeResetCode,
+  SESSION_COOKIE, SESSION_TTL_MS, hashPassword, hashToken, isPublicId, nameKeyOf, newResetCode, normalizeAnswer, normalizeName, normalizeResetCode,
   readCookie, sessionCookie, validateAnswer, validateName, validatePassword, verifyPassword,
 } from '../server/auth.js'
 import { SECRET_QUESTIONS, SECRET_QUESTION_IDS } from '../src/data/secretQuestions.js'
@@ -186,6 +186,8 @@ async function storeContract(label, store, suffix) {
   check(`${label}：ユーザーを作れる`, user && Number.isInteger(user.id) && user.name === `Contract_${suffix}`)
   check(`${label}：同じ名前は2人作れない`, (await store.createUser({ name: 'x', nameKey: key, passwordHash: 'h' })) === null)
   check(`${label}：名前で探せる／無ければ null`, (await store.findUserByNameKey(key))?.id === user.id && (await store.findUserByNameKey(`${key}_none`)) === null)
+  check(`${label}：公開IDが付いて、それで探せる（形の違うIDは null）`,
+    isPublicId(user.publicId) && (await store.findUserByPublicId(user.publicId))?.id === user.id && (await store.findUserByPublicId('1')) === null && (await store.findUserByPublicId(null)) === null)
   check(`${label}：IDで探せる`, (await store.findUserById(user.id))?.passwordHash === 'h')
   const tokenHash = hashToken(`tok_${suffix}`)
   await store.createSession({ tokenHash, userId: user.id, expiresAt: Date.now() + 60_000 })
@@ -243,10 +245,12 @@ async function storeContract(label, store, suffix) {
   check(`${label}：1人ぶんの順位は一覧と同じ`, (await store.getRank('floor', user.id)).rank === 2 && (await store.getRank('level', withSecret.id)).rank === 1)
   await store.putRecord(user.id, 2, rec(99, 99), 3000)
   check(`${label}：古い版のセーブの記録では上書きしない`, (await store.getRank('floor', user.id)).value === HIGH + 7)
-  await store.putRecord(user.id, 4, rec(9, 5), 4000)
+  await store.putRecord(user.id, 4, rec(9, 5, { profile: { comment: 'やあ' } }), 4000)
   floors = await mine('floor')
   levels = await mine('level')
   check(`${label}：達成した時刻は、数字が変わった方だけ新しくなる`, floors[0].userId === withSecret.id && floors[1].rank === 1 && levels[0].userId === user.id)
+  check(`${label}：ランキングの行に公開IDが付く`, floors[0].id === withSecret.publicId)
+  check(`${label}：プロフィールの控えが読める／無ければ null`, (await store.getProfile(user.id)).profile.comment === 'やあ' && (await store.getProfile(user.id)).floor === HIGH + 9 && (await store.getProfile(987654321)) === null)
   check(`${label}：人数を絞れる`, (await store.listRanking('floor', 1)).length === 1)
   check(`${label}：記録ができたら「記録の無い人」から外れる`, !(await store.listSavesWithoutRecord(1000)).some((s) => s.userId === user.id))
 }
