@@ -6,11 +6,13 @@
 // 4. セーブのまとめ方と「どちらを使うか」の判定
 // 5. 端末2台での通しの動き（登録→別の端末でログイン→食い違い→選択）
 // 6. 古いセーブとの互換（アカウント経由でも、足りない項目は既定値で補われる）
+// 7. パスワードを忘れた時（秘密の質問・運営の再設定コード）
 import http from 'node:http'
 import {
-  SESSION_COOKIE, SESSION_TTL_MS, hashPassword, hashToken, nameKeyOf, normalizeName, readCookie, sessionCookie,
-  validateName, validatePassword, verifyPassword,
+  SESSION_COOKIE, SESSION_TTL_MS, hashPassword, hashToken, nameKeyOf, newResetCode, normalizeAnswer, normalizeName, normalizeResetCode,
+  readCookie, sessionCookie, validateAnswer, validateName, validatePassword, verifyPassword,
 } from '../server/auth.js'
+import { SECRET_QUESTIONS, SECRET_QUESTION_IDS } from '../src/data/secretQuestions.js'
 import { MAX_BODY_BYTES, createApiHandler, validateSaveData } from '../server/api.js'
 import { createMemoryStore } from '../server/memoryStore.js'
 import { createPgStore } from '../server/pgStore.js'
@@ -131,6 +133,9 @@ const raw = (base, method, path, body, headers = {}) => fetch(base + path, {
   body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
 })
 
+// 登録の時に付ける秘密の質問と答え（今までのテスト用の決まった値）
+const SECRET = { secretQuestion: 'pet', secretAnswer: 'ポチ' }
+
 // 新しく開いただけの端末のセーブ（初期装備が配られただけ）
 const freshSave = () => ({ jobId: 'swordsman', items: createStarterEquipment(), checkpoints: [1], jobLevels: { swordsman: { level: 1, exp: 0 } }, shards: {}, monsters: [] })
 // 遊んだ跡のあるセーブ
@@ -193,6 +198,22 @@ async function storeContract(label, store, suffix) {
   await store.deleteExpiredSessions()
   await store.deleteSession(tokenHash)
   check(`${label}：印を消せる`, (await store.findSession(tokenHash)) === null)
+  check(`${label}：作った時は秘密の質問も再設定コードも空`, user.secretQuestion === null && user.secretAnswerHash === null && user.resetCodeHash === null && user.resetCodeExpiresAt === null)
+  const withSecret = await store.createUser({ name: `Secret_${suffix}`, nameKey: `secret_${suffix}`, passwordHash: 'h', secretQuestion: 'pet', secretAnswerHash: 'ah' })
+  check(`${label}：秘密の質問つきで作れる`, withSecret.secretQuestion === 'pet' && (await store.findUserById(withSecret.id)).secretAnswerHash === 'ah')
+  const expires = Date.now() + 3600_000
+  const patched = await store.updateUser(withSecret.id, { passwordHash: 'h2', resetCodeHash: 'rc', resetCodeExpiresAt: expires, name: '書き変え不可', id: 999 })
+  check(`${label}：決まった項目だけ書き変えられる（名前やIDは変わらない）`,
+    patched.passwordHash === 'h2' && patched.resetCodeHash === 'rc' && Math.abs(patched.resetCodeExpiresAt - expires) < 5 && patched.name === `Secret_${suffix}` && patched.id === withSecret.id && patched.secretQuestion === 'pet')
+  const cleared = await store.updateUser(withSecret.id, { resetCodeHash: null, resetCodeExpiresAt: null })
+  check(`${label}：再設定コードを消せる・ほかの人は変わらない`, cleared.resetCodeHash === null && cleared.resetCodeExpiresAt === null && cleared.passwordHash === 'h2' && (await store.findUserById(user.id)).passwordHash === 'h')
+  check(`${label}：いない人の書き変えは null`, (await store.updateUser(987654321, { passwordHash: 'x' })) === null)
+  await store.createSession({ tokenHash: hashToken(`s1_${suffix}`), userId: withSecret.id, expiresAt: Date.now() + 60_000 })
+  await store.createSession({ tokenHash: hashToken(`s2_${suffix}`), userId: withSecret.id, expiresAt: Date.now() + 60_000 })
+  await store.createSession({ tokenHash: hashToken(`s3_${suffix}`), userId: user.id, expiresAt: Date.now() + 60_000 })
+  await store.deleteSessionsForUser(withSecret.id)
+  check(`${label}：その人のログインの印だけをまとめて消せる`,
+    (await store.findSession(hashToken(`s1_${suffix}`))) === null && (await store.findSession(hashToken(`s2_${suffix}`))) === null && (await store.findSession(hashToken(`s3_${suffix}`)))?.userId === user.id)
   check(`${label}：セーブが無い時は null`, (await store.getSave(user.id)) === null && (await store.getSaveInfo(user.id)) === null)
   const data = { items: [{ id: 'a', n: 1.5, s: '日本語"\\' }], checkpoints: [1, 6], z: null, nested: { b: 1, a: [true, false] } }
   const first = await store.putSave(user.id, 0, data)
@@ -217,7 +238,7 @@ if (process.env.TEST_DATABASE_URL) {
   await pgStore.init() // 2回流しても壊れない（表は「無ければ作る」）
   const suffix = `t${Date.now()}`
   await storeContract('PostgreSQL', pgStore, suffix)
-  await pool.query('DELETE FROM th2_users WHERE name_key = $1', [`contract_${suffix}`]) // テストで作った分だけ消す
+  await pool.query('DELETE FROM th2_users WHERE name_key = ANY($1)', [[`contract_${suffix}`, `secret_${suffix}`]]) // テストで作った分だけ消す
   await pgStore.close()
 } else {
   console.log('  （PostgreSQL 版は TEST_DATABASE_URL が無いので流していない）')
@@ -235,7 +256,7 @@ console.log('\n====== 3. API ======')
   const jsonOf = async (res) => (res.headers.get('content-type')?.includes('json') ? res.json() : null)
 
   // --- 登録 ---
-  let res = await raw(base, 'POST', '/register', { name: 'トーン', password: 'password123' })
+  let res = await raw(base, 'POST', '/register', { name: 'トーン', password: 'password123', ...SECRET })
   let body = await jsonOf(res)
   const setCookie = res.headers.getSetCookie()[0] || ''
   const cookie = setCookie.split(';')[0]
@@ -243,17 +264,17 @@ console.log('\n====== 3. API ======')
   check('登録するとログインの印（Cookie）が付く', setCookie.startsWith(`${SESSION_COOKIE}=`) && setCookie.includes('HttpOnly') && !setCookie.includes('Secure'))
   check('応答にパスワードやハッシュは入っていない', !JSON.stringify(body).includes('password') && !JSON.stringify(body).includes('scrypt'))
   check('保管庫にパスワードそのものは無い', !(await store.findUserByNameKey(nameKeyOf('トーン'))).passwordHash.includes('password123'))
-  res = await raw(base, 'POST', '/register', { name: 'Proxy', password: 'password123' }, { 'X-Forwarded-Proto': 'https' })
+  res = await raw(base, 'POST', '/register', { name: 'Proxy', password: 'password123', ...SECRET }, { 'X-Forwarded-Proto': 'https' })
   check('httpsで来た時は Cookie に Secure が付く', (res.headers.getSetCookie()[0] || '').includes('Secure'))
-  res = await raw(base, 'POST', '/register', { name: 'ﾄｰﾝ', password: 'password123' })
+  res = await raw(base, 'POST', '/register', { name: 'ﾄｰﾝ', password: 'password123', ...SECRET })
   check('同じ名前（半角カナ違い）は登録できない（409）', res.status === 409 && (await jsonOf(res)).error === 'name_taken')
-  res = await raw(base, 'POST', '/register', { name: 'PROXY', password: 'password123' })
+  res = await raw(base, 'POST', '/register', { name: 'PROXY', password: 'password123', ...SECRET })
   check('同じ名前（大文字小文字違い）は登録できない', res.status === 409)
-  res = await raw(base, 'POST', '/register', { name: 'a', password: 'password123' })
+  res = await raw(base, 'POST', '/register', { name: 'a', password: 'password123', ...SECRET })
   check('短い名前は断る（400）', res.status === 400 && (await jsonOf(res)).error === 'name_too_short')
-  res = await raw(base, 'POST', '/register', { name: 'okname', password: 'short' })
+  res = await raw(base, 'POST', '/register', { name: 'okname', password: 'short', ...SECRET })
   check('短いパスワードは断る（400）', res.status === 400 && (await jsonOf(res)).error === 'password_too_short')
-  res = await raw(base, 'POST', '/register', { name: 'okname' })
+  res = await raw(base, 'POST', '/register', { name: 'okname', ...SECRET })
   check('パスワード無しは断る', res.status === 400)
 
   // --- ログイン ---
@@ -358,14 +379,14 @@ console.log('\n====== 3. API ======')
   clock += 16 * 60 * 1000
   res = await raw(base, 'POST', '/login', { name: 'トーン', password: 'password123' })
   check('15分たてばまた入れる', res.status === 200)
-  for (let i = 0; i < 12; i++) last = await raw(base, 'POST', '/register', { name: `bulk${i}`, password: 'password123' })
+  for (let i = 0; i < 12; i++) last = await raw(base, 'POST', '/register', { name: `bulk${i}`, password: 'password123', ...SECRET })
   check('登録の連打も止まる（429）', last.status === 429)
 
   // --- 保管庫が無い・不調 ---
   available = false
   res = await raw(base, 'GET', '/me', undefined, { Cookie: cookie })
   check('保管庫が無い時は「準備中」（503）', res.status === 503 && (await jsonOf(res)).error === 'accounts_unavailable')
-  res = await raw(base, 'POST', '/register', { name: 'later', password: 'password123' })
+  res = await raw(base, 'POST', '/register', { name: 'later', password: 'password123', ...SECRET })
   check('準備中は登録も 503', res.status === 503)
   available = true
   const realFind = store.findSession
@@ -443,9 +464,9 @@ console.log('\n====== 5. 端末2台での通しの動き ======')
   fill(A.storage, playedSave(11, 7))
   await A.start()
   check('A：起動するとゲスト', A.state().status === 'guest')
-  let result = await A.controller.register('たると', 'short')
+  let result = await A.controller.register('たると', 'short', 'pet', 'ポチ')
   check('A：短いパスワードは登録できず、理由が分かる', !result.ok && A.state().error === 'password_too_short' && A.state().status === 'guest')
-  result = await A.controller.register('たると', 'password123')
+  result = await A.controller.register('たると', 'password123', 'pet', 'ポチ')
   check('A：登録できて、今のセーブがアカウントに保存される', result.ok && A.state().status === 'loggedIn' && A.state().name === 'たると' && A.state().sync === 'saved')
   check('A：端末のセーブはそのまま・開き直しもしない', A.reloads === 0 && summarizeSave(collectLocalSave(A.storage)).deepestFloor === 11)
   check('A：覚え書きは 版1・変更なし', A.meta().rev === 1 && A.meta().dirty === false && A.meta().name === 'たると')
@@ -551,9 +572,9 @@ console.log('\n====== 5. 端末2台での通しの動き ======')
 
   // --- 別のアカウントで同じ端末にログイン ---
   await A.controller.logout()
-  result = await A.controller.register('たると', 'password123')
+  result = await A.controller.register('たると', 'password123', 'pet', 'ポチ')
   check('A：同じ名前では登録できず、理由が分かる', !result.ok && A.state().error === 'name_taken')
-  result = await A.controller.register('べつじん', 'password456')
+  result = await A.controller.register('べつじん', 'password456', 'pet', 'ポチ')
   check('A：別の名前で登録すると、今の端末のセーブがその人のセーブになる', result.ok && A.meta().name === 'べつじん' && A.meta().rev === 1)
   await A.controller.logout()
   A.play('checkpoints', [1])
@@ -617,7 +638,7 @@ console.log('\n====== 5. 端末2台での通しの動き ======')
   const H = createDevice(base)
   fill(H.storage, freshSave())
   await H.start()
-  await H.controller.register('オフライン', 'password123')
+  await H.controller.register('オフライン', 'password123', 'pet', 'ポチ')
   available = false
   H.play('shards', { 1: 1 })
   await H.timers.runAll()
@@ -645,7 +666,7 @@ console.log('\n====== 6. 古いセーブとの互換 ======')
   const Old = createDevice(base)
   fill(Old.storage, oldSave)
   await Old.start()
-  await Old.controller.register('むかしの人', 'password123')
+  await Old.controller.register('むかしの人', 'password123', 'pet', 'ポチ')
   check('古い形のセーブも、そのままアカウントに保存できる', stableStringify((await store.getSave(1)).data) === stableStringify(oldSave))
   const New = createDevice(base)
   fill(New.storage, freshSave())
@@ -664,6 +685,198 @@ console.log('\n====== 6. 古いセーブとの互換 ======')
     fill(guest, oldSave)
     return guest.getItem(ACCOUNT_META_KEY) === null && Object.keys(collectLocalSave(guest)).length === 5
   })())
+  server.close()
+}
+
+// ============================================================
+console.log('\n====== 7. パスワードを忘れた時（秘密の質問・再設定コード） ======')
+{
+  check('答えのそろえ方：全角半角・大文字小文字・空白・カタカナひらがなの違いは無視', normalizeAnswer('  ポ チ　ﾀﾛｳ ABC ') === 'ぽちたろうabc')
+  check('答え：空は不可・40文字まで', validateAnswer('   ') === 'answer_required' && validateAnswer(null) === 'answer_required' && validateAnswer('あ') === null && validateAnswer('あ'.repeat(41)) === 'answer_too_long')
+  const sample = newResetCode()
+  check('再設定コード：5文字-5文字で、見間違えやすい文字（0・O・1・I）を使わない', /^[A-HJ-NP-Z2-9]{5}-[A-HJ-NP-Z2-9]{5}$/.test(sample) && sample !== newResetCode())
+  check('再設定コード：小文字・ハイフン無し・全角で打っても同じ', normalizeResetCode('abcde fghjk') === 'ABCDEFGHJK' && normalizeResetCode('ＡＢＣＤＥ－ＦＧＨＪＫ') === 'ABCDEFGHJK')
+  check('質問の一覧：6種類で、IDは英数字', SECRET_QUESTION_IDS.length === 6 && SECRET_QUESTION_IDS.every((id) => /^[a-z]+$/.test(id) && SECRET_QUESTIONS[id].endsWith('？')))
+
+  let clock = 1_800_000_000_000
+  const store = createMemoryStore({ now: () => clock })
+  const logs = []
+  const handler = createApiHandler({
+    getStore: () => store, now: () => clock, log: { error() {}, log: (...a) => logs.push(a.join(' ')) },
+    adminNameKeys: () => new Set([nameKeyOf('うんえい')]), fakeSeed: 'test-seed',
+  })
+  const { server, base } = await startServer(handler)
+  const jsonOf = async (res) => (res.headers.get('content-type')?.includes('json') ? res.json() : null)
+  const cookieOf = (res) => (res.headers.getSetCookie()[0] || '').split(';')[0]
+
+  // --- 登録の時に質問と答えが要る ---
+  let res = await raw(base, 'POST', '/register', { name: 'プレイヤー', password: 'password123' })
+  check('秘密の質問なしでは登録できない（400）', res.status === 400 && (await jsonOf(res)).error === 'secret_required')
+  res = await raw(base, 'POST', '/register', { name: 'プレイヤー', password: 'password123', secretQuestion: 'じぶんで書いた質問', secretAnswer: 'x' })
+  check('一覧に無い質問では登録できない', res.status === 400 && (await jsonOf(res)).error === 'secret_required')
+  res = await raw(base, 'POST', '/register', { name: 'プレイヤー', password: 'password123', secretQuestion: 'pet', secretAnswer: '  ' })
+  check('答えが空では登録できない', res.status === 400 && (await jsonOf(res)).error === 'answer_required')
+  res = await raw(base, 'POST', '/register', { name: 'プレイヤー', password: 'password123', secretQuestion: 'game', secretAnswer: 'ドラゴン クエスト' })
+  let body = await jsonOf(res)
+  const playerCookie = cookieOf(res)
+  check('質問と答えつきで登録できる・設定済みと返る', res.status === 201 && body.user.hasSecret === true && body.user.secretQuestion === 'game' && body.user.admin === undefined)
+  const playerRow = await store.findUserByNameKey(nameKeyOf('プレイヤー'))
+  check('答えそのものは保存しない（ハッシュだけ）・応答にも出ない', playerRow.secretAnswerHash.startsWith('scrypt$') && !playerRow.secretAnswerHash.includes('どらごん') && !JSON.stringify(body).includes('ドラゴン'))
+  await raw(base, 'PUT', '/save', { baseRev: 0, data: { checkpoints: [1, 6] } }, { Cookie: playerCookie })
+
+  // --- 質問を見る ---
+  res = await raw(base, 'POST', '/recover/question', { name: 'プレイヤー' })
+  check('名前を入れると、その人が選んだ質問が返る', res.status === 200 && (await jsonOf(res)).question === 'game')
+  res = await raw(base, 'POST', '/recover/question', { name: 'だれもいない' })
+  const fake1 = (await jsonOf(res)).question
+  res = await raw(base, 'POST', '/recover/question', { name: 'だれもいない' })
+  check('いない名前でも質問が返る（いるかどうかを見分けられない）・同じ名前にはいつも同じ質問', res.status === 200 && SECRET_QUESTION_IDS.includes(fake1) && (await jsonOf(res)).question === fake1)
+  res = await raw(base, 'POST', '/recover/question', { name: '' })
+  check('名前が空なら断る', res.status === 400)
+
+  // --- 答えで再設定 ---
+  res = await raw(base, 'POST', '/recover', { name: 'プレイヤー', answer: 'ファイナルファンタジー', password: 'newpassword1' })
+  check('答えが違うと再設定できない（401）', res.status === 401 && (await jsonOf(res)).error === 'bad_answer' && res.headers.getSetCookie().length === 0)
+  res = await raw(base, 'POST', '/recover', { name: 'だれもいない', answer: 'ドラゴンクエスト', password: 'newpassword1' })
+  check('いない名前も同じ答え（401 bad_answer）', res.status === 401 && (await jsonOf(res)).error === 'bad_answer')
+  res = await raw(base, 'POST', '/recover', { name: 'プレイヤー', answer: 'ドラゴンクエスト', password: 'short' })
+  check('新しいパスワードが短いと断る（答えが合っていても）', res.status === 400 && (await jsonOf(res)).error === 'password_too_short')
+  res = await raw(base, 'POST', '/login', { name: 'プレイヤー', password: 'password123' })
+  check('再設定に失敗しても、元のパスワードはそのまま使える', res.status === 200)
+  const otherDeviceCookie = cookieOf(res)
+  res = await raw(base, 'POST', '/recover', { name: 'プレイヤー', answer: ' どらごんくえすと ', password: 'newpassword1' })
+  body = await jsonOf(res)
+  const recoveredCookie = cookieOf(res)
+  check('答えが合えば（ひらがなで打っても）新しいパスワードになって、そのままログインする', res.status === 200 && body.user.name === 'プレイヤー' && body.save.rev === 1 && recoveredCookie.startsWith(SESSION_COOKIE))
+  res = await raw(base, 'POST', '/login', { name: 'プレイヤー', password: 'password123' })
+  check('古いパスワードではもう入れない', res.status === 401)
+  res = await raw(base, 'POST', '/login', { name: 'プレイヤー', password: 'newpassword1' })
+  check('新しいパスワードで入れる', res.status === 200)
+  res = await raw(base, 'GET', '/me', undefined, { Cookie: otherDeviceCookie })
+  const oldOut = res.status
+  res = await raw(base, 'GET', '/me', undefined, { Cookie: playerCookie })
+  check('再設定すると、前からログインしていた端末は全部ログアウトになる', oldOut === 401 && res.status === 401)
+  res = await raw(base, 'GET', '/save', undefined, { Cookie: recoveredCookie })
+  check('セーブはそのまま残っている', res.status === 200 && (await jsonOf(res)).data.checkpoints.join() === '1,6')
+
+  // --- 当てずっぽうは止める ---
+  let last = null
+  for (let i = 0; i < 6; i++) last = await raw(base, 'POST', '/recover', { name: 'プレイヤー', answer: `あてずっぽう${i}`, password: 'newpassword2' })
+  check('答えの間違いが続くと止まる（名前ごとに1時間5回）', last.status === 429)
+  res = await raw(base, 'POST', '/recover', { name: 'プレイヤー', answer: 'ドラゴンクエスト', password: 'newpassword2' }, { 'X-Forwarded-For': '203.0.113.9' })
+  check('止まっている間は、正しい答えでも通らない', res.status === 429)
+  clock += 61 * 60 * 1000
+  res = await raw(base, 'POST', '/recover', { name: 'プレイヤー', answer: 'ドラゴンクエスト', password: 'newpassword2' })
+  check('1時間たてば、正しい答えでまた再設定できる', res.status === 200)
+  const playerCookie2 = cookieOf(res)
+
+  // --- ログイン中に質問を変える ---
+  res = await raw(base, 'POST', '/secret', { password: 'newpassword2', secretQuestion: 'town', secretAnswer: '北九州' })
+  check('ログインしていないと質問は変えられない', res.status === 401)
+  res = await raw(base, 'POST', '/secret', { password: 'wrong-password', secretQuestion: 'town', secretAnswer: '北九州' }, { Cookie: playerCookie2 })
+  check('今のパスワードが違うと質問は変えられない', res.status === 401 && (await jsonOf(res)).error === 'bad_password')
+  res = await raw(base, 'POST', '/secret', { password: 'newpassword2', secretQuestion: 'town', secretAnswer: '北九州' }, { Cookie: playerCookie2 })
+  body = await jsonOf(res)
+  check('今のパスワードが合えば質問と答えを変えられる', res.status === 200 && body.user.secretQuestion === 'town' && body.user.hasSecret)
+  res = await raw(base, 'GET', '/me', undefined, { Cookie: playerCookie2 })
+  check('/me に質問の設定状況が出る', (await jsonOf(res)).user.secretQuestion === 'town')
+  res = await raw(base, 'POST', '/recover', { name: 'プレイヤー', answer: 'ドラゴンクエスト', password: 'newpassword3' })
+  check('変えたあとは、前の答えでは再設定できない', res.status === 401)
+  res = await raw(base, 'POST', '/recover', { name: 'プレイヤー', answer: '北九州', password: 'newpassword3' })
+  check('新しい答えなら再設定できる', res.status === 200)
+
+  // --- 質問を設定していない人（この機能の前に登録した人） ---
+  const legacy = await store.createUser({ name: 'むかし', nameKey: nameKeyOf('むかし'), passwordHash: await hashPassword('password123') })
+  res = await raw(base, 'POST', '/login', { name: 'むかし', password: 'password123' })
+  body = await jsonOf(res)
+  const legacyCookie = cookieOf(res)
+  check('質問なしで登録済みの人も、今まで通りログインできる（未設定と返る）', res.status === 200 && body.user.hasSecret === false && body.user.secretQuestion === null)
+  res = await raw(base, 'POST', '/recover/question', { name: 'むかし' })
+  const legacyQuestion = (await jsonOf(res)).question
+  res = await raw(base, 'POST', '/recover', { name: 'むかし', answer: 'なんでも', password: 'newpassword1' })
+  check('質問が未設定の人は、答えでは再設定できない（質問は出るが通らない）', SECRET_QUESTION_IDS.includes(legacyQuestion) && res.status === 401)
+  res = await raw(base, 'POST', '/secret', { password: 'password123', secretQuestion: 'food', secretAnswer: 'カレー' }, { Cookie: legacyCookie })
+  check('ログイン中にあとから質問を設定できる', res.status === 200 && (await jsonOf(res)).user.hasSecret === true)
+
+  // --- 運営の再設定コード ---
+  res = await raw(base, 'POST', '/register', { name: 'うんえい', password: 'adminpassword', ...SECRET })
+  body = await jsonOf(res)
+  const adminCookie = cookieOf(res)
+  check('運営の名前のアカウントは、運営と返る', res.status === 201 && body.user.admin === true)
+  res = await raw(base, 'POST', '/admin/reset-code', { name: 'むかし' })
+  check('ログインしていないとコードは出せない', res.status === 401)
+  res = await raw(base, 'POST', '/admin/reset-code', { name: 'むかし' }, { Cookie: legacyCookie })
+  check('運営でない人はコードを出せない（403）', res.status === 403 && (await jsonOf(res)).error === 'forbidden')
+  res = await raw(base, 'POST', '/admin/reset-code', { name: 'だれもいない' }, { Cookie: adminCookie })
+  check('いない名前にはコードを出せない（404）', res.status === 404 && (await jsonOf(res)).error === 'no_such_user')
+  res = await raw(base, 'POST', '/admin/reset-code', { name: 'むかし' }, { Cookie: adminCookie, Origin: 'https://evil.example' })
+  check('よそのサイトからはコードを出せない', res.status === 403)
+  res = await raw(base, 'POST', '/admin/reset-code', { name: ' むかし ' }, { Cookie: adminCookie })
+  body = await jsonOf(res)
+  const firstCode = body.code
+  check('運営はコードを出せる（24時間の期限つき）', res.status === 200 && body.name === 'むかし' && /^[A-Z2-9]{5}-[A-Z2-9]{5}$/.test(firstCode) && body.expiresAt === clock + 24 * 60 * 60 * 1000)
+  check('コードそのものは保存しない（ハッシュだけ）・誰が出したかはログに残る', !JSON.stringify(await store.findUserByNameKey(nameKeyOf('むかし'))).includes(firstCode) && logs.some((l) => l.includes('むかし') && l.includes('うんえい')) && !logs.some((l) => l.includes(firstCode)))
+  res = await raw(base, 'POST', '/admin/reset-code', { name: 'むかし' }, { Cookie: adminCookie })
+  const secondCode = (await jsonOf(res)).code
+  res = await raw(base, 'POST', '/recover', { name: 'むかし', code: firstCode, password: 'newpassword1' })
+  check('出し直すと、前のコードは使えない', res.status === 401 && (await jsonOf(res)).error === 'bad_code')
+  res = await raw(base, 'POST', '/recover', { name: 'プレイヤー', code: secondCode, password: 'newpassword9' })
+  check('ほかの人のコードでは再設定できない', res.status === 401)
+  res = await raw(base, 'POST', '/recover', { name: 'むかし', code: secondCode.toLowerCase().replace('-', ' '), password: 'newpassword1' })
+  body = await jsonOf(res)
+  check('正しいコードなら（小文字・ハイフン無しでも）新しいパスワードになってログインする', res.status === 200 && body.user.name === 'むかし')
+  res = await raw(base, 'POST', '/recover', { name: 'むかし', code: secondCode, password: 'newpassword2' })
+  check('コードは1回きり', res.status === 401)
+  res = await raw(base, 'GET', '/me', undefined, { Cookie: legacyCookie })
+  check('コードで再設定した時も、前の端末はログアウトになる', res.status === 401)
+  res = await raw(base, 'POST', '/login', { name: 'むかし', password: 'newpassword1' })
+  check('新しいパスワードで入れる・秘密の質問はそのまま', res.status === 200 && (await jsonOf(res)).user.secretQuestion === 'food')
+  res = await raw(base, 'POST', '/admin/reset-code', { name: 'プレイヤー' }, { Cookie: adminCookie })
+  const expiring = (await jsonOf(res)).code
+  clock += 24 * 60 * 60 * 1000 + 1000
+  res = await raw(base, 'POST', '/recover', { name: 'プレイヤー', code: expiring, password: 'newpassword9' })
+  check('24時間を過ぎたコードは使えない', res.status === 401 && (await jsonOf(res)).error === 'bad_code')
+
+  // --- 進行役（ゲーム側）を通した動き ---
+  const P = createDevice(base)
+  fill(P.storage, playedSave(11, 5))
+  await P.start()
+  let result = await P.controller.register('しんじん', 'password123', '', '')
+  check('P：質問を選ばないと登録できず、理由が分かる', !result.ok && P.state().error === 'secret_required')
+  result = await P.controller.register('しんじん', 'password123', 'nickname', 'しんちゃん')
+  check('P：質問つきで登録できて、設定済みになる', result.ok && P.state().hasSecret && P.state().secretQuestion === 'nickname' && P.state().admin === false && P.meta().rev === 1)
+  const Q = createDevice(base) // パスワードを忘れた人の、新しい端末
+  fill(Q.storage, freshSave())
+  await Q.start()
+  const asked = await Q.controller.recoverQuestion('しんじん')
+  check('Q：名前から質問を取ってこれる', asked.ok && asked.question === 'nickname')
+  result = await Q.controller.recover({ name: 'しんじん', answer: 'ちがう', password: 'brandnew123' })
+  check('Q：答えが違うとゲストのまま・理由が分かる', !result.ok && Q.state().status === 'guest' && Q.state().error === 'bad_answer')
+  result = await Q.controller.recover({ name: 'しんじん', answer: 'シンチャン', password: 'brandnew123' })
+  check('Q：答えが合うとログイン中になり、アカウントのセーブを読みこむ', result.ok && Q.state().status === 'loggedIn' && Q.reloads === 1 && summarizeSave(collectLocalSave(Q.storage)).deepestFloor === 11)
+  P.play('shards', { 1: 3 })
+  await P.timers.runAll()
+  check('P：再設定された側の端末はログアウトになる（端末のセーブと「変更あり」は残る）', P.state().status === 'guest' && P.state().error === 'not_logged_in' && collectLocalSave(P.storage).shards[1] === 3 && P.meta().dirty === true)
+  await Q.start()
+  result = await Q.controller.setSecret('wrong-password', 'pet', 'たま')
+  check('Q：今のパスワードが違うと質問を変えられない', !result.ok && result.error === 'bad_password' && Q.state().secretQuestion === 'nickname')
+  result = await Q.controller.setSecret('brandnew123', 'pet', 'たま')
+  check('Q：質問を変えられて、画面の状態も変わる', result.ok && Q.state().secretQuestion === 'pet' && Q.state().status === 'loggedIn')
+  result = await Q.controller.adminResetCode('しんじん')
+  check('Q：運営でない人はコードを出せない', !result.ok && result.error === 'forbidden')
+  const Admin = createDevice(base)
+  Admin.browser.setCookie(adminCookie)
+  fill(Admin.storage, freshSave())
+  await Admin.start()
+  check('運営：ログイン中の状態に運営の印が付く', Admin.state().status === 'loggedIn' && Admin.state().admin === true)
+  result = await Admin.controller.adminResetCode('しんじん')
+  check('運営：コードを出せる', result.ok && result.name === 'しんじん' && /^[A-Z2-9]{5}-[A-Z2-9]{5}$/.test(result.code))
+  const R = createDevice(base)
+  fill(R.storage, freshSave())
+  await R.start()
+  const viaCode = await R.controller.recover({ name: 'しんじん', code: result.code, password: 'viacode123' })
+  check('R：運営のコードで新しいパスワードにしてログインできる', viaCode.ok && R.state().status === 'loggedIn' && R.state().name === 'しんじん')
+  check('エラーの文：救済まわりも日本語の文が出る', ['secret_required', 'answer_required', 'bad_answer', 'bad_code', 'bad_password', 'forbidden', 'no_such_user'].every((c) => accountErrorText(c) !== accountErrorText('???')))
   server.close()
 }
 

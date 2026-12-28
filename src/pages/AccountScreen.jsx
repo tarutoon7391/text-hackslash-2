@@ -1,8 +1,10 @@
 // アカウント画面：新規登録・ログイン・ログアウトと、セーブの保存状況
+// - パスワードを忘れた時：登録の時に選んだ秘密の質問に答えるか、運営が出す再設定コードで、新しいパスワードにできる
 // - 登録しなくても今まで通り遊べる（セーブはこの端末の中）。登録すると、ほかの端末でも続きから遊べる
 // - 「どっちのセーブ？」の選択は SaveConflictDialog（拠点の画面に重ねて出す）
 import { useState } from 'react'
 import { accountErrorText } from '../systems/accountApi.js'
+import { SECRET_QUESTIONS, SECRET_QUESTION_IDS, secretQuestionText } from '../data/secretQuestions.js'
 
 const pad = (n) => String(n).padStart(2, '0')
 export function formatSavedAt(ms) {
@@ -21,11 +23,165 @@ export function syncLabel(account) {
   return ''
 }
 
+// 秘密の質問を選ぶ欄と、答えの欄（登録の時と、ログイン中の設定・変更で使う）
+function SecretFields({ question, onQuestion, answer, onAnswer }) {
+  return (
+    <>
+      <label className="account-field">
+        <span className="account-label">秘密の質問（パスワードを忘れた時に使う）</span>
+        <select className="account-input" name="secret-question" value={question} onChange={(ev) => onQuestion(ev.target.value)} required>
+          <option value="">質問を選ぶ</option>
+          {SECRET_QUESTION_IDS.map((id) => (
+            <option key={id} value={id}>{SECRET_QUESTIONS[id]}</option>
+          ))}
+        </select>
+      </label>
+      <label className="account-field">
+        <span className="account-label">質問の答え</span>
+        <input
+          className="account-input" type="text" name="secret-answer" autoComplete="off" autoCapitalize="none" spellCheck={false}
+          maxLength={40} value={answer} onChange={(ev) => onAnswer(ev.target.value)} required
+        />
+      </label>
+    </>
+  )
+}
+
+// 新しいパスワードと確認の欄
+function NewPasswordFields({ label, password, onPassword, confirm, onConfirm }) {
+  return (
+    <>
+      <label className="account-field">
+        <span className="account-label">{label}（8文字以上）</span>
+        <input
+          className="account-input" type="password" name="password" autoComplete="new-password"
+          maxLength={72} value={password} onChange={(ev) => onPassword(ev.target.value)} required
+        />
+      </label>
+      <label className="account-field">
+        <span className="account-label">{label}（確認）</span>
+        <input
+          className="account-input" type="password" name="password-confirm" autoComplete="new-password"
+          maxLength={72} value={confirm} onChange={(ev) => onConfirm(ev.target.value)} required
+        />
+      </label>
+    </>
+  )
+}
+
+function NameField({ label = '名前', name, onName }) {
+  return (
+    <label className="account-field">
+      <span className="account-label">{label}</span>
+      <input
+        className="account-input" type="text" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false}
+        maxLength={24} value={name} onChange={(ev) => onName(ev.target.value)} required
+      />
+    </label>
+  )
+}
+
+// パスワードを忘れた時：名前 → 自分で選んだ秘密の質問に答える（または運営からもらった再設定コード）→ 新しいパスワード
+function RecoverForm({ account, onBack }) {
+  const [method, setMethod] = useState('answer') // answer＝秘密の質問／code＝再設定コード
+  const [name, setName] = useState('')
+  const [question, setQuestion] = useState(null) // 質問のID（名前を入れて「質問を見る」を押すと入る）
+  const [answer, setAnswer] = useState('')
+  const [code, setCode] = useState('')
+  const [password, setPassword] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [localError, setLocalError] = useState(null)
+  const [loading, setLoading] = useState(false)
+  const busy = account.busy || loading
+  const needQuestion = method === 'answer' && question == null
+
+  const switchMethod = (next) => {
+    setMethod(next)
+    setLocalError(null)
+  }
+
+  const submit = async (ev) => {
+    ev.preventDefault()
+    if (busy) return
+    setLocalError(null)
+    if (needQuestion) {
+      setLoading(true)
+      const result = await account.controller.recoverQuestion(name)
+      setLoading(false)
+      if (result.ok) setQuestion(result.question)
+      else setLocalError(result.error)
+      return
+    }
+    if (password !== confirm) {
+      setLocalError('password_mismatch')
+      return
+    }
+    await account.controller.recover(method === 'code' ? { name, password, code } : { name, password, answer })
+  }
+
+  const errorCode = localError || account.error
+
+  return (
+    <>
+      <div className="account-card">
+        <div className="account-name">パスワードを忘れた時</div>
+        <div className="account-sub">登録の時に選んだ秘密の質問に答えると、新しいパスワードにできる。</div>
+      </div>
+      <div className="equip-tabs account-tabs">
+        <button type="button" className={`equip-tab ${method === 'answer' ? 'selected' : ''}`} onClick={() => switchMethod('answer')}>秘密の質問</button>
+        <button type="button" className={`equip-tab ${method === 'code' ? 'selected' : ''}`} onClick={() => switchMethod('code')}>再設定コード</button>
+      </div>
+      <form className="account-form" onSubmit={submit}>
+        <NameField
+          name={name}
+          onName={(value) => {
+            setName(value)
+            setQuestion(null) // 名前を変えたら質問を取り直す
+          }}
+        />
+        {method === 'answer' && question != null && (
+          <label className="account-field">
+            <span className="account-label">{secretQuestionText(question) || '秘密の質問'}</span>
+            <input
+              className="account-input" type="text" name="secret-answer" autoComplete="off" autoCapitalize="none" spellCheck={false}
+              maxLength={40} value={answer} onChange={(ev) => setAnswer(ev.target.value)} required
+            />
+          </label>
+        )}
+        {method === 'code' && (
+          <label className="account-field">
+            <span className="account-label">運営からもらった再設定コード</span>
+            <input
+              className="account-input" type="text" name="reset-code" autoComplete="off" autoCapitalize="characters" spellCheck={false}
+              maxLength={16} value={code} onChange={(ev) => setCode(ev.target.value)} required
+            />
+          </label>
+        )}
+        {!needQuestion && (
+          <NewPasswordFields label="新しいパスワード" password={password} onPassword={setPassword} confirm={confirm} onConfirm={setConfirm} />
+        )}
+        {errorCode && <div className="account-error">{accountErrorText(errorCode)}</div>}
+        <button type="submit" className="start-btn account-submit" disabled={busy}>
+          {busy ? '通信中…' : needQuestion ? '秘密の質問を見る' : '新しいパスワードにする'}
+        </button>
+      </form>
+      <div className="equip-hint">
+        {method === 'answer'
+          ? '答えは、全角と半角・ひらがなとカタカナ・空白の違いは気にしなくていい。答えも分からない時は、運営に連絡して再設定コードをもらおう。'
+          : '再設定コードは、運営に連絡するともらえる。出してから24時間・1回だけ使える。'}
+      </div>
+      <button type="button" className="select-btn cancel" onClick={onBack}>ログインに戻る</button>
+    </>
+  )
+}
+
 function EntryForm({ account }) {
-  const [mode, setMode] = useState('register') // register | login
+  const [mode, setMode] = useState('register') // register | login | recover
   const [name, setName] = useState('')
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
+  const [question, setQuestion] = useState('')
+  const [answer, setAnswer] = useState('')
   const [localError, setLocalError] = useState(null)
   const isRegister = mode === 'register'
 
@@ -43,13 +199,16 @@ function EntryForm({ account }) {
       return
     }
     const result = isRegister
-      ? await account.controller.register(name, password)
+      ? await account.controller.register(name, password, question, answer)
       : await account.controller.login(name, password)
     if (result.ok) {
       setPassword('')
       setConfirm('')
+      setAnswer('')
     }
   }
+
+  if (mode === 'recover') return <RecoverForm account={account} onBack={() => switchMode('login')} />
 
   const errorCode = localError || account.error
 
@@ -60,26 +219,18 @@ function EntryForm({ account }) {
         <button type="button" className={`equip-tab ${!isRegister ? 'selected' : ''}`} onClick={() => switchMode('login')}>ログイン</button>
       </div>
       <form className="account-form" onSubmit={submit}>
-        <label className="account-field">
-          <span className="account-label">名前{isRegister && '（2〜12文字）'}</span>
-          <input
-            className="account-input" type="text" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false}
-            maxLength={24} value={name} onChange={(ev) => setName(ev.target.value)} required
-          />
-        </label>
-        <label className="account-field">
-          <span className="account-label">パスワード{isRegister && '（8文字以上）'}</span>
-          <input
-            className="account-input" type="password" name="password" autoComplete={isRegister ? 'new-password' : 'current-password'}
-            maxLength={72} value={password} onChange={(ev) => setPassword(ev.target.value)} required
-          />
-        </label>
-        {isRegister && (
+        <NameField label={isRegister ? '名前（2〜12文字）' : '名前'} name={name} onName={setName} />
+        {isRegister ? (
+          <>
+            <NewPasswordFields label="パスワード" password={password} onPassword={setPassword} confirm={confirm} onConfirm={setConfirm} />
+            <SecretFields question={question} onQuestion={setQuestion} answer={answer} onAnswer={setAnswer} />
+          </>
+        ) : (
           <label className="account-field">
-            <span className="account-label">パスワード（確認）</span>
+            <span className="account-label">パスワード</span>
             <input
-              className="account-input" type="password" name="password-confirm" autoComplete="new-password"
-              maxLength={72} value={confirm} onChange={(ev) => setConfirm(ev.target.value)} required
+              className="account-input" type="password" name="password" autoComplete="current-password"
+              maxLength={72} value={password} onChange={(ev) => setPassword(ev.target.value)} required
             />
           </label>
         )}
@@ -88,18 +239,130 @@ function EntryForm({ account }) {
           {account.busy ? '通信中…' : isRegister ? 'この内容で登録する' : 'ログインする'}
         </button>
       </form>
+      {!isRegister && (
+        <button type="button" className="select-btn cancel account-forgot" onClick={() => switchMode('recover')}>パスワードを忘れた</button>
+      )}
       <div className="equip-hint">
         {isRegister ? (
           <>
             登録すると、今のセーブがそのままアカウントに保存されて、ほかの端末でもログインすれば続きから遊べる。
             <br />
-            メールの登録は無いので、パスワードを忘れると戻せない。忘れないように控えておこう。
+            パスワードを忘れた時は、秘密の質問に答えると新しいパスワードにできる。答えは自分だけが分かるものにしよう。
           </>
         ) : (
           <>ログインすると、アカウントのセーブで続きから遊べる。この端末にもセーブがある時は、どちらを使うか選べる。</>
         )}
       </div>
     </>
+  )
+}
+
+// ログイン中：秘密の質問の設定・変更（今のパスワードが要る）
+function SecretSection({ account }) {
+  const [open, setOpen] = useState(false)
+  const [question, setQuestion] = useState(account.secretQuestion || '')
+  const [answer, setAnswer] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState(null)
+  const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState(false)
+
+  const submit = async (ev) => {
+    ev.preventDefault()
+    if (busy) return
+    setError(null)
+    setBusy(true)
+    const result = await account.controller.setSecret(password, question, answer)
+    setBusy(false)
+    if (!result.ok) {
+      setError(result.error)
+      return
+    }
+    setAnswer('')
+    setPassword('')
+    setOpen(false)
+    setDone(true)
+  }
+
+  return (
+    <div className="account-card">
+      <div className="account-save-title">秘密の質問</div>
+      {account.hasSecret ? (
+        <div className="account-sub">設定済み：{secretQuestionText(account.secretQuestion)}{done && '（保存した）'}</div>
+      ) : (
+        <div className="account-sync warn">まだ設定していない。パスワードを忘れた時に自分で戻れるよう、設定しておこう。</div>
+      )}
+      {!open ? (
+        <button type="button" className="select-btn account-retry" onClick={() => { setOpen(true); setDone(false) }}>
+          {account.hasSecret ? '質問と答えを変える' : '秘密の質問を設定する'}
+        </button>
+      ) : (
+        <form className="account-form" onSubmit={submit}>
+          <SecretFields question={question} onQuestion={setQuestion} answer={answer} onAnswer={setAnswer} />
+          <label className="account-field">
+            <span className="account-label">今のパスワード（本人の確認）</span>
+            <input
+              className="account-input" type="password" name="password" autoComplete="current-password"
+              maxLength={72} value={password} onChange={(ev) => setPassword(ev.target.value)} required
+            />
+          </label>
+          {error && <div className="account-error">{accountErrorText(error)}</div>}
+          <div className="join-actions">
+            <button type="button" className="select-btn cancel" disabled={busy} onClick={() => setOpen(false)}>やめる</button>
+            <button type="submit" className="select-btn account-retry" disabled={busy}>{busy ? '通信中…' : '保存する'}</button>
+          </div>
+        </form>
+      )}
+    </div>
+  )
+}
+
+// 運営だけに出る：パスワードを忘れた人のための再設定コードを出す
+function AdminSection({ account }) {
+  const [name, setName] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+  const [issued, setIssued] = useState(null) // { name, code, expiresAt }
+
+  const submit = async (ev) => {
+    ev.preventDefault()
+    if (busy) return
+    setError(null)
+    setIssued(null)
+    setBusy(true)
+    const result = await account.controller.adminResetCode(name)
+    setBusy(false)
+    if (result.ok) setIssued(result)
+    else setError(result.error)
+  }
+
+  return (
+    <div className="account-card">
+      <div className="account-save-title">運営：パスワードの再設定コードを出す</div>
+      <div className="account-sub">
+        パスワードも秘密の質問の答えも分からない人から連絡が来た時に使う。本人かどうかを確かめてから出して、コードを本人に伝える。
+      </div>
+      <form className="account-form" onSubmit={submit}>
+        <label className="account-field">
+          <span className="account-label">困っている人のアカウント名</span>
+          <input
+            className="account-input" type="text" name="target-name" autoComplete="off" autoCapitalize="none" spellCheck={false}
+            maxLength={24} value={name} onChange={(ev) => setName(ev.target.value)} required
+          />
+        </label>
+        {error && <div className="account-error">{accountErrorText(error)}</div>}
+        <button type="submit" className="select-btn account-retry" disabled={busy}>{busy ? '通信中…' : '再設定コードを出す'}</button>
+      </form>
+      {issued && (
+        <div className="account-save-card">
+          <div className="account-sub">{issued.name} の再設定コード</div>
+          <div className="account-code">{issued.code}</div>
+          <div className="account-sub">
+            {formatSavedAt(issued.expiresAt)} まで・1回だけ使える。もう一度出すと、前のコードは使えなくなる。この画面を閉じると、コードはもう見られない。
+          </div>
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -120,8 +383,10 @@ function LoggedIn({ account }) {
       <div className="equip-hint">
         セーブは遊ぶたびに自動でアカウントへ保存される。ほかの端末でも、同じ名前とパスワードでログインすれば続きから遊べる。
       </div>
+      <SecretSection account={account} />
+      {account.admin && <AdminSection account={account} />}
       {!confirming ? (
-        <button type="button" className="select-btn cancel" disabled={account.busy} onClick={() => setConfirming(true)}>ログアウト</button>
+        <button type="button" className="select-btn cancel account-logout" disabled={account.busy} onClick={() => setConfirming(true)}>ログアウト</button>
       ) : (
         <div className="account-card">
           <div className="account-sub">ログアウトする？ この端末のセーブは残るので、そのまま遊べる。</div>

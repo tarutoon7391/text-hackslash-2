@@ -2,10 +2,12 @@
 // - ビルド済みのゲーム（dist）を配る
 // - /api でアカウント（登録・ログイン・セーブの保管）を受け付ける
 //   データベース（環境変数 DATABASE_URL）が無い時、アカウントは「準備中」になるだけで、ゲームは端末内セーブで今まで通り遊べる
+import crypto from 'node:crypto'
 import express from 'express'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createApiHandler } from './server/api.js'
+import { nameKeyOf } from './server/auth.js'
 import { createMemoryStore } from './server/memoryStore.js'
 import { createPgStore } from './server/pgStore.js'
 
@@ -52,7 +54,17 @@ setInterval(() => {
   store?.deleteExpiredSessions().catch((err) => console.error('[account] 掃除のエラー:', err.message))
 }, 60 * 60 * 1000).unref()
 
-app.use('/api', createApiHandler({ getStore: () => store }))
+// 運営のアカウント名（環境変数 ADMIN_NAMES にカンマ区切り）。ここに書いた名前のアカウントだけ、再設定コードを出せる
+// まだ誰も登録していない名前を書くと、その名前で先に登録した人が運営になってしまうので、登録してから書くこと
+const adminKeys = new Set(String(process.env.ADMIN_NAMES || '').split(',').map((n) => nameKeyOf(n)).filter(Boolean))
+if (adminKeys.size > 0) console.log(`[account] 運営のアカウント: ${adminKeys.size}人`)
+
+app.use('/api', createApiHandler({
+  getStore: () => store,
+  adminNameKeys: () => adminKeys,
+  // 「にせの質問」を決める種。外に出ない値からつくる（再起動しても同じ名前には同じ質問が返る）
+  fakeSeed: crypto.createHash('sha256').update(`th2-fake-question:${process.env.DATABASE_URL || ''}`).digest('hex'),
+}))
 
 app.use(express.static(path.join(__dirname, 'dist')))
 

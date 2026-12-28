@@ -8,11 +8,22 @@
 //   GET  /me                         → 200 {user, save:{rev, updatedAt}|null}／401
 //   GET  /save                       → 200 {rev, updatedAt, data}／404
 //   PUT  /save     {baseRev, data}   → 200 {rev, updatedAt}／409（別の端末が先に保存していた）
+//
+// パスワードを忘れた時の救済：
+//   POST /register には secretQuestion（質問のID）と secretAnswer（答え）も要る
+//   POST /secret   {password, secretQuestion, secretAnswer} → 200 {user}（ログイン中に質問を設定・変更。今のパスワードが要る）
+//   POST /recover/question {name}                          → 200 {question}（その名前の人が選んだ質問のID）
+//   POST /recover  {name, password, answer}                → 200 {user, save}（答えが合えば新しいパスワードにして入り直す）
+//   POST /recover  {name, password, code}                  → 同上（運営が出した再設定コードを使う）
+//   POST /admin/reset-code {name}                          → 200 {name, code, expiresAt}（運営だけ。24時間・1回きりのコード）
+import crypto from 'node:crypto'
 import {
-  SESSION_COOKIE, SESSION_RENEW_MS, SESSION_TTL_MS, clearSessionCookie, dummyVerify, hashPassword, hashToken, nameKeyOf,
-  newSessionToken, normalizeName, readCookie, sessionCookie, validateName, validatePassword, verifyPassword,
+  RESET_CODE_TTL_MS, SESSION_COOKIE, SESSION_RENEW_MS, SESSION_TTL_MS, clearSessionCookie, dummyVerify, hashAnswer, hashPassword,
+  hashResetCode, hashToken, nameKeyOf, newResetCode, newSessionToken, normalizeName, readCookie, sessionCookie, validateAnswer,
+  validateName, validatePassword, verifyAnswer, verifyPassword,
 } from './auth.js'
 import { createRateLimiter } from './rateLimit.js'
+import { SECRET_QUESTION_IDS } from '../src/data/secretQuestions.js'
 
 export const MAX_BODY_BYTES = 2 * 1024 * 1024 // セーブ1つの上限（2MB）
 const SAVE_KEY_PATTERN = /^[A-Za-z0-9_-]{1,40}$/
@@ -92,14 +103,38 @@ const isSecure = (req) => req.secure === true || String(req.headers['x-forwarded
 const clientIp = (req) => req.ip || req.socket?.remoteAddress || 'unknown'
 
 // getStore：今使える保管庫を返す関数（まだ無ければ null）
-export function createApiHandler({ getStore, now = () => Date.now(), log = console } = {}) {
+// adminNameKeys：運営のアカウント名（nameKeyOf でそろえたもの）の Set を返す関数。空なら運営の機能は誰も使えない
+// fakeSeed：名前が無い時に返す「にせの質問」を決めるための、外に出さない文字列（名前があるかどうかを質問の出かたで探られないように）
+export function createApiHandler({
+  getStore, now = () => Date.now(), log = console, adminNameKeys = () => new Set(), fakeSeed = crypto.randomBytes(16).toString('hex'),
+} = {}) {
   // ログインの失敗：同じ相手＋同じ名前で15分に8回まで／同じ相手から15分に40回まで
   const loginByName = createRateLimiter({ max: 8, windowMs: 15 * 60 * 1000, now })
   const loginByIp = createRateLimiter({ max: 40, windowMs: 15 * 60 * 1000, now })
   // 新規登録：同じ相手から1時間に10回まで
   const registerByIp = createRateLimiter({ max: 10, windowMs: 60 * 60 * 1000, now })
 
-  const publicUser = (user) => ({ name: user.name })
+  // パスワードの再設定（答え・コードの間違い）：答えは当てずっぽうが効きやすいので、名前ごとに1時間5回まで（相手を問わず）
+  const recoverByName = createRateLimiter({ max: 5, windowMs: 60 * 60 * 1000, now })
+  const recoverByIp = createRateLimiter({ max: 20, windowMs: 15 * 60 * 1000, now })
+  // 質問を見るだけの回数（名前を片っぱしから試されないように）
+  const questionByIp = createRateLimiter({ max: 30, windowMs: 15 * 60 * 1000, now })
+  // ログイン中の「今のパスワード」の間違い
+  const passwordByUser = createRateLimiter({ max: 8, windowMs: 15 * 60 * 1000, now })
+
+  const isAdmin = (user) => adminNameKeys().has(user.nameKey)
+  const publicUser = (user) => ({
+    name: user.name,
+    hasSecret: Boolean(user.secretQuestion && user.secretAnswerHash),
+    secretQuestion: user.secretQuestion || null,
+    ...(isAdmin(user) ? { admin: true } : {}),
+  })
+  const isQuestionId = (id) => typeof id === 'string' && SECRET_QUESTION_IDS.includes(id)
+  // 名前が無い・質問を設定していない時に返す質問（同じ名前にはいつも同じものを返す）
+  const fakeQuestionFor = (nameKey) => {
+    const digest = crypto.createHmac('sha256', String(fakeSeed)).update(nameKey).digest()
+    return SECRET_QUESTION_IDS[digest[0] % SECRET_QUESTION_IDS.length]
+  }
 
   async function startSession(store, req, res, user, status) {
     const token = newSessionToken()
@@ -133,9 +168,13 @@ export function createApiHandler({ getStore, now = () => Date.now(), log = conso
       if (nameError) throw new HttpError(400, nameError)
       const passwordError = validatePassword(body.password)
       if (passwordError) throw new HttpError(400, passwordError)
+      if (!isQuestionId(body.secretQuestion)) throw new HttpError(400, 'secret_required')
+      const answerError = validateAnswer(body.secretAnswer)
+      if (answerError) throw new HttpError(400, answerError)
       const name = normalizeName(body.name)
       const passwordHash = await hashPassword(body.password)
-      const user = await store.createUser({ name, nameKey: nameKeyOf(name), passwordHash })
+      const secretAnswerHash = await hashAnswer(body.secretAnswer)
+      const user = await store.createUser({ name, nameKey: nameKeyOf(name), passwordHash, secretQuestion: body.secretQuestion, secretAnswerHash })
       if (!user) throw new HttpError(409, 'name_taken')
       registerByIp.hit(ip)
       await startSession(store, req, res, user, 201)
@@ -169,6 +208,85 @@ export function createApiHandler({ getStore, now = () => Date.now(), log = conso
       const { user, renewCookie } = await requireUser(store, req, res)
       const save = await store.getSaveInfo(user.id)
       send(res, 200, { user: publicUser(user), save }, renewCookie ? { 'Set-Cookie': renewCookie } : {})
+    },
+
+    // ログイン中に秘密の質問を設定・変更する（開きっぱなしの端末を触った人に変えられないよう、今のパスワードを確かめる）
+    'POST /secret': async (store, req, res) => {
+      const { user } = await requireUser(store, req, res)
+      const body = await readJson(req)
+      const limitKey = `u${user.id}`
+      if (passwordByUser.isBlocked(limitKey)) throw new HttpError(429, 'too_many_attempts')
+      if (!isQuestionId(body.secretQuestion)) throw new HttpError(400, 'secret_required')
+      const answerError = validateAnswer(body.secretAnswer)
+      if (answerError) throw new HttpError(400, answerError)
+      if (!(await verifyPassword(body.password, user.passwordHash))) {
+        passwordByUser.hit(limitKey)
+        throw new HttpError(401, 'bad_password')
+      }
+      passwordByUser.reset(limitKey)
+      const updated = await store.updateUser(user.id, { secretQuestion: body.secretQuestion, secretAnswerHash: await hashAnswer(body.secretAnswer) })
+      send(res, 200, { user: publicUser(updated) })
+    },
+
+    // パスワードを忘れた人に、その人が選んだ質問を見せる
+    'POST /recover/question': async (store, req, res) => {
+      const ip = clientIp(req)
+      if (questionByIp.isBlocked(ip)) throw new HttpError(429, 'too_many_attempts')
+      questionByIp.hit(ip)
+      const body = await readJson(req)
+      const nameKey = nameKeyOf(body.name)
+      if (!nameKey) throw new HttpError(400, 'name_too_short')
+      const user = await store.findUserByNameKey(nameKey)
+      const question = user && user.secretQuestion && user.secretAnswerHash ? user.secretQuestion : fakeQuestionFor(nameKey)
+      send(res, 200, { question })
+    },
+
+    // 秘密の質問の答え、または運営が出した再設定コードで、新しいパスワードにする
+    'POST /recover': async (store, req, res) => {
+      const ip = clientIp(req)
+      const body = await readJson(req)
+      const nameKey = nameKeyOf(body.name)
+      const useCode = typeof body.code === 'string' && body.code.length > 0
+      const failCode = useCode ? 'bad_code' : 'bad_answer'
+      const passwordError = validatePassword(body.password)
+      if (passwordError) throw new HttpError(400, passwordError)
+      if (recoverByIp.isBlocked(ip) || recoverByName.isBlocked(nameKey)) throw new HttpError(429, 'too_many_attempts')
+      const user = nameKey ? await store.findUserByNameKey(nameKey) : null
+      let ok = false
+      if (useCode) {
+        const stored = user?.resetCodeHash
+        const given = hashResetCode(body.code)
+        ok = Boolean(stored) && user.resetCodeExpiresAt > now() && stored.length === given.length
+          && crypto.timingSafeEqual(Buffer.from(stored), Buffer.from(given))
+      } else if (user?.secretQuestion && user.secretAnswerHash) {
+        ok = await verifyAnswer(body.answer, user.secretAnswerHash)
+      } else {
+        await dummyVerify(body.answer) // 名前が無い・質問が未設定でも同じくらい時間をかける
+      }
+      if (!ok) {
+        recoverByIp.hit(ip)
+        recoverByName.hit(nameKey)
+        throw new HttpError(401, failCode)
+      }
+      recoverByName.reset(nameKey)
+      // 新しいパスワードにして、コードは使い切り、前のログインの印は全部消す（知らない端末が入ったままにならないように）
+      const updated = await store.updateUser(user.id, { passwordHash: await hashPassword(body.password), resetCodeHash: null, resetCodeExpiresAt: null })
+      await store.deleteSessionsForUser(user.id)
+      await startSession(store, req, res, updated, 200)
+    },
+
+    // 運営：パスワードを忘れた人のために再設定コードを出す（出し直すと前のコードは使えなくなる）
+    'POST /admin/reset-code': async (store, req, res) => {
+      const { user } = await requireUser(store, req, res)
+      if (!isAdmin(user)) throw new HttpError(403, 'forbidden')
+      const body = await readJson(req)
+      const target = await store.findUserByNameKey(nameKeyOf(body.name))
+      if (!target) throw new HttpError(404, 'no_such_user')
+      const code = newResetCode()
+      const expiresAt = now() + RESET_CODE_TTL_MS
+      await store.updateUser(target.id, { resetCodeHash: hashResetCode(code), resetCodeExpiresAt: expiresAt })
+      log.log?.('[account-api] 再設定コードを出した:', target.name, '（出した人:', user.name, '）')
+      send(res, 200, { name: target.name, code, expiresAt })
     },
 
     'GET /save': async (store, req, res) => {

@@ -255,19 +255,29 @@ try {
   const { default: AccountScreen, SaveConflictDialog } = await server.ssrLoadModule('/src/pages/AccountScreen.jsx')
   const { default: SetupScreen } = await server.ssrLoadModule('/src/components/SetupScreen.jsx')
   const noop = () => {}
-  const fakeController = { register: noop, login: noop, logout: noop, retry: noop, resolveConflict: noop, hideConflict: noop, showConflict: noop }
-  const acct = (over) => ({ status: 'guest', name: null, sync: 'idle', savedAt: null, error: null, busy: false, conflict: null, conflictHidden: false, controller: fakeController, ...over })
+  const fakeController = {
+    register: noop, login: noop, logout: noop, retry: noop, resolveConflict: noop, hideConflict: noop, showConflict: noop,
+    recoverQuestion: noop, recover: noop, setSecret: noop, adminResetCode: noop,
+  }
+  const acct = (over) => ({ status: 'guest', name: null, hasSecret: false, secretQuestion: null, admin: false, sync: 'idle', savedAt: null, error: null, busy: false, conflict: null, conflictHidden: false, controller: fakeController, ...over })
   const accountHtml = (over) => render(React.createElement(AccountScreen, { account: acct(over), onBack: noop }))
   check('ロビー（App）：確認が済むまでアカウントの行は出さない', !lobbyHtml.includes('account-row'))
   const guestHtml = accountHtml({})
   check('アカウント：ゲストには新規登録とログインの入力欄が出る',
     guestHtml.includes('新規登録') && guestHtml.includes('ログイン') && guestHtml.includes('type="password"') && /autocomplete="new-password"/i.test(guestHtml))
-  check('アカウント：パスワードを忘れると戻せないと書いてある', guestHtml.includes('パスワードを忘れると戻せない'))
+  check('アカウント：登録の時に秘密の質問を6種類から選べて、答えの欄がある',
+    guestHtml.includes('秘密の質問') && (guestHtml.match(/<option value="[a-z]+"/g) || []).length === 6 && guestHtml.includes('初めて飼ったペットの名前は？') && guestHtml.includes('name="secret-answer"'))
+  check('アカウント：登録の説明に、忘れた時は秘密の質問で戻れると書いてある', guestHtml.includes('秘密の質問に答えると新しいパスワードにできる'))
   check('アカウント：エラーは日本語の文で出る', accountHtml({ error: 'name_taken' }).includes('その名前はもう使われている'))
   check('アカウント：通信中はボタンが「通信中…」になって押せない', /<button[^>]*disabled[^>]*>通信中…/.test(accountHtml({ busy: true })))
   const inHtml = accountHtml({ status: 'loggedIn', name: 'トーン', sync: 'saved', savedAt: new Date(2026, 11, 28, 9, 5).getTime() })
   check('アカウント：ログイン中は名前と保存状況とログアウトが出る', inHtml.includes('トーン') && inHtml.includes('アカウントに保存済み（12/28 09:05）') && inHtml.includes('ログアウト'))
   check('アカウント：ログイン中は入力欄を出さない', !inHtml.includes('type="password"'))
+  check('アカウント：質問が未設定の人には、設定をすすめる', inHtml.includes('まだ設定していない') && inHtml.includes('秘密の質問を設定する'))
+  const secretHtml = accountHtml({ status: 'loggedIn', name: 'トーン', sync: 'saved', hasSecret: true, secretQuestion: 'game' })
+  check('アカウント：質問が設定済みなら、選んだ質問が出る（答えは出ない）', secretHtml.includes('設定済み：初めて遊んだゲームのタイトルは？') && secretHtml.includes('質問と答えを変える'))
+  check('アカウント：運営でない人に、再設定コードの欄は出ない', !secretHtml.includes('再設定コードを出す'))
+  check('アカウント：運営には、再設定コードを出す欄が出る', accountHtml({ status: 'loggedIn', name: 'トーン', sync: 'saved', hasSecret: true, secretQuestion: 'game', admin: true }).includes('再設定コードを出す'))
   check('アカウント：保存できていない時は、やり直しのボタンが出る', accountHtml({ status: 'loggedIn', name: 'トーン', sync: 'error', error: 'network' }).includes('もう一度保存を試す'))
   check('アカウント：準備中の時は、そのまま遊べると案内する', accountHtml({ status: 'unavailable' }).includes('アカウント機能は準備中') && accountHtml({ status: 'unavailable' }).includes('そのまま遊べる'))
   const summary = (floor) => ({ deepestFloor: floor, topJobLevel: 7, itemCount: 12, monsterCount: 2, defeatedSpecies: 30 })

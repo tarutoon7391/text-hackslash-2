@@ -31,7 +31,14 @@ export function createAccountApi({ fetchImpl = (...args) => fetch(...args), base
 
   return {
     me: () => call('GET', '/me'),
-    register: (name, password) => call('POST', '/register', { name, password }),
+    register: (name, password, secretQuestion, secretAnswer) => call('POST', '/register', { name, password, secretQuestion, secretAnswer }),
+    // 秘密の質問を設定・変更する（ログイン中。今のパスワードが要る）
+    setSecret: (password, secretQuestion, secretAnswer) => call('POST', '/secret', { password, secretQuestion, secretAnswer }),
+    // パスワードを忘れた時：質問を見る → 答えか再設定コードで新しいパスワードにする
+    recoverQuestion: (name) => call('POST', '/recover/question', { name }),
+    recover: ({ name, password, answer, code }) => call('POST', '/recover', { name, password, ...(code ? { code } : { answer }) }),
+    // 運営：再設定コードを出す
+    adminResetCode: (name) => call('POST', '/admin/reset-code', { name }),
     login: (name, password) => call('POST', '/login', { name, password }),
     logout: () => call('POST', '/logout'),
     getSave: () => call('GET', '/save'),
@@ -54,6 +61,14 @@ export const ACCOUNT_ERROR_TEXT = {
   network: '通信できなかった。電波を確かめてもう一度',
   accounts_unavailable: 'アカウント機能は準備中',
   not_logged_in: 'ログインが切れた。もう一度ログインしよう',
+  secret_required: '秘密の質問を選ぼう',
+  answer_required: '秘密の質問の答えを入れよう',
+  answer_too_long: '答えは40文字までにしよう',
+  bad_answer: '答えが違うか、秘密の質問が設定されていない。分からない時は運営に連絡して、再設定コードをもらおう',
+  bad_code: '再設定コードが違うか、期限が切れている',
+  bad_password: '今のパスワードが違う',
+  forbidden: 'この操作は運営のアカウントだけができる',
+  no_such_user: 'その名前のアカウントは見つからなかった',
   device_full: 'この端末にセーブを書きこめなかった（空き容量が足りないかもしれない）',
 }
 

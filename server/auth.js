@@ -83,6 +83,48 @@ export function dummyVerify(password) {
   return dummyHashPromise.then((hash) => verifyPassword(String(password), hash)).then(() => false)
 }
 
+// ===== 秘密の質問の答え =====
+export const ANSWER_MAX = 40
+
+// 答えは「だいたい同じ」なら通るようにそろえる：全角半角・大文字小文字・空白・カタカナとひらがなの違いは無視
+export function normalizeAnswer(raw) {
+  if (typeof raw !== 'string') return ''
+  return raw
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/\s+/g, '')
+    .replace(/[\u30a1-\u30f6]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0x60))
+}
+
+export function validateAnswer(raw) {
+  const length = [...normalizeAnswer(raw)].length
+  if (length < 1) return 'answer_required'
+  if (length > ANSWER_MAX) return 'answer_too_long'
+  return null
+}
+
+// 答えもパスワードと同じやり方でハッシュにする（そのままは保存しない）
+export const hashAnswer = (raw) => hashPassword(normalizeAnswer(raw))
+export const verifyAnswer = (raw, stored) => verifyPassword(normalizeAnswer(raw), stored)
+
+// ===== 再設定コード（運営が出して、本人に伝える1回きりの合言葉） =====
+export const RESET_CODE_TTL_MS = 24 * 60 * 60 * 1000 // 24時間
+const RESET_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' // 見間違えやすい 0/O・1/I は使わない
+
+export function newResetCode() {
+  const bytes = crypto.randomBytes(10)
+  const chars = [...bytes].map((b) => RESET_ALPHABET[b % RESET_ALPHABET.length])
+  return `${chars.slice(0, 5).join('')}-${chars.slice(5).join('')}`
+}
+
+// 入力のゆれ（小文字・ハイフンや空白の有無・全角）をそろえる
+export function normalizeResetCode(raw) {
+  if (typeof raw !== 'string') return ''
+  return raw.normalize('NFKC').toUpperCase().replace(/[^A-Z0-9]/g, '')
+}
+
+export const hashResetCode = (raw) => hashToken(normalizeResetCode(raw))
+
 // ===== ログイン中の印（セッション） =====
 export const SESSION_COOKIE = 'th2_session'
 export const SESSION_TTL_MS = 90 * 24 * 60 * 60 * 1000 // 90日

@@ -1,5 +1,8 @@
 // メモリの中だけの保管庫（テスト用・手元で試す用）
 // 本番は pgStore.js（PostgreSQL）を使う。どちらも同じ関数をそろえている
+// あとから書き変えられるユーザーの項目（pgStore.js と同じ）
+export const USER_FIELDS = ['passwordHash', 'secretQuestion', 'secretAnswerHash', 'resetCodeHash', 'resetCodeExpiresAt']
+
 export function createMemoryStore({ now = () => Date.now() } = {}) {
   const users = new Map() // id → {id, name, nameKey, passwordHash, createdAt}
   const byKey = new Map() // nameKey → id
@@ -12,9 +15,12 @@ export function createMemoryStore({ now = () => Date.now() } = {}) {
     async close() {},
 
     // 名前がすでに使われていたら null
-    async createUser({ name, nameKey, passwordHash }) {
+    async createUser({ name, nameKey, passwordHash, secretQuestion = null, secretAnswerHash = null }) {
       if (byKey.has(nameKey)) return null
-      const user = { id: nextId++, name, nameKey, passwordHash, createdAt: now() }
+      const user = {
+        id: nextId++, name, nameKey, passwordHash, secretQuestion, secretAnswerHash,
+        resetCodeHash: null, resetCodeExpiresAt: null, createdAt: now(),
+      }
       users.set(user.id, user)
       byKey.set(nameKey, user.id)
       return { ...user }
@@ -26,6 +32,18 @@ export function createMemoryStore({ now = () => Date.now() } = {}) {
     async findUserById(id) {
       const user = users.get(id)
       return user ? { ...user } : null
+    },
+
+    // 変えられるのは USER_FIELDS にある項目だけ
+    async updateUser(id, patch) {
+      const user = users.get(id)
+      if (!user) return null
+      for (const field of USER_FIELDS) if (field in patch) user[field] = patch[field]
+      return { ...user }
+    },
+
+    async deleteSessionsForUser(userId) {
+      for (const [k, s] of sessions) if (s.userId === userId) sessions.delete(k)
     },
 
     async createSession({ tokenHash, userId, expiresAt }) {

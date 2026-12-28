@@ -10,6 +10,10 @@ CREATE TABLE IF NOT EXISTS th2_users (
   password_hash TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE th2_users ADD COLUMN IF NOT EXISTS secret_question TEXT;
+ALTER TABLE th2_users ADD COLUMN IF NOT EXISTS secret_answer_hash TEXT;
+ALTER TABLE th2_users ADD COLUMN IF NOT EXISTS reset_code_hash TEXT;
+ALTER TABLE th2_users ADD COLUMN IF NOT EXISTS reset_code_expires_at TIMESTAMPTZ;
 CREATE TABLE IF NOT EXISTS th2_sessions (
   token_hash TEXT PRIMARY KEY,
   user_id BIGINT NOT NULL REFERENCES th2_users(id) ON DELETE CASCADE,
@@ -25,10 +29,18 @@ CREATE TABLE IF NOT EXISTS th2_saves (
 );
 `
 
-const toUser = (row) => row && {
-  id: Number(row.id), name: row.name, nameKey: row.name_key, passwordHash: row.password_hash, createdAt: new Date(row.created_at).getTime(),
-}
 const ms = (value) => (value == null ? null : new Date(value).getTime())
+const toUser = (row) => row && {
+  id: Number(row.id), name: row.name, nameKey: row.name_key, passwordHash: row.password_hash,
+  secretQuestion: row.secret_question ?? null, secretAnswerHash: row.secret_answer_hash ?? null,
+  resetCodeHash: row.reset_code_hash ?? null, resetCodeExpiresAt: ms(row.reset_code_expires_at),
+  createdAt: new Date(row.created_at).getTime(),
+}
+// あとから書き変えられるユーザーの項目 → 列名（ここに無いものは updateUser で変えられない）
+const USER_COLUMNS = {
+  passwordHash: 'password_hash', secretQuestion: 'secret_question', secretAnswerHash: 'secret_answer_hash',
+  resetCodeHash: 'reset_code_hash', resetCodeExpiresAt: 'reset_code_expires_at',
+}
 
 // pool は pg の Pool（query(text, params) があれば何でもよい）
 export function createPgStore(pool) {
@@ -42,12 +54,29 @@ export function createPgStore(pool) {
       await pool.end?.()
     },
 
-    async createUser({ name, nameKey, passwordHash }) {
+    async createUser({ name, nameKey, passwordHash, secretQuestion = null, secretAnswerHash = null }) {
       const { rows } = await q(
-        'INSERT INTO th2_users (name, name_key, password_hash) VALUES ($1, $2, $3) ON CONFLICT (name_key) DO NOTHING RETURNING *',
-        [name, nameKey, passwordHash],
+        `INSERT INTO th2_users (name, name_key, password_hash, secret_question, secret_answer_hash)
+         VALUES ($1, $2, $3, $4, $5) ON CONFLICT (name_key) DO NOTHING RETURNING *`,
+        [name, nameKey, passwordHash, secretQuestion, secretAnswerHash],
       )
       return toUser(rows[0]) || null
+    },
+    async updateUser(id, patch) {
+      const sets = []
+      const params = [id]
+      for (const [field, column] of Object.entries(USER_COLUMNS)) {
+        if (!(field in patch)) continue
+        const value = field === 'resetCodeExpiresAt' && patch[field] != null ? new Date(patch[field]) : patch[field]
+        params.push(value)
+        sets.push(`${column} = $${params.length}`)
+      }
+      if (sets.length === 0) return this.findUserById(id)
+      const { rows } = await q(`UPDATE th2_users SET ${sets.join(', ')} WHERE id = $1 RETURNING *`, params)
+      return toUser(rows[0]) || null
+    },
+    async deleteSessionsForUser(userId) {
+      await q('DELETE FROM th2_sessions WHERE user_id = $1', [userId])
     },
     async findUserByNameKey(nameKey) {
       const { rows } = await q('SELECT * FROM th2_users WHERE name_key = $1', [nameKey])

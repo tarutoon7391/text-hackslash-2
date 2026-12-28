@@ -1642,3 +1642,19 @@ body::after {
 .account-conflict { gap: 8px; max-height: 90dvh; overflow-y: auto; }
 .account-save-card { border: 1px solid var(--line); background: var(--bg); padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
 .account-save-title { font-size: 13px; color: var(--accent); font-weight: bold; }
+
+/* パスワードを忘れた時・秘密の質問・運営の再設定コード */
+select.account-input { appearance: none; -webkit-appearance: none; }
+.account-forgot { margin-top: 8px; }
+.account-logout { margin-top: 8px; }
+.account-card .account-form { margin-top: 4px; }
+.account-code {
+  font-size: 22px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  text-align: center;
+  color: var(--special);
+  user-select: all;
+  -webkit-user-select: all;
+  padding: 6px 0;
+}

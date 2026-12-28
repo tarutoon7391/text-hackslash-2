@@ -17,6 +17,9 @@ export const RECHECK_MS = 60_000 // 画面に戻ってきた時、これ以上�
 const INITIAL = {
   status: 'checking', // checking | unavailable | guest | loggedIn
   name: null,
+  hasSecret: false, // 秘密の質問を設定してあるか
+  secretQuestion: null, // 選んである質問のID
+  admin: false, // 運営のアカウントか（再設定コードを出せる）
   sync: 'idle', // idle | saving | saved | error | loading | conflict
   savedAt: null, // アカウント側の最終保存時刻（ミリ秒）
   error: null, // 直近のエラーコード
@@ -68,6 +71,12 @@ export function createAccountController({
     return meta && meta.name === name ? meta : null
   }
 
+  // サーバーが返すユーザー情報 → 状態の項目
+  const userFields = (user) => ({
+    name: user.name, hasSecret: Boolean(user.hasSecret), secretQuestion: user.secretQuestion || null, admin: Boolean(user.admin),
+  })
+  const NO_USER = { name: null, hasSecret: false, secretQuestion: null, admin: false }
+
   const cancelUploadTimer = () => {
     if (uploadTimer != null) clearTimer(uploadTimer)
     uploadTimer = null
@@ -89,7 +98,7 @@ export function createAccountController({
 
   const becomeGuest = (error = null) => {
     cancelUploadTimer()
-    set({ status: 'guest', name: null, sync: 'idle', savedAt: null, conflict: null, conflictHidden: false, busy: false, error })
+    set({ status: 'guest', ...NO_USER, sync: 'idle', savedAt: null, conflict: null, conflictHidden: false, busy: false, error })
   }
 
   // ----- 端末 → アカウント -----
@@ -211,29 +220,30 @@ export function createAccountController({
   async function runCheck() {
     const res = await api.me()
     if (res.ok) {
-      set({ status: 'loggedIn', name: res.body.user.name, error: null })
+      set({ status: 'loggedIn', ...userFields(res.body.user), error: null })
       await syncCheck(res.body.save)
     } else if (res.status === 401) {
       becomeGuest()
     } else if (res.status === 503) {
-      set({ status: 'unavailable', name: null, sync: 'idle' })
+      set({ status: 'unavailable', ...NO_USER, sync: 'idle' })
     } else if (state.status === 'checking' || state.status === 'unavailable') {
       // 通信できない。あとでやり直す（ゲームは端末内セーブでそのまま遊べる）
-      set({ status: 'unavailable', name: null, sync: 'idle', error: 'network' })
+      set({ status: 'unavailable', ...NO_USER, sync: 'idle', error: 'network' })
       scheduleRetry(check)
     }
   }
 
-  async function enter(call, name, password) {
+  // 登録・ログイン・パスワードの再設定：成功したらログイン中になって、セーブを合わせる
+  async function enter(call) {
     if (state.busy) return { ok: false, error: 'busy' }
     set({ busy: true, error: null })
-    const res = await call(name, password)
+    const res = await call()
     if (!res.ok) {
       const error = res.body?.error || 'network'
       set({ busy: false, error })
       return { ok: false, error }
     }
-    set({ status: 'loggedIn', name: res.body.user.name, busy: false, error: null, sync: 'idle', conflict: null, conflictHidden: false })
+    set({ status: 'loggedIn', ...userFields(res.body.user), busy: false, error: null, sync: 'idle', conflict: null, conflictHidden: false })
     await syncCheck(res.body.save)
     return { ok: true }
   }
@@ -260,8 +270,35 @@ export function createAccountController({
       uploadTimer = retryTimer = trackTimer = null
     },
 
-    register: (name, password) => enter(api.register, name, password),
-    login: (name, password) => enter(api.login, name, password),
+    register: (name, password, secretQuestion, secretAnswer) => enter(() => api.register(name, password, secretQuestion, secretAnswer)),
+    login: (name, password) => enter(() => api.login(name, password)),
+
+    // ----- パスワードを忘れた時 -----
+    // その名前の人が選んだ秘密の質問（のID）を取ってくる
+    async recoverQuestion(name) {
+      const res = await api.recoverQuestion(name)
+      return res.ok ? { ok: true, question: res.body.question } : { ok: false, error: res.body?.error || 'network' }
+    },
+    // 答え（answer）か再設定コード（code）で新しいパスワードにして、そのままログインする
+    recover: (payload) => enter(() => api.recover(payload)),
+
+    // ログイン中に秘密の質問を設定・変更する（今のパスワードが要る）
+    async setSecret(password, secretQuestion, secretAnswer) {
+      if (state.status !== 'loggedIn') return { ok: false, error: 'not_logged_in' }
+      const res = await api.setSecret(password, secretQuestion, secretAnswer)
+      if (!res.ok) {
+        if (res.status === 401 && res.body?.error === 'not_logged_in') becomeGuest('not_logged_in')
+        return { ok: false, error: res.body?.error || 'network' }
+      }
+      set(userFields(res.body.user))
+      return { ok: true }
+    },
+
+    // 運営：再設定コードを出す
+    async adminResetCode(name) {
+      const res = await api.adminResetCode(name)
+      return res.ok ? { ok: true, ...res.body } : { ok: false, error: res.body?.error || 'network' }
+    },
 
     // ログアウト：先に未保存ぶんを保存してから。端末のセーブはそのまま残る（ゲストとして続きから遊べる）
     async logout() {
