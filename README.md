@@ -57,6 +57,16 @@
 - 手元で試す：`npm run build` のあと `ACCOUNTS_MEMORY=1 npm start`（メモリの中だけに保存。止めると消える）
 - テスト：`npm run smoke:account`（PostgreSQL 版の保管庫も試す時は `TEST_DATABASE_URL=… npm run smoke:account`）
 
+## ホーム画面のアイコンについて
+
+スマホのホーム画面に追加した時のアイコンは、最初の敵「ヒノコ」のドット絵。名前は「ハクスラ2」。
+
+- 画像は `public/`（`apple-touch-icon.png`＝iPhone用、`icon-192.png`・`icon-512.png`・`icon-maskable-512.png`＝Androidなど）。ビルドで `dist/` の直下にコピーされる
+- 指定は `index.html`（アイコン・短い名前）と `public/manifest.webmanifest`。開き方（display）は指定していない
+- 作り直す時：`node tools/home-icon/export.mjs > /tmp/home-icon.json && python3 tools/home-icon/make.py /tmp/home-icon.json public`（Python の Pillow が要る）。絵と色はゲームのデータから取る
+- 端末は追加した時の絵を覚えているので、変えたあとはホーム画面に追加し直すと新しい絵になる
+- テスト：`npm run smoke:home-icon`
+
 ## アイコンについて
 
 画面の絵文字は自作のドット絵アイコン（12x12）に自動で差し替わる。
