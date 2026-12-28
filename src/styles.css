@@ -821,6 +821,24 @@ button:disabled { opacity: 0.4; cursor: default; }
   gap: 8px;
 }
 
+/* 付け替えの全画面一覧（詳細の上）。見出しと絞り込みは止まったまま、一覧の中だけが動く */
+.equip-picker { z-index: 9; }
+.equip-detail.over-picker { z-index: 10; }
+.equip-picker-count { margin-left: auto; font-size: 11px; color: var(--muted); }
+.equip-picker-filter { padding: 0 12px 8px; border-bottom: 1px solid var(--line); }
+.equip-picker-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px 12px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.equip-picker-list > * { flex-shrink: 0; }
+.equip-picker-empty { margin: auto 0; text-align: center; font-size: 14px; }
+
 /* 装備・抽出・移植のアクションボタン */
 .equip-actions, .frame-actions { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 .equip-action-btn {
@@ -833,6 +851,7 @@ button:disabled { opacity: 0.4; cursor: default; }
   width: 100%;
 }
 .equip-action-btn.equipped { border-color: var(--accent); color: var(--accent); }
+.equip-action-btn.change { border-color: var(--text); }
 .equip-action-btn.extract { border-color: #a06bff; color: #d0b0ff; }
 .equip-block-note { font-size: 11px; color: var(--danger); padding: 2px; }
 

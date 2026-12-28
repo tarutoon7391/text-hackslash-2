@@ -32,6 +32,13 @@ export function checkEquip({ jobId, slotKey, item }) {
   return null
 }
 
+// そのスロットに、今の職業で装備できる物だけを返す（付け替えの全画面一覧用。剣士なら杖は出てこない）
+// 並びは渡された順（入手順）のまま。今そのスロットに付けている物があれば先頭に出す
+export function listEquippableItems({ jobId, slotKey, items, equippedId = null }) {
+  const list = items.filter((item) => checkEquip({ jobId, slotKey, item }) === null)
+  return [...list.filter((it) => it.id === equippedId), ...list.filter((it) => it.id !== equippedId)]
+}
+
 // 装備込みのステータス合計を計算する（GDD 7番の6種：HP/MP/ATK/DEF/SPD/会心率）
 // 計算の本体はplayerStats.jsのcomputeStats（戦闘と同じ式）。こちらは基礎値を直接渡す版で、
 // 武器種補正なし・+値の上限なしの素の合算を返す（スモークテスト・検証用）

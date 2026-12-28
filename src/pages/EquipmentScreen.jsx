@@ -2,6 +2,8 @@
 // 拠点から開き、職業の選択・所持している全装備の確認・4スロットへの付け替え・合成（+値の強化と
 // スキル/エンチャントの引き継ぎ）を行う
 // 職業はここで選ぶ（ダンジョンタブは出発に関わる最低限だけにしてある。初めて遊ぶ時の最初の1回だけはダンジョンタブで選ぶ）
+// 付け替えの流れ：4スロットをタップ → 付けている物の詳細 → 「武器変更」→ 全画面の一覧から選ぶ
+// （全画面の一覧には、今の職業でそのスロットに装備できる物だけを出す。ほかの職業用の物は最初の画面の下の一覧にある）
 // 一覧はスクロール可（本質的に一覧性が必要な部分＝GDD 3番の例外）
 // スキル/エンチャントの表示は共通チップコンポーネントを再利用する
 import { useMemo, useRef, useState } from 'react'
@@ -11,7 +13,7 @@ import { getElementDef, getElementLabel } from '../data/elements.js'
 import { RARITIES } from '../data/rarities.js'
 import { PROGRESSION_CONFIG } from '../data/progressionConfig.js'
 import { ALL_SKILLS_BY_ID } from '../data/skills_elemental.js'
-import { EQUIP_SLOTS } from '../systems/equipmentState.js'
+import { EQUIP_SLOTS, EQUIP_SLOTS_BY_KEY, listEquippableItems } from '../systems/equipmentState.js'
 import { buildPlayerStats, getItemStats } from '../systems/playerStats.js'
 import { fuse, skillSlotCount, enchantSlotCount, expToNextPlus } from '../systems/fusionSystem.js'
 import { previewSkillBook, applySkillBook } from '../systems/skillBook.js'
@@ -48,6 +50,11 @@ export default function EquipmentScreen({
   const [filterStat, setFilterStat] = useState(null)  // 絞り込むステータス（null=すべて表示・入手順）
   const [sortOrder, setSortOrder] = useState('desc')  // 'desc'=大きい順 | 'asc'=小さい順
   const [detailItemId, setDetailItemId] = useState(null)
+  const [detailSlotKey, setDetailSlotKey] = useState(null)     // スロットから詳細を開いた時の、そのスロット
+  const [pickerSlotKey, setPickerSlotKey] = useState(null)     // 付け替えの全画面一覧を開いているスロット
+  const [pickerFilter, setPickerFilter] = useState(null)       // 全画面一覧のほうの絞り込み・並び（下の一覧とは別に持つ）
+  const [pickerOrder, setPickerOrder] = useState('desc')
+  const [pickerDetailId, setPickerDetailId] = useState(null)   // 全画面一覧から詳細を開いている装備のID
   const [fusionBaseId, setFusionBaseId] = useState(null)       // 合成画面を開いているベース装備のID
   const [replacingBook, setReplacingBook] = useState(null)     // 入れ替える枠を選んでいる途中のスキルの書（スキルID）
   const [toast, setToast] = useState(null)                     // {msg, isError}
@@ -61,6 +68,8 @@ export default function EquipmentScreen({
   // 絞り込み・並べ替え：上がるステータスを選ぶと、そのステータスが上がる装備だけを上がり幅順に並べる
   const visibleItems = filterAndSortItems(tabItems, { statKey: filterStat, order: sortOrder })
   const detailItem = detailItemId ? itemsById[detailItemId] : null
+  const pickerSlot = pickerSlotKey ? EQUIP_SLOTS_BY_KEY[pickerSlotKey] : null
+  const pickerDetail = pickerDetailId ? itemsById[pickerDetailId] : null
   const fusionBase = fusionBaseId ? itemsById[fusionBaseId] : null
 
   const showToast = (msg, isError = false) => {
@@ -75,12 +84,31 @@ export default function EquipmentScreen({
     const error = equipment.equip({ jobId, slotKey, item })
     if (error) showToast(`🚫 ${error}`, true)
     else showToast(`${item.name}を装備した`)
+    return !error
+  }
+
+  // 全画面一覧から選んで付けた：最初の画面に戻る（4スロットとステータスの変化がすぐ見える）
+  const equipFromPicker = (slotKey, item) => {
+    if (!equipTo(slotKey, item)) return
+    closePicker()
+    closeDetail()
   }
 
   // ===== 詳細ビューの開閉 =====
 
-  const openDetail = (itemId) => setDetailItemId(itemId)
-  const closeDetail = () => { setDetailItemId(null); setReplacingBook(null) }
+  const openDetail = (itemId, slotKey = null) => { setDetailItemId(itemId); setDetailSlotKey(slotKey) }
+  const closeDetail = () => { setDetailItemId(null); setDetailSlotKey(null); setReplacingBook(null) }
+
+  // ===== 付け替えの全画面一覧の開閉 =====
+
+  const openPicker = (slotKey) => {
+    setPickerSlotKey(slotKey)
+    setPickerFilter(null)
+    setPickerOrder('desc')
+    setReplacingBook(null)
+  }
+  const closePickerDetail = () => { setPickerDetailId(null); setReplacingBook(null) }
+  const closePicker = () => { setPickerSlotKey(null); closePickerDetail() }
 
   // ===== スキルの書 =====
   // 持っている書の一覧（★の高い順→名前順）
@@ -146,7 +174,8 @@ export default function EquipmentScreen({
   // ===== 描画部品 =====
 
   // 一覧のアイテムカード（ロビーの武器カードと同系統の見た目）
-  const renderItemCard = (item) => {
+  // slotDef を渡すと付け替えの全画面一覧用（ボタンはそのスロットだけ。詳細も全画面一覧の上に開く）
+  const renderItemCard = (item, { statKey = filterStat, slotDef = null } = {}) => {
     const rarity = RARITIES[item.rarity]
     const elem = getElementDef(item.element) // 初期装備はelement=null（無属性）
     const equippedSlot = equipment.equippedSlotOf(item.id)
@@ -157,7 +186,7 @@ export default function EquipmentScreen({
         tabIndex={0}
         className="weapon-card equip-item-card"
         style={equippedSlot ? { borderColor: rarity.color } : undefined}
-        onClick={() => openDetail(item.id)}
+        onClick={() => (slotDef ? setPickerDetailId(item.id) : openDetail(item.id))}
       >
         <div className="weapon-head">
           <span>
@@ -169,8 +198,8 @@ export default function EquipmentScreen({
           <span className="weapon-rarity" style={{ color: rarity.color }}>{rarity.name}</span>
         </div>
         {/* 絞り込み中は、並べ替えの基準になっている上がり幅を目立たせて出す */}
-        {filterStat && formatStatGain(item, filterStat) && (
-          <div className="sort-key-badge">{formatStatGain(item, filterStat)}</div>
+        {statKey && formatStatGain(item, statKey) && (
+          <div className="sort-key-badge">{formatStatGain(item, statKey)}</div>
         )}
         <div className="weapon-meta">
           {elem.icon}{getElementLabel(item.element)} ／ {statLine(item)}
@@ -179,16 +208,16 @@ export default function EquipmentScreen({
         {/* スキル/エンチャントは共通チップで表示（タップで詳細ポップアップ） */}
         {item.slot === 'weapon' && <SkillChipList skills={item.skills} onOpenDictionary={onOpenDictionary} />}
         <EnchantChipList enchants={item.enchants} />
-        {renderQuickEquip(item)}
+        {renderQuickEquip(item, slotDef)}
       </div>
     )
   }
 
   // 一覧カード内のクイック装備ボタン（詳細を開かずに装備／外すができる）
   // カード自体がタップで詳細を開くので、ボタンのタップは伝播を止める
-  const renderQuickEquip = (item) => {
+  const renderQuickEquip = (item, pickSlot = null) => {
     const equippedSlot = equipment.equippedSlotOf(item.id)
-    const slotDefs = EQUIP_SLOTS.filter((s) => s.accepts === item.slot)
+    const slotDefs = pickSlot ? [pickSlot] : EQUIP_SLOTS.filter((s) => s.accepts === item.slot)
     const jobBlocked =
       item.slot === 'weapon' && !job.equipableWeaponTypes.includes(item.weaponType)
     const fusionBtn = (
@@ -222,9 +251,14 @@ export default function EquipmentScreen({
             <button
               key={slotDef.key}
               className="quick-equip-btn"
-              onClick={(ev) => { ev.stopPropagation(); equipTo(slotDef.key, item) }}
+              onClick={(ev) => {
+                ev.stopPropagation()
+                if (pickSlot) equipFromPicker(slotDef.key, item)
+                else equipTo(slotDef.key, item)
+              }}
             >
-              {slotDefs.length > 1 ? `${slotDef.name}に装備` : '装備する'}
+              {/* 全画面一覧で、もう片方のアクセ枠に付けている物を選ぶと、そこから移ってくる */}
+              {pickSlot && equippedSlot ? `${slotDef.name}へ移す` : slotDefs.length > 1 ? `${slotDef.name}に装備` : '装備する'}
             </button>
           )
         )}
@@ -234,14 +268,21 @@ export default function EquipmentScreen({
   }
 
   // 詳細ビュー内の装備ボタン行（部位ごとに対応するスロットへ）
-  const renderEquipButtons = (item) => {
+  const renderEquipButtons = (item, pickSlot = null) => {
     const equippedSlot = equipment.equippedSlotOf(item.id)
-    const slotDefs = EQUIP_SLOTS.filter((s) => s.accepts === item.slot)
+    const slotDefs = pickSlot ? [pickSlot] : EQUIP_SLOTS.filter((s) => s.accepts === item.slot)
+    // 付け替えの全画面一覧を開くボタン（スロットから開いた時か、装備中の物の時だけ）
+    const changeSlot = pickSlot ? null : EQUIP_SLOTS_BY_KEY[detailSlotKey || equippedSlot]
     // 武器の職業制限（GDD 8番）：装備不可の武器種はボタンを無効化して理由を表示する
     const jobBlocked =
       item.slot === 'weapon' && !job.equipableWeaponTypes.includes(item.weaponType)
     return (
       <div className="equip-actions">
+        {changeSlot && (
+          <button className="equip-action-btn change" onClick={() => openPicker(changeSlot.key)}>
+            {changeSlot.name}変更
+          </button>
+        )}
         {slotDefs.map((slotDef) =>
           equippedSlot === slotDef.key ? (
             <button
@@ -256,7 +297,7 @@ export default function EquipmentScreen({
               key={slotDef.key}
               className="equip-action-btn"
               disabled={jobBlocked}
-              onClick={() => equipTo(slotDef.key, item)}
+              onClick={() => (pickSlot ? equipFromPicker(slotDef.key, item) : equipTo(slotDef.key, item))}
             >
               {slotDef.name}に装備する
             </button>
@@ -272,16 +313,17 @@ export default function EquipmentScreen({
   }
 
   // 詳細ビュー（全画面オーバーレイ）：装備の中身の確認・付け替え・合成への入口
-  const renderDetail = (item) => {
+  // pickSlot：付け替えの全画面一覧から開いた時の、付け替え先のスロット
+  const renderDetail = (item, pickSlot = null) => {
     const rarity = RARITIES[item.rarity]
     const elem = getElementDef(item.element) // 初期装備はelement=null（無属性）
     const plus = item.plus || 0
     const capped = plus > jobLevel
 
     return (
-      <div className="equip-detail">
+      <div className={`equip-detail${pickSlot ? ' over-picker' : ''}`}>
         <div className="equip-header">
-          <button className="dict-back" onClick={closeDetail}>← 一覧</button>
+          <button className="dict-back" onClick={pickSlot ? closePickerDetail : closeDetail}>{pickSlot || !detailSlotKey ? '← 一覧' : '← 装備'}</button>
           <span className="dict-title">アイテム詳細</span>
         </div>
         <div className="equip-detail-body">
@@ -306,7 +348,7 @@ export default function EquipmentScreen({
             )}
           </div>
 
-          {renderEquipButtons(item)}
+          {renderEquipButtons(item, pickSlot)}
           <button className="equip-action-btn fusion" onClick={() => setFusionBaseId(item.id)}>
             ⚒ この装備をベースに合成する
           </button>
@@ -373,6 +415,73 @@ export default function EquipmentScreen({
     )
   }
 
+  // 絞り込み・並べ替え：上がるステータスを選ぶ → そのステータスの昇順/降順で並ぶ（下の一覧と全画面一覧で共通）
+  const renderFilter = ({ statKey, setStatKey, order, setOrder }) => (
+    <div className="equip-filter">
+      <div className="equip-filter-stats">
+        <button className={`filter-chip ${statKey === null ? 'selected' : ''}`} onClick={() => setStatKey(null)}>
+          すべて
+        </button>
+        {FILTER_STATS.map((st) => (
+          <button
+            key={st.key}
+            className={`filter-chip ${statKey === st.key ? 'selected' : ''}`}
+            onClick={() => setStatKey(statKey === st.key ? null : st.key)}
+          >
+            {st.label}
+          </button>
+        ))}
+      </div>
+      <button
+        className="sort-order-btn"
+        disabled={statKey === null}
+        onClick={() => setOrder(order === 'desc' ? 'asc' : 'desc')}
+      >
+        {order === 'desc' ? '▼ 降順（高い順）' : '▲ 昇順（低い順）'}
+      </button>
+    </div>
+  )
+
+  // 付け替えの全画面一覧：今の職業でこのスロットに装備できる物だけを並べる（動くのは一覧の中だけ）
+  const renderPicker = (slotDef) => {
+    const candidates = listEquippableItems({ jobId, slotKey: slotDef.key, items, equippedId: equipment.slots[slotDef.key] })
+    const shown = filterAndSortItems(candidates, { statKey: pickerFilter, order: pickerOrder })
+    const kind = TAB_DEFS.find((t) => t.key === slotDef.accepts).label
+    const hasOthers = items.some((it) => it.slot === slotDef.accepts) // 持ってはいるが、この職業では使えない
+    return (
+      <div className="equip-detail equip-picker">
+        <div className="equip-header">
+          <button className="dict-back" onClick={closePicker}>← 戻る</button>
+          <span className="dict-title">{slotDef.name}変更</span>
+          <span className="equip-picker-count">{candidates.length}個</span>
+        </div>
+        {candidates.length > 0 && (
+          <div className="equip-picker-filter">
+            {renderFilter({ statKey: pickerFilter, setStatKey: setPickerFilter, order: pickerOrder, setOrder: setPickerOrder })}
+          </div>
+        )}
+        <div className="equip-picker-list">
+          {candidates.length === 0 ? (
+            <div className="equip-picker-empty">
+              <div>{slotDef.accepts === 'weapon' ? `${job.name}が装備できる武器を持っていない` : `${kind}をまだ持っていない`}</div>
+              <div className="equip-hint">
+                {slotDef.accepts === 'weapon' && `使えるのは${jobWeaponNames(job)}。`}
+                敵がたまに落とす
+                {hasOthers && '（ほかの職業用の武器は、前の画面の下の一覧にある）'}
+              </div>
+            </div>
+          ) : shown.length === 0 ? (
+            <div className="equip-hint">
+              {FILTER_STATS.find((st) => st.key === pickerFilter).label}が上がる{kind}は持っていない
+            </div>
+          ) : (
+            shown.map((item) => renderItemCard(item, { statKey: pickerFilter, slotDef }))
+          )}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="equip-screen">
       <div className="equip-header">
@@ -390,12 +499,12 @@ export default function EquipmentScreen({
               {job.name}が使える武器：{jobWeaponNames(job)}。職業を変えても防具とアクセはそのまま
             </div>
             {!equipment.slots.weapon && equipment.hasEquippedBefore && (
-              <div className="depart-note equip-job-note">⚠️ 武器が未装備。下の一覧から{job.name}が使える武器を装備しよう</div>
+              <div className="depart-note equip-job-note">⚠️ 武器が未装備。下の「武器」の枠を押して、{job.name}が使える武器を選ぼう</div>
             )}
           </>
         )}
 
-        {/* 現在の4スロット（タップで装備中アイテムの詳細へ） */}
+        {/* 現在の4スロット（タップで装備中アイテムの詳細へ。空なら付ける物を選ぶ全画面一覧へ） */}
         <div className="equip-slots">
           {EQUIP_SLOTS.map((slotDef) => {
             const item = itemsById[equipment.slots[slotDef.key]]
@@ -403,7 +512,7 @@ export default function EquipmentScreen({
               <button
                 key={slotDef.key}
                 className={`equip-slot ${item ? 'filled' : ''}`}
-                onClick={() => item && openDetail(item.id)}
+                onClick={() => (item ? openDetail(item.id, slotDef.key) : openPicker(slotDef.key))}
               >
                 <span className="equip-slot-label">{slotDef.name}</span>
                 <span className="equip-slot-item">
@@ -464,33 +573,7 @@ export default function EquipmentScreen({
             </button>
           ))}
         </div>
-        {/* 絞り込み・並べ替え：上がるステータスを選ぶ → そのステータスの昇順/降順で並ぶ */}
-        <div className="equip-filter">
-          <div className="equip-filter-stats">
-            <button
-              className={`filter-chip ${filterStat === null ? 'selected' : ''}`}
-              onClick={() => setFilterStat(null)}
-            >
-              すべて
-            </button>
-            {FILTER_STATS.map((st) => (
-              <button
-                key={st.key}
-                className={`filter-chip ${filterStat === st.key ? 'selected' : ''}`}
-                onClick={() => setFilterStat(filterStat === st.key ? null : st.key)}
-              >
-                {st.label}
-              </button>
-            ))}
-          </div>
-          <button
-            className="sort-order-btn"
-            disabled={filterStat === null}
-            onClick={() => setSortOrder(sortOrder === 'desc' ? 'asc' : 'desc')}
-          >
-            {sortOrder === 'desc' ? '▼ 降順（高い順）' : '▲ 昇順（低い順）'}
-          </button>
-        </div>
+        {renderFilter({ statKey: filterStat, setStatKey: setFilterStat, order: sortOrder, setOrder: setSortOrder })}
         <div className="equip-list">
           {tabItems.length === 0 ? (
             <div className="equip-hint">
@@ -501,13 +584,17 @@ export default function EquipmentScreen({
               {FILTER_STATS.find((st) => st.key === filterStat).label}が上がる{TAB_DEFS.find((t) => t.key === tab).label}は持っていない
             </div>
           ) : (
-            visibleItems.map(renderItemCard)
+            visibleItems.map((item) => renderItemCard(item))
           )}
         </div>
       </div>
 
       {/* アイテム詳細（全画面オーバーレイ） */}
       {detailItem && renderDetail(detailItem)}
+
+      {/* 付け替えの全画面一覧（詳細の上に重ねる）と、そこから開いた詳細 */}
+      {pickerSlot && renderPicker(pickerSlot)}
+      {pickerSlot && pickerDetail && renderDetail(pickerDetail, pickerSlot)}
 
       {/* 合成画面（全画面オーバーレイ。詳細より上に重ねる） */}
       {fusionBase && (

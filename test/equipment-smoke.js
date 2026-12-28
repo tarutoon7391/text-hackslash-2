@@ -1203,6 +1203,26 @@ console.log('\n【17】色違い（上位種・レア個体）')
 }
 
 // ============================================================
+console.log('\n====== 付け替えの全画面一覧に出す装備 ======')
+{
+  const { listEquippableItems } = await import('../src/systems/equipmentState.js')
+  const { JOBS: ALL_JOBS } = await import('../src/data/jobs.js')
+  const { WEAPON_TYPES: ALL_TYPES } = await import('../src/data/weaponTypes.js')
+  const bag = [
+    ...Object.keys(ALL_TYPES).map((wt) => ({ id: `w-${wt}`, slot: 'weapon', weaponType: wt })),
+    { id: 'a1', slot: 'armor' }, { id: 'c1', slot: 'accessory' }, { id: 'c2', slot: 'accessory' },
+  ]
+  const ids = (args) => listEquippableItems({ items: bag, ...args }).map((it) => it.id)
+  check('剣士の武器の一覧に杖は出ない', !ids({ jobId: 'swordsman', slotKey: 'weapon' }).includes('w-staff') && Boolean(ALL_TYPES.staff))
+  check('どの職業でも、武器の一覧はその職業が装備できる武器種と一致する',
+    Object.keys(ALL_JOBS).every((jobId) => JSON.stringify(ids({ jobId, slotKey: 'weapon' }).sort()) === JSON.stringify(ALL_JOBS[jobId].equipableWeaponTypes.map((wt) => `w-${wt}`).sort())))
+  check('防具・アクセは部位が合う物だけ（職業では減らない）',
+    ids({ jobId: 'mage', slotKey: 'armor' }).join() === 'a1' && ids({ jobId: 'mage', slotKey: 'accessory2' }).join() === 'c1,c2')
+  check('今付けている物が先頭に出る', ids({ jobId: 'mage', slotKey: 'accessory2', equippedId: 'c2' }).join() === 'c2,c1')
+  check('持っていなければ空', listEquippableItems({ jobId: 'mage', slotKey: 'weapon', items: [] }).length === 0)
+}
+
+// ============================================================
 console.log('\n============================================')
 console.log(`結果: ✅ ${passCount} / ❌ ${failCount}`)
 if (failCount > 0) process.exit(1)
