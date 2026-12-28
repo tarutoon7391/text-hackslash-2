@@ -337,7 +337,7 @@ try {
   const { RankingView } = await server.ssrLoadModule('/src/pages/RankingScreen.jsx')
   const rankRow = (rank, name, value, over = {}) => ({ id: `id-${name}`, rank, name, value, jobId: 'mage', icon: null, ...over })
   const rankBoards = {
-    floor: { top: [rankRow(1, 'たろう', 42, { icon: { sprite: 'ember', element: 'fire', variant: 'rare', isBoss: false } }), rankRow(2, 'トーン', 23, { me: true })], me: { rank: 2, value: 23, jobId: 'mage' } },
+    floor: { top: [rankRow(1, 'たろう', 42, { icon: { sprite: 'ember', element: 'fire', variant: 'rare', isBoss: false } }), rankRow(2, 'トーン', 23, { me: true })], me: { id: 'id-トーン', rank: 2, value: 23, jobId: 'mage' } },
     level: { top: [rankRow(1, 'トーン', 31, { me: true })], me: { rank: 1, value: 31, jobId: 'mage' } },
   }
   const ranking = (over) => render(React.createElement(RankingView, {
@@ -358,6 +358,7 @@ try {
   check('ランキング：読みこみ中・失敗・まだ誰もいない時の表示',
     ranking({ status: 'loading', boards: null }).includes('読みこみ中') && ranking({ status: 'error', boards: null }).includes('もう一度')
     && ranking({ boards: { floor: { top: [], me: null }, level: { top: [], me: null } } }).includes('まだ誰ものっていない'))
+  check('ランキング：自分の記録も、順位があれば押せる（ゲストは押せない）', /<button[^>]*class="ranking-mine"/.test(rankFloor) && /<div class="ranking-mine"/.test(rankGuest))
   check('ランキング：行を押すとプロフィールが開くボタンになっている', /<button[^>]*class="ranking-row me[^>]*aria-label="2位 トーン のプロフィール"/.test(rankFloor))
 
   // プロフィール画面

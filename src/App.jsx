@@ -320,7 +320,10 @@ export default function App() {
         )}
         {/* 人のプロフィール（今の画面に重ねる。閉じれば元の画面にそのまま復帰） */}
         {atBase && profileId && (
-          <ProfileScreen key={profileId} id={profileId} onBack={() => setProfileId(null)} onOpenDictionary={() => setShowDictionary(true)} />
+          <ProfileScreen
+            key={profileId} id={profileId} onBack={() => setProfileId(null)}
+            onEdit={() => { setProfileId(null); setScreen('account') }} onOpenDictionary={() => setShowDictionary(true)}
+          />
         )}
         {/* 用語辞典（メイン領域内の最前面オーバーレイ。閉じれば元の画面にそのまま復帰） */}
         {showDictionary && <GlossaryDictionary onBack={() => setShowDictionary(false)} />}

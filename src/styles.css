@@ -1725,6 +1725,7 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   padding: 8px 10px;
   background: var(--panel2);
   border: 1px solid var(--accent);
+  text-align: left;
 }
 .ranking-mine-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .ranking-mine-label { font-size: 11px; color: var(--muted); }
@@ -1769,6 +1770,7 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   overflow-wrap: anywhere;
 }
 .profile-actions { display: flex; gap: 6px; margin-top: 8px; }
+.profile-actions .select-btn { text-align: center; color: var(--accent); }
 .profile-view .section-label { margin: 14px 0 6px; }
 .profile-jobs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .profile-job {

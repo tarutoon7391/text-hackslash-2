@@ -126,7 +126,7 @@ export function createMemoryStore({ now = () => Date.now() } = {}) {
     async getRank(board, userId) {
       const me = records.get(userId)
       if (!me) return null
-      return { rank: [...records.values()].filter((o) => o[board] > me[board]).length + 1, value: me[board], jobId: me.jobId }
+      return { id: users.get(userId).publicId, rank: [...records.values()].filter((o) => o[board] > me[board]).length + 1, value: me[board], jobId: me.jobId }
     },
     async getProfile(userId) {
       const r = records.get(userId)

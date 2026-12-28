@@ -187,6 +187,9 @@ console.log('\n====== 4. プロフィール ======')
   check('その公開IDで、ログインしていなくてもプロフィールが見られる', r.status === 200 && got.name === 'あおい' && got.floor === 9 && got.profile.comment === '火の 剣士です')
   check('プロフィールに、セーブ全体・パスワード・秘密の質問・運営かどうかは入っていない',
     Object.keys(got).sort().join() === 'floor,icon,id,name,profile' && Object.keys(got.profile).sort().join() === 'comment,equipment,jobId,levels' && !/かばん|scrypt|password|secret|admin|nameKey|"userId"/.test(text))
+  const own = await (await fetch(`${baseP}/profile?id=${row.id}`, { headers: { Cookie: cookieP } })).json()
+  const mineRow = (await (await fetch(`${baseP}/ranking`, { headers: { Cookie: cookieP } })).json()).boards.level.me
+  check('自分のプロフィールだけ、自分の印が付く。自分の順位にも公開IDが付く', own.me === true && !('me' in got) && mineRow.id === publicId)
   const statuses = await Promise.all(['', '?id=1', '?id=あおい', '?name=あおい', `?id=${crypto.randomUUID()}`, "?id=' OR 1=1"].map(async (q) => (await fetch(`${baseP}/profile${q}`)).status))
   check('名前・連番・でたらめなIDでは引けない（404）', statuses.every((s) => s === 404), statuses.join())
   serverP.close()

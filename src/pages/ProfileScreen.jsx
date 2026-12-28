@@ -44,7 +44,7 @@ function EquipCard({ label, item, level, onOpenDictionary }) {
 
 // 見た目だけ（通信はしない。描画テストからも使う）
 //   status：loading | ready | error | missing／data：サーバーの答え（{ id, name, floor, icon, profile }）
-//   actions：自己紹介の下に置くボタン（あとでフレンド登録などを置く場所。無ければ何も出さない）
+//   actions：自己紹介の下に置くボタン（自分のプロフィールなら編集、あとでほかの人にはフレンド登録などを置く場所。無ければ何も出さない）
 export function ProfileView({ status, data = null, actions = null, onBack, onRetry, onOpenDictionary }) {
   const profile = data ? cleanProfile(data.profile) : null
   const level = profile ? profile.levels[profile.jobId] : 1
@@ -111,7 +111,8 @@ export function ProfileView({ status, data = null, actions = null, onBack, onRet
 const api = createAccountApi()
 
 // 公開IDのプロフィールを取ってきて出す（別の人を開く時は、呼ぶ側で key を変えて作り直す）
-export default function ProfileScreen({ id, ...props }) {
+// onEdit：自分のプロフィールの時だけ出る「変える」ボタンを押した時（アカウント画面へ）
+export default function ProfileScreen({ id, onEdit = null, ...props }) {
   const [state, setState] = useState({ status: 'loading', data: null })
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
@@ -129,5 +130,8 @@ export default function ProfileScreen({ id, ...props }) {
     setState({ status: 'loading', data: null })
     setAttempt((n) => n + 1)
   }
-  return <ProfileView {...props} {...state} onRetry={retry} />
+  const actions = state.data?.me && onEdit
+    ? <button type="button" className="select-btn" onClick={onEdit}>自己紹介・アイコンを変える</button>
+    : null
+  return <ProfileView {...props} {...state} actions={actions} onRetry={retry} />
 }

@@ -10,7 +10,7 @@
 //   PUT  /save     {baseRev, data}   → 200 {rev, updatedAt}／409（別の端末が先に保存していた）
 //
 //   GET  /ranking                    → 200 {boards:{floor, level}}（登録していない人も見られる。ログイン中なら自分の順位も付く）
-//   GET  /profile?id=公開ID          → 200 {id, name, floor, icon, profile}／404（ランキングにのっている人だけ。登録していない人も見られる）
+//   GET  /profile?id=公開ID          → 200 {id, name, floor, icon, profile}（自分なら me: true も）／404（ランキングにのっている人だけ。登録していない人も見られる）
 //
 // パスワードを忘れた時の救済：
 //   POST /register には secretQuestion（質問のID）と secretAnswer（答え）も要る
@@ -153,6 +153,12 @@ export function createApiHandler({
   const fakeQuestionFor = (nameKey) => {
     const digest = crypto.createHmac('sha256', String(fakeSeed)).update(nameKey).digest()
     return SECRET_QUESTION_IDS[digest[0] % SECRET_QUESTION_IDS.length]
+  }
+
+  // ログインしていなくても使えるAPI用：ログイン中ならその印、いなければ null（エラーにしない）
+  async function optionalSession(store, req) {
+    const token = readCookie(req.headers.cookie, SESSION_COOKIE)
+    return token ? store.findSession(hashToken(token)) : null
   }
 
   // ランキングの上位（みんなに同じものを返すので、少しの間おぼえておく。記録が変わったら捨てる）
@@ -351,14 +357,13 @@ export function createApiHandler({
 
     // ランキング：外に出すのは、公開ID・順位・名前・数字・職業・アイコンだけ（データベースの連番は出さない）
     'GET /ranking': async (store, req, res) => {
-      const token = readCookie(req.headers.cookie, SESSION_COOKIE)
-      const session = token ? await store.findSession(hashToken(token)) : null
+      const session = await optionalSession(store, req)
       const top = await topRanking(store)
       const boards = {}
       for (const board of RANKING_BOARD_IDS) {
         boards[board] = {
           top: top[board].map(({ userId, ...row }) => (session && userId === session.userId ? { ...row, me: true } : row)),
-          me: session ? await store.getRank(board, session.userId) : null,
+          me: session ? await store.getRank(board, session.userId) : null, // 自分の行と同じく、公開IDも付いている
         }
       }
       send(res, 200, { boards })
@@ -370,7 +375,9 @@ export function createApiHandler({
       const user = await store.findUserByPublicId(query.get('id'))
       const found = user ? await store.getProfile(user.id) : null
       if (!found) throw new HttpError(404, 'no_profile')
-      send(res, 200, { id: user.publicId, name: user.name, floor: found.floor, icon: found.icon, profile: found.profile })
+      const session = await optionalSession(store, req)
+      const me = session?.userId === user.id
+      send(res, 200, { id: user.publicId, name: user.name, floor: found.floor, icon: found.icon, profile: found.profile, ...(me ? { me: true } : {}) })
     },
   }
 

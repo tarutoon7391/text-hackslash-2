@@ -204,11 +204,11 @@ export function createPgStore(pool) {
     async getRank(board, userId) {
       const { col } = RECORD_COLUMNS[board]
       const { rows } = await q(
-        `SELECT me.${col} AS value, me.job_id, (SELECT count(*) FROM th2_records o WHERE o.${col} > me.${col}) + 1 AS rank
-         FROM th2_records me WHERE me.user_id = $1`,
+        `SELECT me.${col} AS value, me.job_id, u.public_id, (SELECT count(*) FROM th2_records o WHERE o.${col} > me.${col}) + 1 AS rank
+         FROM th2_records me JOIN th2_users u ON u.id = me.user_id WHERE me.user_id = $1`,
         [userId],
       )
-      return rows[0] ? { rank: Number(rows[0].rank), value: rows[0].value, jobId: rows[0].job_id ?? null } : null
+      return rows[0] ? { id: rows[0].public_id, rank: Number(rows[0].rank), value: rows[0].value, jobId: rows[0].job_id ?? null } : null
     },
     // ほかの人に見せるプロフィールの控え（まだ記録が無ければ null）
     async getProfile(userId) {

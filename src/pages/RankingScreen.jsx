@@ -49,6 +49,7 @@ export function RankingView({ status, boards = null, account, deepestFloor = 1, 
   const rows = current?.top || []
   // 自分の記録：順位が付いていればサーバーの数字（一覧と同じもの）、まだならこの端末の数字
   const ranked = loggedIn ? current?.me : null
+  const MineBox = ranked ? 'button' : 'div' // 順位が付いていれば、押すと自分のプロフィールが開く
   const localJob = topJobOf(jobLevels)
   const mine = ranked || (board === 'floor'
     ? { value: deepestFloor, jobId: null }
@@ -69,14 +70,14 @@ export function RankingView({ status, boards = null, account, deepestFloor = 1, 
           ))}
         </div>
 
-        <div className="ranking-mine">
+        <MineBox className="ranking-mine" {...(ranked ? { type: 'button', 'aria-label': '自分のプロフィール', onClick: () => onOpenProfile(ranked.id) } : {})}>
           <ProfileIcon icon={profileIcon} name={loggedIn ? account.name : null} size={40} />
           <div className="ranking-mine-text">
             <span className="ranking-mine-label">自分の記録</span>
             <span className="ranking-mine-rank">{ranked ? `${ranked.rank}位` : loggedIn ? '順位はまだ無い' : 'ゲスト（順位なし）'}</span>
           </div>
           <RankingValue board={board} value={mine.value} jobId={mine.jobId} />
-        </div>
+        </MineBox>
         {!loggedIn && (
           <button type="button" className="select-btn ranking-join" onClick={onOpenAccount}>登録・ログインするとランキングにのる</button>
         )}
