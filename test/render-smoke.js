@@ -70,12 +70,12 @@ try {
   check('テスト用ドロップに武器がある', items.some((it) => it.slot === 'weapon'))
 
   // フックはコンポーネント内でしか呼べないため、ラッパー経由で実体を渡す
-  function EquipmentWrapper({ initialTab = null }) {
+  function EquipmentWrapper(props) {
     const equipment = useEquipmentState()
     return React.createElement(EquipmentScreen, {
       jobId: 'swordsman',
       jobLevel: 3,
-      initialTab,
+      ...props,
       items,
       equipment,
       shards: { 1: 5, 2: 2 },
@@ -88,18 +88,22 @@ try {
   }
   const closedHtml = render(React.createElement(EquipmentWrapper))
   check('装備の一覧は最初は閉じている（種別ボタンだけ出る）',
-    closedHtml.includes('持っている装備') && (closedHtml.match(/aria-expanded="false"/g) || []).length === 3 && !closedHtml.includes('equip-item-card') && !closedHtml.includes('equip-filter'))
+    closedHtml.includes('持っている装備') && (closedHtml.match(/aria-expanded="false"/g) || []).length === 3 && !closedHtml.includes('equip-cell') && !closedHtml.includes('equip-filter'))
   const eqHtml = render(React.createElement(EquipmentWrapper, { initialTab: 'weapon' }))
-  check('開いた種別だけが開いた印になる', (eqHtml.match(/aria-expanded="true"/g) || []).length === 1 && eqHtml.includes('equip-item-card'))
+  check('開いた種別だけが開いた印になる', (eqHtml.match(/aria-expanded="true"/g) || []).length === 1 && eqHtml.includes('equip-cell'))
   check('装備管理画面が描画できる', eqHtml.includes('装備・アイテム'))
   check('4スロットが表示される',
     ['武器', '防具', 'アクセ1', 'アクセ2'].every((label) => eqHtml.includes(label)))
   check('ステータス合計が表示される', eqHtml.includes('装備込み') && eqHtml.includes('会心'))
   check('種別タブが表示される', eqHtml.includes('武器（') && eqHtml.includes('防具（') && eqHtml.includes('アクセ（'))
   check('合成素材（欠片）の所持数が表示される', eqHtml.includes('合成素材') && eqHtml.includes('ランク1 ×5'))
-  check('一覧に合成ボタンがある', eqHtml.includes('⚒ 合成'))
+  check('装備の一覧は小さなマスで並び、職業で使えない武器は薄くなる',
+    (eqHtml.match(/class="equip-cell /g) || []).length === items.filter((it) => it.slot === 'weapon').length && eqHtml.includes('equip-grid') && / blocked"/.test(eqHtml) && !eqHtml.includes('equip-info'))
+  const pickedHtml = render(React.createElement(EquipmentWrapper, { initialTab: 'weapon', initialPickedId: items.find((it) => it.name === 'なめし革の剣').id }))
+  check('マスを選ぶと、情報のパネルに名前・属性・ボタンが出る',
+    ['equip-info', '無属性', '装備する', '⚒ 合成', '>詳細<', 'コモン'].every((t) => pickedHtml.includes(t)) && (pickedHtml.match(/ picked"/g) || []).length === 1)
   check('職業レベルが表示される', eqHtml.includes('剣士 Lv3'))
-  check('初期装備（無属性）が描画できる', eqHtml.includes('なめし革の剣') && eqHtml.includes('無属性'))
+  check('初期装備（無属性）が描画できる', eqHtml.includes('なめし革の剣') && eqHtml.includes('equip-cell elem-none'))
 
   // 所持ゼロでも落ちない
   function EmptyWrapper() {

@@ -791,7 +791,59 @@ button:disabled { opacity: 0.4; cursor: default; }
 }
 .equip-tab.selected { border-color: var(--accent); background: var(--panel2); color: var(--text); }
 
-.equip-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.equip-list { margin-top: 8px; }
+/* 横4つの小さなマス。枠の色＝レア度、数字の色＝属性 */
+.equip-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.equip-cell {
+  position: relative;
+  height: 66px;
+  padding: 0 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: var(--panel);
+  border: 1px solid var(--rarity);
+  overflow: hidden;
+}
+.equip-cell.picked { background: var(--panel2); box-shadow: 0 0 10px var(--rarity), inset 0 0 0 2px var(--rarity); }
+.equip-cell.blocked { opacity: 0.4; }
+.equip-cell.blocked.picked { opacity: 0.75; }
+.equip-cell-icon { font-size: 28px; line-height: 1; }
+.equip-cell-stat {
+  max-width: 100%;
+  font-size: 11px;
+  font-weight: bold;
+  line-height: 1.2;
+  color: var(--elem-color);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.equip-cell-mark {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  padding: 0 4px;
+  font-size: 10px;
+  font-weight: bold;
+  color: #1a1500;
+  background: var(--accent);
+}
+.equip-cell-plus { position: absolute; top: 3px; right: 4px; font-size: 10px; font-weight: bold; color: var(--special); }
+/* マスをタップした時に一覧の下へ出る情報のパネル（一覧の枠が縮むだけで、マスは隠さない） */
+.equip-info {
+  flex: 0 0 auto;
+  max-height: 55%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px 12px;
+  background: var(--panel);
+  border-top: 2px solid var(--line);
+}
+.equip-info-side { display: flex; align-items: center; gap: 4px; flex-shrink: 0; margin-left: 8px; }
+.equip-info-close { width: 40px; height: 36px; margin: -8px -8px -8px 0; background: none; border: 0; font-size: 18px; color: var(--muted); }
 .equip-badge {
   font-size: 9px;
   color: #1a1500;
@@ -836,7 +888,6 @@ button:disabled { opacity: 0.4; cursor: default; }
   padding: 10px 12px 20px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
 }
 .equip-picker-list > * { flex-shrink: 0; }
 .equip-picker-empty { margin: auto 0; text-align: center; font-size: 14px; }
@@ -1239,7 +1290,8 @@ body::after {
 /* 欠片チップ・合成ボタン */
 .shard-chip { cursor: default; border-left-color: var(--accent); color: var(--accent); }
 .quick-equip-btn.fusion, .equip-action-btn.fusion { border-color: var(--special); color: var(--special); }
-.quick-equip-btn.fusion { flex: 0 0 84px; }
+.quick-equip-btn.fusion { flex: 0 0 76px; }
+.quick-equip-btn.detail { flex: 0 0 56px; border-color: var(--line); }
 .quick-equip-btn.fusion:hover, .quick-equip-btn.fusion:active { background: #ffdd0022; box-shadow: 0 0 8px var(--special); }
 
 /* 合成画面 */
