@@ -2,7 +2,9 @@
 // - 行動はSPD順に1体ずつ処理し、行動中のキャラを緑の蛍光ハイライトで表示
 // - 被弾したキャラのパネルはシェイクアニメーション
 // - コマンドは「こうげき／スキル／逃げる」の3択フロー
-import { useRef, useState } from 'react'
+// - 勝ったら、もらった物をテキストで1行ずつ流す（結果画面は無い）。流し終わったら、次の階へ進むボタンが出る
+//   勝ったあとの状態は battle.win に持つ：{ ready（流し終わったか）, joinOffer, joinState: 'offer'｜'joined'｜'declined'｜null }
+import { useEffect, useRef, useState } from 'react'
 import { ELEMENTS, getElementDef } from '../data/elements.js'
 import { ENEMIES } from '../data/enemies.js'
 import { DUNGEON_CONFIG } from '../data/dungeonConfig.js'
@@ -25,6 +27,9 @@ import { STATUS_EFFECT_COLORS } from '../data/statusEffectColors.js'
 import { ELEMENT_COLORS } from '../data/colorPalette.js'
 import { GLOSSARY_BY_TERM } from '../data/glossary.js'
 import { renderGlossaryText } from '../utils/glossaryText.js'
+import { joinAnswerLine } from '../systems/battleReport.js'
+
+const WIN_LINE_MS = 260 // 勝ったあと、テキストを1行ずつ流す間隔
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -82,7 +87,9 @@ function EffectIcons({ combatant, onAilmentTap }) {
   return <div className="effect-row">{items}</div>
 }
 
-export default function BattleScreen({ battle, setBattle, onExit, onOpenDictionary }) {
+// onWin(battle)：勝った時に1回だけ呼ぶ。ごほうびを受け取り、流すテキスト {lines, joinOffer} を返してもらう
+// onJoin(monster)：「仲間にする」を選んだ／onNext：次の階へ／onLobby：ロビーへ（勝ったあと・敗北・逃走）
+export default function BattleScreen({ battle, setBattle, floor = null, onWin, onJoin, onNext, onLobby, onOpenDictionary }) {
   const [showLog, setShowLog] = useState(false)
   const [uiMode, setUiMode] = useState('menu')          // 'menu' | 'skillList'
   const [selectedSkillId, setSelectedSkillId] = useState(null) // 白枠選択中のスキル
@@ -134,6 +141,9 @@ export default function BattleScreen({ battle, setBattle, onExit, onOpenDictiona
   const [sePopup, setSePopup] = useState(null) // 状態異常アイコンの詳細ポップアップ
   const [toast, setToast] = useState(null)
   const busyRef = useRef(false)
+  const onWinRef = useRef(onWin) // 行動の処理は何秒か続くので、終わった時点で最新のものを呼ぶ
+  onWinRef.current = onWin
+  const logRef = useRef(null)
 
   const p = battle.player
   const e = battle.enemy
@@ -148,7 +158,27 @@ export default function BattleScreen({ battle, setBattle, onExit, onOpenDictiona
   const ended = battle.phase === 'ended'
   const extraTurn = battle.phase === 'extraInput'
 
+  // 勝ったあと：もらった物を流している途中か、流し終わったか、仲間にするかの返事待ちか
+  const won = battle.result === 'win'
+  const win = battle.win || null
+  const winReady = won && Boolean(win?.ready)
+  const joinState = win?.joinState || null
+
   const refresh = () => setBattle({ ...battle })
+
+  // 勝ったあとのテキストが枠より多い時は、いつも一番新しい行が見えるように送る
+  useEffect(() => {
+    if (won && logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight
+  }, [won, winReady, battle.log.length])
+
+  // 仲間にするかの返事（1回だけ）
+  const answerJoin = (accept) => {
+    if (win?.joinState !== 'offer') return
+    win.joinState = accept ? 'joined' : 'declined'
+    if (accept) onJoin?.(win.joinOffer)
+    battle.log.push({ turn: battle.turn, ...joinAnswerLine(win.joinOffer.name, accept) })
+    refresh()
+  }
 
   const resetSelection = () => {
     setUiMode('menu')
@@ -249,6 +279,17 @@ export default function BattleScreen({ battle, setBattle, onExit, onOpenDictiona
     }
 
     setActiveActor(null)
+    if (battle.result === 'win') {
+      // ごほうびはここで全部受け取り済みになる。あとはテキストを流すだけ
+      const { lines, joinOffer } = onWinRef.current?.(battle) || { lines: [], joinOffer: null }
+      battle.win = { ready: false, joinOffer, joinState: joinOffer ? 'offer' : null }
+      for (const line of lines) {
+        battle.log.push({ turn: battle.turn, ...line })
+        refresh()
+        await sleep(WIN_LINE_MS)
+      }
+      battle.win.ready = true
+    }
     setBusy(false)
     busyRef.current = false
     refresh()
@@ -360,7 +401,10 @@ export default function BattleScreen({ battle, setBattle, onExit, onOpenDictiona
 
   const enemyTargetable = targeting && ['attack', 'skill'].includes(targeting.kind)
   const playerTargetable = targeting?.kind === 'skillAlly'
-  const recentLog = battle.log.slice(-5)
+  // ふだんは直近5行。勝ったあとは、「倒した！」から後ろを全部出す
+  const recentLog = won ? battle.log.slice(battle.winLogStart ?? -5) : battle.log.slice(-5)
+  // 起き上がって仲間になりたそうにしている間（と仲間になったあと）は、倒れた敵の絵をもう一度出す
+  const risen = winReady && (joinState === 'offer' || joinState === 'joined')
 
   return (
     <div className="battle">
@@ -387,7 +431,7 @@ export default function BattleScreen({ battle, setBattle, onExit, onOpenDictiona
               <EffectIcons combatant={e} onAilmentTap={onAilmentTap} />
             </div>
             {/* 被弾中（shakes.enemy）はドット絵を点滅。倒した時は消滅演出を優先 */}
-            <div className={`enemy-sprite ${e.stats.hp <= 0 ? 'defeated' : shakes.enemy ? 'hit' : ''} ${enemyDef.isBoss ? 'boss' : ''}`}>
+            <div className={`enemy-sprite ${risen ? 'risen' : e.stats.hp <= 0 ? 'defeated' : shakes.enemy ? 'hit' : ''} ${enemyDef.isBoss ? 'boss' : ''}`}>
               {/* idle：待機アニメ（2コマ目がある絵＝ボスは、2コマを交互に出す） */}
               <PixelSprite enemyDef={enemyDef} element={e.element} idle />
               {/* 攻撃演出：敵の絵の上に重ねてコマ送り再生 */}
@@ -416,9 +460,9 @@ export default function BattleScreen({ battle, setBattle, onExit, onOpenDictiona
       </div>
 
       {/* 直近ログ */}
-      <div className="log-recent" onClick={() => setShowLog(true)}>
+      <div ref={logRef} className={`log-recent ${won ? 'won' : ''}`} onClick={() => setShowLog(true)}>
         {recentLog.map((l, i) => (
-          <div key={i} className={`log-line log-${l.kind}`}>{l.text}</div>
+          <div key={i} className={`log-line log-${l.kind}`} style={l.color ? { color: l.color } : undefined}>{l.text}</div>
         ))}
         <div className="log-hint">▸</div>
       </div>
@@ -497,12 +541,12 @@ export default function BattleScreen({ battle, setBattle, onExit, onOpenDictiona
         </div>
       )}
 
-      {/* コマンド4ボタン（常時表示） */}
-      {!ended && (
+      {/* コマンド（勝ったあとテキストを流している間も、押せない状態で残す。画面の高さがガタつかないように） */}
+      {(!ended || (won && !winReady)) && (
         <div className="command-area">
           {targeting && <TargetSelector onCancel={() => setTargeting(null)} />}
           <ActionMenu
-            disabled={busy || Boolean(targeting)}
+            disabled={busy || ended || Boolean(targeting)}
             onAttack={() => { resetSelection(); startTargeting('attack') }}
             onSkills={() => { setUiMode(uiMode === 'skillList' ? 'menu' : 'skillList'); setSelectedSkillId(null) }}
             onEscape={onEscape}
@@ -510,19 +554,32 @@ export default function BattleScreen({ battle, setBattle, onExit, onOpenDictiona
         </div>
       )}
 
-      {/* 決着 */}
-      {ended && (
+      {/* 勝ったあと：起き上がった敵がいれば先に返事を選び、それから次の階へ */}
+      {winReady && (
+        <div className="result-area win-actions">
+          {joinState === 'offer' ? (
+            <>
+              <button className="start-btn" onClick={() => answerJoin(true)}>仲間にする</button>
+              <button className="back-btn" onClick={() => answerJoin(false)}>見送る</button>
+            </>
+          ) : (
+            <>
+              <button className="start-btn" onClick={onNext}>{floor != null ? `${floor + 1}階へ進む` : '次の階へ進む'}</button>
+              <button className="back-btn" onClick={onLobby}>ロビーに戻る</button>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* 負け・逃走・引き分け */}
+      {ended && !won && (
         <div className="result-area">
           <div className={`result-banner ${battle.result}`}>
-            {battle.result === 'win' && '🎉 勝利！'}
             {battle.result === 'lose' && '💀 敗北…'}
             {battle.result === 'escape' && '🏃 逃げ出した'}
             {battle.result === 'draw' && '⏱️ 引き分け'}
           </div>
-          {/* 勝利ならドロップ結果へ、それ以外はロビーへ（遷移先の判断はApp側） */}
-          <button className="start-btn" onClick={onExit}>
-            {battle.result === 'win' ? 'けっかへ' : 'ロビーに戻る'}
-          </button>
+          <button className="start-btn" onClick={onLobby}>ロビーに戻る</button>
         </div>
       )}
 
@@ -584,7 +641,7 @@ export default function BattleScreen({ battle, setBattle, onExit, onOpenDictiona
             <h3>戦闘ログ</h3>
             <div className="log-history">
               {battle.log.map((l, i) => (
-                <div key={i} className={`log-line log-${l.kind}`}>
+                <div key={i} className={`log-line log-${l.kind}`} style={l.color ? { color: l.color } : undefined}>
                   <span className="log-turn">T{l.turn}</span> {l.text}
                 </div>
               ))}

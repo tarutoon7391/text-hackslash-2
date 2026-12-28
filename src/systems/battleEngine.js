@@ -771,6 +771,7 @@ function checkBattleEnd(battle) {
   }
   if (battle.enemy.stats.hp <= 0) {
     battle.result = 'win'
+    battle.winLogStart = battle.log.length // 勝ったあとの画面は、ここから後ろのテキストを全部出す
     addLog(battle, `🎉 ${battle.enemy.name} を倒した！勝利！`, 'system')
   } else if (battle.player.stats.hp <= 0) {
     battle.result = 'lose'

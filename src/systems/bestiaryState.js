@@ -92,7 +92,7 @@ function bump(entries, speciesId, key) {
 export const recordSeen = (entries, speciesId) => bump(entries, speciesId, 'seen')
 // 倒した（戦闘に勝った時に1回）
 export const recordDefeated = (entries, speciesId) => bump(entries, speciesId, 'defeated')
-// 仲間にした（リザルトで「仲間にする」を選んだ時に1回）
+// 仲間にした（勝ったあとに「仲間にする」を選んだ時に1回）
 export const recordRecruited = (entries, speciesId) => bump(entries, speciesId, 'recruited')
 
 // 今いる仲間を図鑑に反映する（図鑑が無かった頃に仲間にした分の穴埋め）

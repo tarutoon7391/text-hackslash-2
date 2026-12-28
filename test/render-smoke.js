@@ -3,7 +3,7 @@
 // 初期描画がクラッシュしないことを確認する（タップ操作後の分岐は対象外）
 // - ロビー（App）
 // - 装備管理画面（ドロップ品あり・スロット/タブ/合成素材）
-// - 合成画面／勝利リザルト
+// - 合成画面／勝った時のテキスト（結果画面は無い）
 
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -113,9 +113,9 @@ try {
   check('所持ゼロでも描画できる', emptyHtml.includes('ドロップを集めよう'))
 
   // ============================================================
-  console.log('\n====== 3. 合成画面／勝利リザルト ======')
+  console.log('\n====== 3. 合成画面／勝った時のテキスト ======')
   const { default: FusionScreen } = await server.ssrLoadModule('/src/components/equipment/FusionScreen.jsx')
-  const { default: LootResultScreen } = await server.ssrLoadModule('/src/components/dungeon/LootResultScreen.jsx')
+  const { buildWinLines, joinAnswerLine } = await server.ssrLoadModule('/src/systems/battleReport.js')
 
   const weapons = items.filter((it) => it.slot === 'weapon')
   const base = { ...weapons[0], plus: 2, plusExp: 5 }
@@ -140,23 +140,22 @@ try {
   check('防具・素材ゼロでも合成画面が描画できる',
     armorFusion.includes('欠片を持っていない') && armorFusion.includes('親にできる装備がない') && !armorFusion.includes('残すスキル'))
 
-  const lootWithItem = render(React.createElement(LootResultScreen, {
-    result: { floor: 5, item: weapons[0], shards: { tier: 1, count: 7 }, exp: 105, levelBefore: 2, levelAfter: 4 },
-    jobName: '剣士', onNext: () => {}, onLobby: () => {}, onOpenDictionary: () => {},
-  }))
-  check('リザルト：経験値・レベルアップ・欠片・装備が出る',
-    lootWithItem.includes('+105') && lootWithItem.includes('Lv2 → Lv4') && lootWithItem.includes('×7') && lootWithItem.includes('装備ドロップ'))
-  const lootNoItem = render(React.createElement(LootResultScreen, {
-    result: { floor: 2, item: null, shards: { tier: 1, count: 2 }, exp: 16, levelBefore: 1, levelAfter: 1 },
-    jobName: '剣士', onNext: () => {}, onLobby: () => {}, onOpenDictionary: () => {},
-  }))
+  const texts = (over) => buildWinLines({ jobName: '剣士', exp: 16, levelBefore: 1, levelAfter: 1, shards: { tier: 1, count: 2 }, ...over }).map((l) => l.text)
+  check('勝った時のテキスト：ふつうの勝ちは2行だけ（経験値と欠片）',
+    texts({}).length === 2 && texts({})[0] === '剣士 は経験値を 16 手に入れた' && texts({})[1].includes('ランク1）を 2個 拾った'))
+  const lootWithItem = texts({ item: weapons[0], shards: { tier: 1, count: 7 }, exp: 105, levelBefore: 2, levelAfter: 4 })
+  check('勝った時のテキスト：レベルアップと装備は、あった時だけ1行ずつ増える',
+    lootWithItem.length === 4 && lootWithItem.some((x) => x.includes('Lv4 に上がった')) && lootWithItem.some((x) => x.includes(weapons[0].name) && x.includes(`ATK+${weapons[0].atk}`)))
+  check('勝った時のテキスト：防具・アクセでも作れる', items.filter((it) => it.slot !== 'weapon').every((it) => texts({ item: it })[2].includes(it.name) && !/undefined|NaN/.test(texts({ item: it })[2])))
   const fireBook = (await server.ssrLoadModule('/src/data/skills_elemental.js')).SKILLS_ELEMENTAL.find((sk) => sk.element === 'fire')
-  const lootBook = render(React.createElement(LootResultScreen, {
-    result: { floor: 2, item: null, shards: { tier: 1, count: 2 }, book: fireBook.id, exp: 16, levelBefore: 1, levelAfter: 1 },
-    jobName: '剣士', onNext: () => {}, onLobby: () => {}, onOpenDictionary: () => {},
-  }))
-  check('リザルト：スキルの書が出る', lootBook.includes('スキルの書を拾った') && lootBook.includes(`${fireBook.name}の書`))
-  check('リザルト：装備なしでも描画できる', lootNoItem.includes('装備は落ちなかった') && !lootNoItem.includes('レベルアップ'))
+  check('勝った時のテキスト：スキルの書・図鑑・色違い', (() => {
+    const list = texts({ book: fireBook.id, bestiaryNew: { name: 'ヒノコ' }, variant: 'rare' })
+    return list.length === 5 && list[0].includes('レア個体') && list.some((x) => x.includes(`${fireBook.name}の書`)) && list.some((x) => x.includes('ヒノコ を図鑑に登録'))
+  })())
+  check('勝った時のテキスト：仲間がいれば一緒に書き、レベルアップも出る', (() => {
+    const list = texts({ ally: { name: 'ヒノコ', levelBefore: 1, levelAfter: 2 } })
+    return list[0] === '剣士 と ヒノコ は経験値を 16 手に入れた' && list[1].includes('ヒノコ は Lv2 に上がった')
+  })())
 
   // ============================================================
   console.log('\n====== 4. 仲間モンスター ======')
@@ -172,20 +171,35 @@ try {
     render(React.createElement(MonsterScreen, { monsters: [], onRelease: () => {}, onBack: () => {} })).includes('まだ仲間がいない'))
   const menuHtml = render(React.createElement(ActionMenu, { disabled: false, onAttack() {}, onSkills() {}, onEscape() {} }))
   check('戦闘コマンドは3つ（仲間にするは無い）', (menuHtml.match(/<button/g) || []).length === 3 && !menuHtml.includes('仲間にする'))
-  const lootWith = (extra, props = {}) => render(React.createElement(LootResultScreen, {
-    result: { floor: 3, item: null, shards: { tier: 1, count: 2 }, exp: 17, levelBefore: 1, levelAfter: 1, ...extra },
-    jobName: '剣士', hp: 50, maxHp: 104, onNext: () => {}, onLobby: () => {}, onOpenDictionary: () => {}, ...props,
-  }))
-  const offer = lootWith({ joinOffer: mon, joinState: 'offer' })
-  check('リザルト：起き上がった敵に「仲間にする／見送る」が出る',
-    offer.includes('仲間になりたそうにこちらを見ている') && offer.includes('火の魔獣') && offer.includes('>仲間にする<') && offer.includes('>見送る<') && offer.includes('勝利') && offer.includes('50/104'))
-  const offerFull = lootWith({ joinOffer: mon, joinState: 'offer' }, { boxFull: true })
-  check('リザルト：仲間が満員だと仲間にできない', offerFull.includes('仲間が満員で連れていけない') && /<button[^>]*disabled[^>]*>仲間にする</.test(offerFull))
-  const joined = lootWith({ joinOffer: mon, joinState: 'joined' })
-  check('リザルト：仲間にした後の表示', joined.includes('が仲間になった！') && !joined.includes('>見送る<'))
-  const declined = lootWith({ joinOffer: mon, joinState: 'declined' })
-  check('リザルト：見送った後の表示', declined.includes('去っていった') && !declined.includes('>仲間にする<'))
-  check('リザルト：起き上がらなければ何も出ない', !lootWith({}).includes('join-offer'))
+  check('勝った時のテキスト：起き上がった敵の名前とステータスが出る', (() => {
+    const list = texts({ joinOffer: mon })
+    return list.some((x) => x.includes('火の魔獣 が起き上がり、仲間になりたそうにこちらを見ている')) && list.some((x) => x.includes('HP73／ATK8'))
+  })())
+  check('勝った時のテキスト：仲間が満員なら、連れていけないと伝える', texts({ joinOffer: mon, boxFull: true }).some((x) => x.includes('仲間が満員で連れていけない')))
+  check('仲間にする・見送るの返事のテキスト', joinAnswerLine('火の魔獣', true).text.includes('仲間になった') && joinAnswerLine('火の魔獣', false).text.includes('去っていった'))
+  // 勝ったあとの戦闘画面
+  const { default: WinBattleScreen } = await server.ssrLoadModule('/src/components/BattleScreen.jsx')
+  const { createBattle: createWinBattle } = await server.ssrLoadModule('/src/systems/battleEngine.js')
+  const { generateEnemy: enemyForWin } = await server.ssrLoadModule('/src/systems/enemyGenerator.js')
+  const wonHtml = (win, extra = {}) => {
+    const battle = createWinBattle({ jobId: 'swordsman', weapon: weapons.find((w) => w.weaponType === 'sword') || weapons[0], enemyDef: enemyForWin({ floor: 3 }), seed: 1 })
+    battle.enemy.stats.hp = 0
+    battle.result = 'win'
+    battle.phase = 'ended'
+    battle.winLogStart = battle.log.length
+    battle.log.push({ turn: 1, text: '敵を倒した！勝利！', kind: 'system' }, ...buildWinLines({ jobName: '剣士', exp: 16, levelBefore: 1, levelAfter: 2, shards: { tier: 1, count: 2 }, item: weapons[0], book: fireBook.id, bestiaryNew: { name: 'ヒノコ' }, ...extra }))
+    battle.win = win
+    return render(React.createElement(WinBattleScreen, { battle, setBattle() {}, floor: 3, onWin() {}, onJoin() {}, onNext() {}, onLobby() {}, onOpenDictionary() {} }))
+  }
+  const wonDone = wonHtml({ ready: true, joinOffer: null, joinState: null })
+  check('勝ったあと：もらった物が全部テキストに出て、次の階とロビーのボタンが出る（「けっかへ」は無い）',
+    ['勝利！', '経験値を 16', 'Lv2 に上がった', '欠片', `${fireBook.name}の書`, weapons[0].name, '図鑑に登録'].every((x) => wonDone.includes(x)) && wonDone.includes('>4階へ進む<') && wonDone.includes('>ロビーに戻る<') && !wonDone.includes('けっかへ') && !wonDone.includes('>こうげき<'))
+  const wonTyping = wonHtml({ ready: false, joinOffer: null, joinState: null })
+  check('勝ったあと：テキストを流している間は、次へのボタンを出さず、コマンドは押せない', !wonTyping.includes('階へ進む') && (wonTyping.match(/<button[^>]*disabled/g) || []).length === 3)
+  const wonOffer = wonHtml({ ready: true, joinOffer: mon, joinState: 'offer' }, { joinOffer: mon })
+  check('勝ったあと：起き上がった敵がいれば、先に「仲間にする／見送る」を選ぶ',
+    wonOffer.includes('>仲間にする<') && wonOffer.includes('>見送る<') && !wonOffer.includes('階へ進む') && wonOffer.includes('enemy-sprite risen'))
+  check('勝ったあと：返事をしたら次の階へ進める', wonHtml({ ready: true, joinOffer: mon, joinState: 'joined' }).includes('>4階へ進む<') && wonHtml({ ready: true, joinOffer: mon, joinState: 'declined' }).includes('enemy-sprite defeated'))
 
   // ============================================================
   console.log('\n====== 5. 図鑑 ======')
@@ -201,8 +215,7 @@ try {
   check('図鑑：出会った種族は名前と絵が出る', someBook.includes('ヒノコ') && someBook.includes('フレイムバット') && (someBook.match(/？？？/g) || []).length === 142)
   check('図鑑：集計が出る', someBook.includes('図鑑（1/144）') && someBook.includes('仲間 <b>1</b>/126'))
   check('図鑑：属性は文字で書かない', !/[火水雷土光闇]属性/.test(someBook))
-  const lootNew = lootWith({ bestiaryNew: { name: 'ヒノコ', element: 'fire' } })
-  check('リザルト：初めて倒した種族は「図鑑に登録」と出る', lootNew.includes('図鑑に登録') && lootNew.includes('ヒノコ') && !lootWith({}).includes('図鑑に登録'))
+  check('勝った時のテキスト：図鑑に登録は、初めて倒した時だけ出る', !texts({}).some((x) => x.includes('図鑑に登録')) && texts({ bestiaryNew: { name: 'ヒノコ' } }).some((x) => x.includes('ヒノコ を図鑑に登録')))
 
   // ============================================================
   console.log('\n====== 6. 色違い（上位種・レア個体） ======')
@@ -237,9 +250,9 @@ try {
   check('仲間一覧：色違いの仲間に札が出て、その色で描かれる',
     variantMonHtml.includes('>レア個体<') && variantMonHtml.includes('>上位種<') && variantMonHtml.includes('#ffc21a') && variantMonHtml.includes('sprite-sparkle'))
   check('仲間一覧：色違いの項目が無い仲間（古いセーブ）は今までどおり', !monHtml.includes('variant-rare') && !monHtml.includes('variant-elder') && !monHtml.includes('sprite-sparkle'))
-  const rareLoot = lootWith({ variant: 'rare', joinOffer: rareMon, joinState: 'offer' })
-  check('リザルト：レア個体を倒したひとことが出て、起き上がった敵も金色', rareLoot.includes('variant-note') && rareLoot.includes('を倒した！') && rareLoot.includes('#ffc21a'))
-  check('リザルト：普通の敵ではひとことが出ない', !lootWith({}).includes('variant-note'))
+  const rareLoot = texts({ variant: 'rare', joinOffer: rareMon })
+  check('勝った時のテキスト：レア個体を倒したひとことが出て、起き上がった敵もレア個体と分かる', rareLoot[0].includes('レア個体だったので') && rareLoot.some((x) => x.includes('レア個体の ') && x.includes('が起き上がり')))
+  check('勝った時のテキスト：普通の敵では、色違いのひとことが出ない', !texts({}).some((x) => x.includes('経験値とドロップが多い')))
 
   // ============================================================
   console.log('\n====== 7. 戦闘画面（ボスの待機アニメ） ======')

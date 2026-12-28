@@ -129,7 +129,7 @@ check('1〜90階の敵は全部図鑑に載る種族', unlisted === 0)
 check(`1〜90階を何度も回ると全種族が埋まる（${playSum.defeated}/${playSum.total}）`, playSum.defeated === playSum.total)
 const deep = generateEnemy({ floor: 91 })
 check('91階以降の汎用の敵は記録しない', speciesIdOf(deep) === null && recordSeen(play, speciesIdOf(deep)) === play)
-// 仲間にした時の記録：リザルトで仲間になる敵のデータから種族IDが取れる
+// 仲間にした時の記録：勝ったあとに仲間になる敵のデータから種族IDが取れる
 const enemyDef = generateEnemy({ floor: 1, rng: () => 0 })
 const recruit = createMonsterFromEnemy({ name: enemyDef.name, element: enemyDef.element, stats: { maxHp: 10, atk: 1, def: 1, spd: 1 }, enemyDef })
 check('仲間になる敵のデータから種族IDが取れる', speciesIdOf(recruit) === enemyDef.speciesId && speciesIdOf(recruit) != null)

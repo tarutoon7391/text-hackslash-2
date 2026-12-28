@@ -440,7 +440,6 @@ button:disabled { opacity: 0.4; cursor: default; }
   border-radius: 12px;
   margin-bottom: 10px;
 }
-.result-banner.win { background: #24463a; }
 .result-banner.lose { background: #4a2530; }
 .result-banner.escape, .result-banner.draw { background: var(--panel2); }
 
@@ -588,27 +587,9 @@ button:disabled { opacity: 0.4; cursor: default; }
 .cp-floor { font-size: 14px; font-weight: bold; }
 .cp-zone { font-size: 10px; color: var(--muted); }
 
-/* ===== ドロップリザルト画面 =====
+/* ===== 装備の詳細カード（装備・合成の画面） =====
    基本は1画面完結の中央寄せ。レジェンダリー等でカードが縦に伸びて
    収まらないときだけスクロール（safe centerで先頭が切れないようにする） */
-.loot-screen {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  overflow-y: auto;
-  padding: 16px;
-  gap: 12px;
-  justify-content: safe center;
-}
-.loot-banner {
-  text-align: center;
-  font-size: 26px;
-  font-weight: bold;
-  background: #24463a;
-  border-radius: 12px;
-  padding: 14px;
-}
-.loot-drop-label { text-align: center; font-size: 12px; color: var(--accent); }
 .loot-card {
   background: var(--panel);
   border: 2px solid var(--line);
@@ -935,8 +916,7 @@ body::after {
 .section-label,
 .gloss-title,
 .modal-sheet h3,
-.equip-slot-label,
-.loot-drop-label {
+.equip-slot-label {
   letter-spacing: 2px;
   text-shadow: 0 0 6px var(--accent);
 }
@@ -1019,7 +999,6 @@ body::after {
 
 /* 結果バナー */
 .result-banner { border: 1px solid currentColor; letter-spacing: 4px; }
-.result-banner.win { background: var(--bg); color: var(--text); text-shadow: 0 0 10px var(--glow); box-shadow: 0 0 12px #00ff4166; }
 .result-banner.lose { background: var(--bg); color: var(--danger); text-shadow: 0 0 10px var(--danger); box-shadow: 0 0 12px #ff444466; }
 .extra-banner { background: var(--bg); border: 1px solid var(--special); color: var(--special); text-shadow: 0 0 6px var(--special); }
 
@@ -1080,12 +1059,6 @@ body::after {
   background: #ffc21a;
   color: #3a2400;
   font-weight: bold;
-}
-/* リザルトで、色違いの敵を倒した時のひとこと */
-.variant-note {
-  font-size: 12px;
-  text-align: center;
-  margin: -4px 0 8px;
 }
 /* きらめき（レア個体の絵の上で白い十字が点滅する。PixelSprite.jsx） */
 .sprite-sparkle { opacity: 0; animation: spriteSparkle 1.35s steps(3, end) infinite; }
@@ -1196,7 +1169,7 @@ body::after {
 }
 
 /* ダンジョン探索中はフッターナビが無いので、下のセーフエリアは各画面が自分で確保する */
-.dungeon, .loot-screen { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+.dungeon { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
 
 /* ===== 装備一覧：絞り込み・並べ替え ===== */
 .equip-filter { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
@@ -1241,28 +1214,6 @@ body::after {
 .job-level { font-size: 10px; color: var(--accent); }
 .job-exp-line { display: flex; justify-content: space-between; color: var(--text); font-weight: bold; margin-bottom: 4px; }
 .job-exp { color: var(--muted); font-weight: normal; }
-
-/* リザルト：経験値・欠片 */
-.loot-gains {
-  border: 1px solid var(--text);
-  background: var(--panel);
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  box-shadow: 0 0 8px #00ff4166;
-}
-.loot-gain-row { display: flex; justify-content: space-between; font-size: 13px; }
-.loot-gain-value { color: var(--special); font-weight: bold; }
-.loot-levelup {
-  text-align: center;
-  color: var(--special);
-  font-weight: bold;
-  letter-spacing: 2px;
-  text-shadow: 0 0 8px var(--special);
-  animation: targetPulse 1.1s ease-in-out 2;
-}
-.loot-no-equip { text-align: center; }
 
 /* 欠片チップ・合成ボタン */
 .shard-chip { cursor: default; border-left-color: var(--accent); color: var(--accent); }
@@ -1327,7 +1278,6 @@ body::after {
 /* ===== 探索中のHP持ち越し表示 ===== */
 .run-hp { border: 1px solid var(--line); background: var(--panel); padding: 8px 10px; }
 .run-hp-note { font-size: 10px; color: var(--muted); margin-top: 4px; }
-.loot-gain-value.low { color: var(--danger); }
 
 /* ===== ダメージ数字：属性の色・弱点/耐性の大きさ・会心の金色発光 =====
    色は攻撃した属性の色（JS側でstyleのcolorに入れる。無属性は白のまま）
@@ -1369,7 +1319,6 @@ body::after {
   background: var(--panel);
   border: 1px solid var(--line);
 }
-.monster-card.recruited { box-shadow: 0 0 10px #ff66cc66; border-color: #ff66cc; }
 .monster-sprite { line-height: 0; flex-shrink: 0; }
 .monster-info { flex: 1; min-width: 0; }
 .monster-name { font-size: 14px; font-weight: bold; }
@@ -1419,7 +1368,6 @@ body::after {
 .keep-chip small.skill-plus-chance { color: var(--accent); }
 
 /* ===== スキルの書 ===== */
-.book-card { border-color: var(--accent); box-shadow: 0 0 8px #00ccff66; }
 .book-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--line); background: var(--panel); margin-bottom: 4px; }
 .book-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .book-name { font-size: 12px; font-weight: bold; color: var(--elem-color, var(--text)); }
@@ -1428,11 +1376,6 @@ body::after {
 .book-use-btn:disabled { border-color: var(--line); color: var(--muted); }
 .book-replace { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
 
-/* 倒した敵が起き上がって仲間になりたそうにしている時の枠（リザルト画面） */
-.join-offer { border: 1px solid #ff66cc; box-shadow: 0 0 12px #ff66cc55; padding: 10px; margin: 10px 0; display: flex; flex-direction: column; gap: 8px; }
-.join-offer.declined { border-color: var(--dim, #557); box-shadow: none; opacity: 0.6; }
-.join-msg { color: #ff66cc; text-shadow: 0 0 8px #ff66cc88; font-weight: bold; text-align: center; line-height: 1.5; }
-.join-offer.declined .join-msg { color: inherit; text-shadow: none; }
 .join-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
 /* 敵の攻撃演出：受けた味方（自分・仲間）の名前の上に重ねる */
@@ -1549,15 +1492,6 @@ body::after {
 .bestiary-count.on { border-color: var(--text); color: var(--text); }
 .bestiary-note { padding: 0; }
 
-/* リザルト：初めて倒した種族が図鑑に載った時の1行 */
-.bestiary-new {
-  text-align: center;
-  font-size: 12px;
-  color: var(--accent);
-  border: 1px solid var(--accent);
-  box-shadow: 0 0 8px #00ccff66;
-  padding: 6px;
-}
 .bestiary-popup .back-btn { min-height: 40px; }
 
 /* ===== アカウント（登録・ログイン・セーブの同期） ===== */
@@ -1741,3 +1675,28 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   .setup { overflow-y: auto; overscroll-behavior: none; }
 }
 .equip-job-note { margin: 0 0 6px; text-align: left; }
+
+/* ===== 勝ったあと：もらった物を戦闘のテキストで伝える（結果画面は無い） ===== */
+/* テキストの枠は、ふだんと同じ高さから始まり、行が多い時だけ伸びる（敵の絵の枠が縮む）。それでも入らなければ枠の中が動く */
+.battle > .log-recent.won {
+  flex: 0 1 auto;
+  height: auto;
+  min-height: 104px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  justify-content: flex-start;
+}
+.log-recent.won > * { flex-shrink: 0; }
+.log-line.log-loot { color: var(--special); }
+.log-line.log-join { color: #ff66cc; }
+/* コマンドと同じ高さ・同じ場所にボタンを2つ並べる */
+.battle > .win-actions { display: grid; grid-template-columns: 2fr 1fr; gap: 6px; flex-shrink: 0; }
+.win-actions button { margin: 0; width: 100%; min-height: 58px; padding: 0 6px; }
+.win-actions .start-btn { font-size: 16px; }
+.win-actions .back-btn { font-size: 12px; }
+/* 倒した敵が起き上がる */
+.enemy-sprite.risen { animation: spriteRise 0.7s steps(6, end), spriteIdle 1.6s steps(2, end) 0.7s infinite; }
+@keyframes spriteRise {
+  0% { opacity: 0; transform: translateY(18px); }
+  100% { opacity: 1; transform: translateY(0); }
+}

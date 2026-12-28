@@ -1,5 +1,6 @@
 // アプリ全体の画面フロー管理
-// ロビー（ダンジョンタブ）→ ダンジョン → 戦闘 → 勝利ならドロップ結果 →（次の階 or ロビー）
+// ロビー（ダンジョンタブ）→ ダンジョン → 戦闘 → 勝利なら（次の階 or ロビー）
+// 経験値・ドロップ・仲間になるかどうかは、戦闘画面のテキストでそのまま伝える（結果画面は無い）
 // ダンジョンタブは出発に関わる最低限だけ。職業の選択と装備は「装備」タブ、仲間は「仲間」タブ
 // 敗北・逃走は常にロビーへ戻る（GDD 14番）
 // 画面全体は「メイン領域＋フッターナビ」の縦シェル構造。フッターは拠点（ロビー・装備）のみ表示
@@ -8,11 +9,10 @@
 // 成長：敵を倒すと職業に経験値／ドロップは素材（欠片）メイン／装備は合成で+値を上げる
 // 所持品・装備・素材・職業レベル・チェックポイントは端末内に自動保存される（saveStorage）
 // アカウント（任意）：登録・ログインすると、端末内のセーブがアカウントにも自動保存され、ほかの端末で続きから遊べる
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import SetupScreen from './components/SetupScreen.jsx'
 import BattleScreen from './components/BattleScreen.jsx'
 import DungeonScreen from './components/dungeon/DungeonScreen.jsx'
-import LootResultScreen from './components/dungeon/LootResultScreen.jsx'
 import GlossaryDictionary from './pages/GlossaryDictionary.jsx'
 import EquipmentScreen from './pages/EquipmentScreen.jsx'
 import MonsterScreen from './pages/MonsterScreen.jsx'
@@ -32,16 +32,17 @@ import { useProfileIcon, buildIconOptions } from './systems/profileIcon.js'
 import { buildPlayerStats } from './systems/playerStats.js'
 import { generateEnemy, enemyTier, variantOf } from './systems/enemyGenerator.js'
 import { generateDrops } from './systems/lootSystem.js'
+import { buildWinLines } from './systems/battleReport.js'
 import { createStarterEquipment } from './data/starterEquipment.js'
 import { JOBS } from './data/jobs.js'
 
 export default function App() {
-  const [screen, setScreen] = useState('lobby') // lobby | equipment | monsters | bestiary | account | dungeon | battle | loot
+  const [screen, setScreen] = useState('lobby') // lobby | equipment | monsters | bestiary | account | dungeon | battle
   const [battle, setBattle] = useState(null)
   // 職業はロビーと装備管理画面で共有する（武器スロットの装備可否チェックに使う）
   const [jobId, setJobId] = usePersistentState('jobId', 'swordsman', (saved) => (JOBS[saved] ? saved : 'swordsman'))
-  // 直近の勝利リザルト（表示用）：{floor, item, shards, exp, levelBefore, levelAfter}
-  const [lastResult, setLastResult] = useState(null)
+  // 最後にごほうびを受け取った戦闘の目印（同じ戦闘で2回受け取らないため）
+  const rewardedLogRef = useRef(null)
   // 探索中の残りHP（階をまたいで持ち越す）。null＝満タン（ロビーから出発した直後）
   // ロビーに戻ると全回復する。MPは今まで通り戦闘ごとに全回復
   const [runHp, setRunHp] = useState(null)
@@ -118,82 +119,77 @@ export default function App() {
     setScreen('battle')
   }
 
-  // 戦闘終了（勝利→ドロップ生成してリザルトへ／敗北・逃走→ロビーへ）
-  const exitBattle = () => {
-    const result = battle?.result
+  // 戦闘に勝った瞬間に、戦闘画面から1回だけ呼ばれる：経験値・ドロップなどをここで全部受け取る
+  // 結果画面は出さない。何をもらったかは、戻り値の lines を戦闘画面がテキストで流す
+  // 戻り値：{ lines, joinOffer（仲間にするか選んでもらうモンスター。いなければ null） }
+  const receiveWin = (wonBattle) => {
     const floor = dungeon.currentFloor
-    const hpLeft = battle?.player.stats.hp ?? null
-    const defeatedEnemy = battle?.enemy
-    // 仲間が戦闘に出ていたら残りHPを持ち越す（倒れていたら0）
-    const allyHpLeft = battle?.ally ? battle.ally.stats.hp : runAllyHp
+    // 同じ戦闘で2回もらわないようにする（battle は作り直されるが、log は同じ配列のまま）
+    if (floor == null || rewardedLogRef.current === wonBattle.log) return { lines: [], joinOffer: null }
+    rewardedLogRef.current = wonBattle.log
+    const defeatedEnemy = wonBattle.enemy
     const partner = monsterBox.partyMonster
-    setBattle(null)
-    if (result === 'win' && floor != null) {
-      const boss = isBossFloor(floor)
-      // 図鑑：倒した。その種族を初めて倒した時は、リザルトに「図鑑に登録」と出す
-      const defeatedId = speciesIdOf(defeatedEnemy?.enemyDef)
-      const firstDefeat = defeatedId != null && getBestiaryEntry(bestiary.entries, defeatedId).defeated === 0
-      bestiary.markDefeated(defeatedId)
-      // 倒した敵の格（雑魚／エリート／ボス）。ドロップと経験値はこの格で決まる
-      const grade = enemyTier(defeatedEnemy?.enemyDef ?? { isBoss: boss })
-      // ドロップ：欠片は必ず、装備は雑魚だとたまに・エリートは2回に1回くらい・ボスは確定
-      // スキルの書は、装備より低い確率でたまに落ちる（その階の敵の属性のスキル）
-      // 色違いの雑魚（上位種・レア個体）は、ドロップと経験値が多い
-      const variant = variantOf(defeatedEnemy?.enemyDef)
-      const { item, shards, book } = generateDrops({ floor, grade, variant })
-      if (item) inventory.addItem(item)
-      if (book) progress.addBook(book)
-      progress.addShards(shards.tier, shards.count)
-      // 経験値：今の職業に入る
-      const exp = enemyExpFor({ floor, grade, variant })
-      const { before, after } = progress.gainExp(jobId, exp)
-      // ボス撃破で次ブロックの先頭階（次のチェックポイント）を解放
-      if (boss) dungeon.unlockCheckpoint(floor + 1)
-      // 残りHPを次の階へ持ち越す（レベルアップしても回復はしない。最大HPが増えた分だけ余裕ができる）
-      // 連れている仲間にも同じだけ経験値が入る（その戦闘で倒れていても入る）
-      const allyGain = partner ? monsterBox.gainExp(partner.id, exp) : null
-      setRunHp(hpLeft)
-      setRunAllyHp(allyHpLeft)
-      // 倒した敵がたまに起き上がって仲間になりたそうにする（確率は敵の格で決まる。ボスは無し）。連れていくかはリザルト画面で選ぶ
-      const joinOffer = rollJoin(defeatedEnemy) ? createMonsterFromEnemy(defeatedEnemy) : null
-      setLastResult({
-        floor, item, shards, book, exp, variant, joinOffer, joinState: joinOffer ? 'offer' : null, levelBefore: before.level, levelAfter: after.level,
+    const boss = isBossFloor(floor)
+    // 図鑑：倒した。その種族を初めて倒した時は「図鑑に登録した」と出す
+    const defeatedId = speciesIdOf(defeatedEnemy.enemyDef)
+    const firstDefeat = defeatedId != null && getBestiaryEntry(bestiary.entries, defeatedId).defeated === 0
+    bestiary.markDefeated(defeatedId)
+    // 倒した敵の格（雑魚／エリート／ボス）。ドロップと経験値はこの格で決まる
+    const grade = enemyTier(defeatedEnemy.enemyDef ?? { isBoss: boss })
+    // ドロップ：欠片は必ず、装備は雑魚だとたまに・エリートは2回に1回くらい・ボスは確定
+    // スキルの書は、装備より低い確率でたまに落ちる（その階の敵の属性のスキル）
+    // 色違いの雑魚（上位種・レア個体）は、ドロップと経験値が多い
+    const variant = variantOf(defeatedEnemy.enemyDef)
+    const { item, shards, book } = generateDrops({ floor, grade, variant })
+    if (item) inventory.addItem(item)
+    if (book) progress.addBook(book)
+    progress.addShards(shards.tier, shards.count)
+    // 経験値：今の職業に入る
+    const exp = enemyExpFor({ floor, grade, variant })
+    const { before, after } = progress.gainExp(jobId, exp)
+    // ボス撃破で次ブロックの先頭階（次のチェックポイント）を解放
+    if (boss) dungeon.unlockCheckpoint(floor + 1)
+    // 連れている仲間にも同じだけ経験値が入る（その戦闘で倒れていても入る）
+    const allyGain = partner ? monsterBox.gainExp(partner.id, exp) : null
+    // 残りHPを次の階へ持ち越す（レベルアップしても回復はしない。最大HPが増えた分だけ余裕ができる）
+    // 仲間が戦闘に出ていたら、その残りHPも持ち越す（倒れていたら0）
+    setRunHp(wonBattle.player.stats.hp)
+    if (wonBattle.ally) setRunAllyHp(wonBattle.ally.stats.hp)
+    // 倒した敵がたまに起き上がって仲間になりたそうにする（確率は敵の格で決まる。ボスは無し）。連れていくかは戦闘画面で選ぶ
+    const joinOffer = rollJoin(defeatedEnemy) ? createMonsterFromEnemy(defeatedEnemy) : null
+    const boxFull = monsterBox.isFull
+    return {
+      lines: buildWinLines({
+        jobName: JOBS[jobId].name, exp, levelBefore: before.level, levelAfter: after.level,
         ally: allyGain && { name: partner.name, levelBefore: allyGain.before.level, levelAfter: allyGain.after.level },
-        bestiaryNew: firstDefeat ? { name: defeatedEnemy.name, element: defeatedEnemy.element || null } : null,
-      })
-      setScreen('loot')
-    } else {
-      // 敗北・逃走時は常にロビーへ（特定階への自動帰還はしない）
-      dungeon.leaveDungeon()
-      setScreen('lobby')
+        shards, item, book, variant, bestiaryNew: firstDefeat ? { name: defeatedEnemy.name } : null, joinOffer, boxFull,
+      }),
+      joinOffer: boxFull ? null : joinOffer,
     }
   }
 
-  // リザルトから次の階へ
-  // 起き上がった敵を仲間にするか（はい＝仲間に加える／いいえ＝見送る）
-  const answerJoin = (accept) => {
-    if (!lastResult?.joinOffer || lastResult.joinState !== 'offer') return
-    if (accept) {
-      if (monsterBox.isFull) return
-      monsterBox.addMonster(lastResult.joinOffer)
-      bestiary.markRecruited(speciesIdOf(lastResult.joinOffer)) // 図鑑：仲間にした
-      profile.unlockFromMonster(lastResult.joinOffer) // アイコン：色違いなら、その色が選べるようになる
-    }
-    setLastResult({ ...lastResult, joinState: accept ? 'joined' : 'declined' })
+  // 起き上がった敵を仲間に加える（戦闘画面で「仲間にする」を選んだ時）
+  const acceptJoin = (monster) => {
+    if (!monsterBox.addMonster(monster)) return
+    bestiary.markRecruited(speciesIdOf(monster)) // 図鑑：仲間にした
+    profile.unlockFromMonster(monster) // アイコン：色違いなら、その色が選べるようになる
   }
 
+  // 勝ったあと、次の階へ
   const nextFloor = () => {
+    setBattle(null)
     dungeon.advanceFloor()
     setScreen('dungeon')
   }
 
-  // ロビーへ帰還
+  // ロビーへ帰還（勝ったあとに戻る・敗北・逃走・ダンジョン画面から戻る。特定階への自動帰還はしない）
   const toLobby = () => {
+    setBattle(null)
     dungeon.leaveDungeon()
     setScreen('lobby')
   }
 
-  // 連れている仲間の探索中の状態（ダンジョン画面・リザルトのHP表示用）。連れていなければnull
+  // 連れている仲間の探索中の状態（ダンジョン画面のHP表示用）。連れていなければnull
   const allyStatus = monsterBox.partyMonster
     ? (() => {
         const maxHp = calcMonsterStats(monsterBox.partyMonster).hp
@@ -208,12 +204,12 @@ export default function App() {
       return
     }
     setShowDictionary(false)
-    if (screen === 'dungeon' || screen === 'loot') dungeon.leaveDungeon()
+    if (screen === 'dungeon') dungeon.leaveDungeon()
     setScreen(tab === 'home' ? 'lobby' : tab === 'monsters' ? 'monsters' : tab === 'bestiary' ? 'bestiary' : 'equipment')
   }
 
   // フッターは拠点（ロビー・装備・仲間・図鑑・アカウント）にいる時だけ表示する
-  // ダンジョンに潜っている間（ダンジョン・戦闘・リザルト）は出さない：
+  // ダンジョンに潜っている間（ダンジョン・戦闘）は出さない：
   // 戦闘が終わっても下部が切り替わらず、探索中に装備タブへ飛んで探索が終わってしまう事故も防ぐ
   const showFooter = atBase
   const activeTab = showDictionary ? 'dictionary'
@@ -292,19 +288,9 @@ export default function App() {
           <BattleScreen
             battle={battle}
             setBattle={setBattle}
-            onExit={exitBattle}
-            onOpenDictionary={() => setShowDictionary(true)}
-          />
-        )}
-        {screen === 'loot' && lastResult && (
-          <LootResultScreen
-            result={lastResult}
-            hp={runHp ?? currentMaxHp}
-            maxHp={currentMaxHp}
-            allyStatus={allyStatus}
-            jobName={JOBS[jobId].name}
-            boxFull={monsterBox.isFull}
-            onJoinAnswer={answerJoin}
+            floor={dungeon.currentFloor}
+            onWin={receiveWin}
+            onJoin={acceptJoin}
             onNext={nextFloor}
             onLobby={toLobby}
             onOpenDictionary={() => setShowDictionary(true)}
