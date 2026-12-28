@@ -5,18 +5,22 @@ import { ELEMENT_COLORS } from '../../data/colorPalette.js'
 import {
   ENEMY_SPRITES, buildSparkles, buildSpritePalette, buildSpriteRuns, getIdleFrame, getSpriteAccent, getSpriteSize, getVariantGlow, resolveSpriteKey,
 } from '../../data/enemySprites.js'
+import { FORM_GRID, getEvolvedAccent, getEvolvedSprite } from '../../data/evolvedSprites.js'
 
 // きらめきを出す最小の表示サイズ（小さいアイコンでは出さない。白い点がごみに見えるため）
 const SPARKLE_MIN_SIZE = 48
 
 // idle：待機アニメを動かすか（戦闘画面の敵だけ true）。2コマ目がある絵（今はボス）は、2コマを交互に出す
-export default function PixelSprite({ enemyDef, element, size = 128, variant = null, idle = false }) {
+// form：進化の形態（1＝元の絵／2・3＝進化した絵）。1マスの大きさは変えないので、進化した絵はマスが増えたぶん少し大きく出る
+export default function PixelSprite({ enemyDef, element, size: baseSize = 128, variant = null, idle = false, form = null }) {
   const spriteKey = resolveSpriteKey(enemyDef)
-  const rows = ENEMY_SPRITES[spriteKey]
+  const evolvedRows = getEvolvedSprite(spriteKey, form ?? enemyDef?.form ?? 1)
+  const rows = evolvedRows || ENEMY_SPRITES[spriteKey]
   const grid = getSpriteSize(rows)
+  const size = evolvedRows ? Math.round((baseSize * grid) / FORM_GRID[1]) : baseSize
   const variantId = variant || enemyDef?.variant || null
   const palette = buildSpritePalette(ELEMENT_COLORS[element] || ELEMENT_COLORS.none, {
-    accent: getSpriteAccent(spriteKey),
+    accent: getSpriteAccent(spriteKey) || (evolvedRows ? getEvolvedAccent(spriteKey) : null),
     variant: variantId,
   })
   // 同じ色が横に続く部分は1つの四角形にまとめる
@@ -25,7 +29,7 @@ export default function PixelSprite({ enemyDef, element, size = 128, variant = n
   ))
   const rects = toRects(rows)
   // 待機アニメの2コマ目（無い絵・1コマ目が描き直されて合わなくなった絵は null → 1コマだけ）
-  const idleRows = idle ? getIdleFrame(spriteKey) : null
+  const idleRows = idle && !evolvedRows ? getIdleFrame(spriteKey) : null
   // 色違いのまわりの光（黒い背景でも輪郭が沈まないように、いつもの影の代わりに色つきの光にする）
   const glow = getVariantGlow(variantId)
   // きらめき（レア個体だけ）：白い十字と点が、ずれたタイミングで点滅する

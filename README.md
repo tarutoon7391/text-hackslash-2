@@ -22,6 +22,8 @@
 雑魚はたまに色違いになる：上位種（暗い体色・少し強い・6階から）とレア個体（金色・強さは同じで見返りが大きい・仲間になりやすい）。絵は同じで、色だけ描画の時に変える。数値は `src/data/dungeonConfig.js` の `variants`、色は `src/data/enemySprites.js` の `SPRITE_VARIANTS`。色違いのまま仲間になる（仲間のデータの `variant`）。
 種族ごとに、本体の属性のスキル1〜2個・状態異常耐性・通常攻撃の動き（かみつき など）がある（`src/data/speciesTraits.js`）。ボスは戦闘画面で絵が2コマで動く（`src/data/species/bossIdle.js`）。
 
+仲間モンスターの進化した見た目（第2形態18×18・第3形態20×20）が、ボス以外の126種ぶんある（`src/data/species/evolved/`、取り出しは `src/data/evolvedSprites.js`）。`PixelSprite` に `form={2}` か `form={3}` を渡すと出る。**進化の条件・ステータス・技はまだ無く、今のゲームの画面ではどこにも出していない**。検査は `npm run smoke:evolved-art`。
+
 - 仕様と絵を足す流れ：`docs/enemy-art/README.md`
 - 絵のルール：`docs/enemy-art/RULES.md`
 - 144種の名簿：`docs/enemy-art/roster.md`（元データは `tools/enemy-art/roster.js`）

@@ -13,6 +13,7 @@
     "smoke:equipment": "node test/equipment-smoke.js",
     "smoke:render": "node test/render-smoke.js",
     "smoke:enemy-art": "node test/enemy-art-smoke.js",
+    "smoke:evolved-art": "node test/evolved-art-smoke.js",
     "smoke:traits": "node test/species-traits-smoke.js",
     "smoke:bestiary": "node test/bestiary-smoke.js",
     "smoke:account": "node test/account-smoke.js",
