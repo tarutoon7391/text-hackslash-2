@@ -18,5 +18,7 @@ export default defineConfig({
   },
   server: {
     host: true, // スマホ実機からLAN経由で確認できるように
+    // 開発中のアカウントAPIは、別に動かしたサーバー（ACCOUNTS_MEMORY=1 npm start）へ回す
+    proxy: { '/api': 'http://localhost:3000' },
   },
 })

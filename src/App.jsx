@@ -6,6 +6,7 @@
 // 用語辞典はオーバーレイとして重ねるので、どの画面の状態も失われない
 // 成長：敵を倒すと職業に経験値／ドロップは素材（欠片）メイン／装備は合成で+値を上げる
 // 所持品・装備・素材・職業レベル・チェックポイントは端末内に自動保存される（saveStorage）
+// アカウント（任意）：登録・ログインすると、端末内のセーブがアカウントにも自動保存され、ほかの端末で続きから遊べる
 import { useEffect, useMemo, useState } from 'react'
 import SetupScreen from './components/SetupScreen.jsx'
 import BattleScreen from './components/BattleScreen.jsx'
@@ -15,6 +16,7 @@ import GlossaryDictionary from './pages/GlossaryDictionary.jsx'
 import EquipmentScreen from './pages/EquipmentScreen.jsx'
 import MonsterScreen from './pages/MonsterScreen.jsx'
 import BestiaryScreen from './pages/BestiaryScreen.jsx'
+import AccountScreen, { SaveConflictDialog } from './pages/AccountScreen.jsx'
 import FooterNav from './components/common/FooterNav.jsx'
 import { createBattle } from './systems/battleEngine.js'
 import { useDungeonState, isBossFloor } from './systems/dungeonState.js'
@@ -23,6 +25,7 @@ import { useEquipmentState } from './systems/equipmentState.js'
 import { useProgressState, enemyExpFor } from './systems/progressState.js'
 import { useMonsterState, createMonsterFromEnemy, rollJoin, buildAllyForBattle, calcMonsterStats } from './systems/monsterState.js'
 import { usePersistentState } from './systems/saveStorage.js'
+import { useAccount } from './systems/accountState.js'
 import { useBestiaryState, speciesIdOf, getBestiaryEntry } from './systems/bestiaryState.js'
 import { buildPlayerStats } from './systems/playerStats.js'
 import { generateEnemy, enemyTier, variantOf } from './systems/enemyGenerator.js'
@@ -31,7 +34,7 @@ import { createStarterEquipment } from './data/starterEquipment.js'
 import { JOBS } from './data/jobs.js'
 
 export default function App() {
-  const [screen, setScreen] = useState('lobby') // lobby | equipment | monsters | bestiary | dungeon | battle | loot
+  const [screen, setScreen] = useState('lobby') // lobby | equipment | monsters | bestiary | account | dungeon | battle | loot
   const [battle, setBattle] = useState(null)
   // 職業はロビーと装備管理画面で共有する（武器スロットの装備可否チェックに使う）
   const [jobId, setJobId] = usePersistentState('jobId', 'swordsman', (saved) => (JOBS[saved] ? saved : 'swordsman'))
@@ -50,6 +53,10 @@ export default function App() {
   const monsterBox = useMonsterState()
   // 図鑑（出会った・倒した・仲間にしたを種族ごとに記録）
   const bestiary = useBestiaryState()
+  // 拠点（ロビー・装備・仲間・図鑑・アカウント）にいるか。フッターを出すのも、セーブの入れ替えで画面を開き直してよいのも拠点だけ
+  const atBase = screen === 'lobby' || screen === 'equipment' || screen === 'monsters' || screen === 'bestiary' || screen === 'account'
+  // アカウント（登録・ログイン・セーブの同期）。探索中は勝手にセーブを入れ替えない
+  const account = useAccount({ canReload: atBase })
   const itemsById = useMemo(() => Object.fromEntries(inventory.items.map((it) => [it.id, it])), [inventory.items])
   const jobLevel = progress.jobLevels[jobId]?.level || 1
   // 今の最大HP（職業レベル・装備込み）。探索中の残りHP表示に使う
@@ -190,10 +197,10 @@ export default function App() {
     setScreen(tab === 'home' ? 'lobby' : tab === 'monsters' ? 'monsters' : tab === 'bestiary' ? 'bestiary' : 'equipment')
   }
 
-  // フッターは拠点（ロビー・装備・仲間・図鑑）にいる時だけ表示する
+  // フッターは拠点（ロビー・装備・仲間・図鑑・アカウント）にいる時だけ表示する
   // ダンジョンに潜っている間（ダンジョン・戦闘・リザルト）は出さない：
   // 戦闘が終わっても下部が切り替わらず、探索中に装備タブへ飛んで探索が終わってしまう事故も防ぐ
-  const showFooter = screen === 'lobby' || screen === 'equipment' || screen === 'monsters' || screen === 'bestiary'
+  const showFooter = atBase
   const activeTab = showDictionary ? 'dictionary'
     : screen === 'equipment' ? 'equipment' : screen === 'monsters' ? 'monsters' : screen === 'bestiary' ? 'bestiary' : 'home'
 
@@ -212,8 +219,11 @@ export default function App() {
             onOpenMonsters={() => setScreen('monsters')}
             onSelectJob={selectJob}
             onOpenEquipment={() => setScreen('equipment')}
+            account={account}
+            onOpenAccount={() => setScreen('account')}
           />
         )}
+        {screen === 'account' && <AccountScreen account={account} onBack={() => setScreen('lobby')} />}
         {screen === 'equipment' && (
           <EquipmentScreen
             jobId={jobId}
@@ -276,6 +286,8 @@ export default function App() {
         )}
         {/* 用語辞典（メイン領域内の最前面オーバーレイ。閉じれば元の画面にそのまま復帰） */}
         {showDictionary && <GlossaryDictionary onBack={() => setShowDictionary(false)} />}
+        {/* アカウントのセーブと端末のセーブが食い違った時の選択（拠点にいる時だけ出す） */}
+        {atBase && <SaveConflictDialog account={account} />}
       </div>
       {showFooter && <FooterNav current={activeTab} onNavigate={navigate} />}
     </div>

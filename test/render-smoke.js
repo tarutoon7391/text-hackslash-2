@@ -249,6 +249,43 @@ try {
     bossHtml.includes('炎の魔人') && bossHtml.includes('idle-anim') && bossHtml.includes('class="idle-a"') && bossHtml.includes('class="idle-b"'))
   const gruntHtml = idleBattleHtml(1)
   check('雑魚戦：絵は今までどおり1コマ', gruntHtml.includes('ヒノコ') && !gruntHtml.includes('idle-anim') && !gruntHtml.includes('idle-b'))
+
+  // ============================================================
+  console.log('\n====== 8. アカウント ======')
+  const { default: AccountScreen, SaveConflictDialog } = await server.ssrLoadModule('/src/pages/AccountScreen.jsx')
+  const { default: SetupScreen } = await server.ssrLoadModule('/src/components/SetupScreen.jsx')
+  const noop = () => {}
+  const fakeController = { register: noop, login: noop, logout: noop, retry: noop, resolveConflict: noop, hideConflict: noop, showConflict: noop }
+  const acct = (over) => ({ status: 'guest', name: null, sync: 'idle', savedAt: null, error: null, busy: false, conflict: null, conflictHidden: false, controller: fakeController, ...over })
+  const accountHtml = (over) => render(React.createElement(AccountScreen, { account: acct(over), onBack: noop }))
+  check('ロビー（App）：確認が済むまでアカウントの行は出さない', !lobbyHtml.includes('account-row'))
+  const guestHtml = accountHtml({})
+  check('アカウント：ゲストには新規登録とログインの入力欄が出る',
+    guestHtml.includes('新規登録') && guestHtml.includes('ログイン') && guestHtml.includes('type="password"') && guestHtml.includes('autoComplete="new-password"'.toLowerCase()))
+  check('アカウント：パスワードを忘れると戻せないと書いてある', guestHtml.includes('パスワードを忘れると戻せない'))
+  check('アカウント：エラーは日本語の文で出る', accountHtml({ error: 'name_taken' }).includes('その名前はもう使われている'))
+  check('アカウント：通信中はボタンが「通信中…」になって押せない', /<button[^>]*disabled[^>]*>通信中…/.test(accountHtml({ busy: true })))
+  const inHtml = accountHtml({ status: 'loggedIn', name: 'トーン', sync: 'saved', savedAt: new Date(2026, 11, 28, 9, 5).getTime() })
+  check('アカウント：ログイン中は名前と保存状況とログアウトが出る', inHtml.includes('トーン') && inHtml.includes('アカウントに保存済み（12/28 09:05）') && inHtml.includes('ログアウト'))
+  check('アカウント：ログイン中は入力欄を出さない', !inHtml.includes('type="password"'))
+  check('アカウント：保存できていない時は、やり直しのボタンが出る', accountHtml({ status: 'loggedIn', name: 'トーン', sync: 'error', error: 'network' }).includes('もう一度保存を試す'))
+  check('アカウント：準備中の時は、そのまま遊べると案内する', accountHtml({ status: 'unavailable' }).includes('アカウント機能は準備中') && accountHtml({ status: 'unavailable' }).includes('そのまま遊べる'))
+  const summary = (floor) => ({ deepestFloor: floor, topJobLevel: 7, itemCount: 12, monsterCount: 2, defeatedSpecies: 30 })
+  const conflictAccount = acct({ status: 'loggedIn', name: 'トーン', sync: 'conflict', conflict: { local: summary(11), server: summary(21), serverUpdatedAt: Date.now(), serverRev: 3 } })
+  const conflictHtml = render(React.createElement(SaveConflictDialog, { account: conflictAccount }))
+  check('セーブの選択：両方の要約と3つのボタンが出る',
+    conflictHtml.includes('アカウントのセーブ') && conflictHtml.includes('この端末のセーブ') && conflictHtml.includes('21階') && conflictHtml.includes('11階') && conflictHtml.includes('あとで決める'))
+  check('セーブの選択：食い違いが無い時・あとで決めた時は出ない',
+    render(React.createElement(SaveConflictDialog, { account: acct({ status: 'loggedIn', sync: 'saved' }) })) === ''
+    && render(React.createElement(SaveConflictDialog, { account: { ...conflictAccount, conflictHidden: true } })) === '')
+  const setupWith = (account) => render(React.createElement(SetupScreen, {
+    onDepart: noop, checkpoints: [1], items: [], equipment: { slots: { weapon: null, armor: null, accessory1: null, accessory2: null }, hasEquippedBefore: false }, jobId: 'swordsman', jobLevels: {},
+    onOpenMonsters: noop, onSelectJob: noop, onOpenEquipment: noop, onOpenAccount: noop, account,
+  }))
+  check('ロビー：ゲストには登録の入口が出る', setupWith(acct({})).includes('アカウント：ゲスト'))
+  check('ロビー：ログイン中は名前と「保存済み」が出る', setupWith(acct({ status: 'loggedIn', name: 'トーン', sync: 'saved' })).includes('アカウント：トーン') && setupWith(acct({ status: 'loggedIn', name: 'トーン', sync: 'saved' })).includes('保存済み'))
+  check('ロビー：準備中・確認中は入口を出さない（今までと同じ見た目）', !setupWith(acct({ status: 'unavailable' })).includes('account-row') && !setupWith(acct({ status: 'checking' })).includes('account-row') && !setupWith(null).includes('account-row'))
+  check('アカウントの画面に絵文字は使っていない', !/\p{Extended_Pictographic}/u.test(guestHtml + inHtml + conflictHtml))
 } finally {
   await server.close()
 }

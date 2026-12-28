@@ -1581,3 +1581,64 @@ body::after {
   padding: 6px;
 }
 .bestiary-popup .back-btn { min-height: 40px; }
+
+/* ===== アカウント（登録・ログイン・セーブの同期） ===== */
+/* ロビーの入口：1行だけの細い行（タップしやすい高さは確保） */
+.account-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  text-align: left;
+  font-size: 13px;
+}
+.account-row-main { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-row .party-sub { color: var(--muted); font-size: 11px; text-align: right; flex-shrink: 1; }
+.account-row .party-sub.account-warn { color: var(--danger); }
+
+.account-tabs { margin-top: 4px; }
+.account-tabs .equip-tab { min-height: 44px; }
+.account-form { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.account-field { display: flex; flex-direction: column; gap: 4px; }
+.account-label { font-size: 12px; color: var(--accent); }
+/* 文字は16px以上（iPhoneで入力欄をタップした時に画面が勝手に拡大されないように） */
+.account-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 16px;
+}
+.account-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 8px #00ccff66; }
+.account-submit { margin-top: 6px; font-size: 16px; }
+.account-submit:disabled { opacity: 0.6; }
+.account-error { font-size: 12px; color: var(--danger); line-height: 1.6; }
+
+.account-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  padding: 10px 12px;
+  margin-top: 8px;
+}
+.account-name { font-size: 18px; font-weight: bold; overflow-wrap: anywhere; }
+.account-sub { font-size: 11px; color: var(--muted); line-height: 1.6; }
+.account-sync { font-size: 12px; color: var(--text); }
+.account-sync.warn { color: var(--danger); }
+.account-retry { text-align: center; }
+
+/* 「どっちのセーブ？」 */
+.account-conflict { gap: 8px; max-height: 90dvh; overflow-y: auto; }
+.account-save-card { border: 1px solid var(--line); background: var(--bg); padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.account-save-title { font-size: 13px; color: var(--accent); font-weight: bold; }

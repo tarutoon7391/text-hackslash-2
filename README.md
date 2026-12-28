@@ -39,6 +39,24 @@
 - 91階以降の汎用の敵は図鑑に載らない
 - 画面：`src/pages/BestiaryScreen.jsx`／テスト：`npm run smoke:bestiary`
 
+## アカウントについて
+
+名前とパスワードで登録すると、セーブがアカウントにも保存されて、ほかの端末でもログインすれば続きから遊べる。登録しなくても今まで通り遊べる（セーブは端末の中）。
+
+- 入口：拠点ロビーの上の「アカウント」の行（画面は `src/pages/AccountScreen.jsx`）
+- 登録に要るのは名前（2〜12文字）とパスワード（8文字以上）だけ。メールは集めないので、パスワードを忘れると戻せない
+- 登録した時：今の端末のセーブがそのままアカウントのセーブになる
+- ログイン中：端末のセーブが変わるたびに、少し待ってから自動でアカウントへ保存する（端末内セーブは今まで通り残る）
+- 別の端末で進めたセーブがある時は勝手に上書きしない。この端末に未保存の変更が無ければアカウントのセーブを読みこみ、両方で進めていたら「どっちのセーブで続ける？」と聞く
+- 古いセーブとの互換：サーバーはセーブの中身の形に手を加えない。足りない項目を既定値で補うのは、今まで通り各 state の `migrate`（読みこむ時）。新しい項目を足す時は、今までと同じく `migrate` に既定値を書けばアカウント経由のセーブにも効く
+- サーバー：`server/`（`api.js`＝API、`auth.js`＝名前・パスワード・ログインの印、`pgStore.js`＝PostgreSQL、`memoryStore.js`＝テスト用）
+  - パスワードは scrypt のハッシュだけを保存。ログインの印は JavaScript から読めない Cookie（HttpOnly）で、90日（遊んでいれば延びる）
+  - 表は `th2_users`・`th2_sessions`・`th2_saves`。起動時に「無ければ作る」
+- 進行役：`src/systems/accountSync.js`（いつ保存・読みこみ・選択にするか）、`src/systems/cloudSave.js`（セーブのまとめ方と判定）
+- データベースが無い（環境変数 `DATABASE_URL` が無い）時は、アカウントの入口が出ないだけで、ゲームは今まで通り動く
+- 手元で試す：`npm run build` のあと `ACCOUNTS_MEMORY=1 npm start`（メモリの中だけに保存。止めると消える）
+- テスト：`npm run smoke:account`（PostgreSQL 版の保管庫も試す時は `TEST_DATABASE_URL=… npm run smoke:account`）
+
 ## アイコンについて
 
 画面の絵文字は自作のドット絵アイコン（12x12）に自動で差し替わる。
@@ -102,7 +120,8 @@ npm run smoke:dungeon  # ダンジョン・ドロップのスモークテスト
 2. このリポジトリ（tarutoon7391/text-hackslash-2）を選択するだけでOK
    - ビルド：`npm install && npm run build`（自動検知）
    - 起動：`npm start`（express が dist/ を配信）
-3. 環境変数・DBの設定は**一切不要**（フェーズ1はフロントのみで完結）
+3. ゲームを遊ぶだけなら環境変数・DBの設定は不要（端末内セーブで動く）
+4. アカウント（登録・ログイン）を使う時だけ、同じプロジェクトに PostgreSQL を足して、ゲームのサービスの環境変数 `DATABASE_URL` にその接続先を入れる（表は起動時に自動で作られる）
 
 ## 構成
 
@@ -125,7 +144,8 @@ src/
   components/          # React UI（モバイルファースト）
 test/
   battle-smoke.js  # スモークテスト（node test/battle-smoke.js）
-server.js          # Railway用の静的配信サーバー
+server.js          # Railway用のサーバー（ゲームの配信＋アカウントのAPI）
+server/            # アカウントのAPIと保管庫
 ```
 
 ## 仕様書

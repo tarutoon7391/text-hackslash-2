@@ -13,7 +13,17 @@ import { expToNextLevel } from '../systems/progressState.js'
 import PixelSprite from './battle/PixelSprite.jsx'
 import CheckpointSelector from './dungeon/CheckpointSelector.jsx'
 
-export default function SetupScreen({ onDepart, checkpoints, items, equipment, jobId, jobLevels = {}, partyMonster = null, onOpenMonsters, onSelectJob, onOpenEquipment }) {
+// ロビーのアカウント行に出す短い保存状況
+function accountRowNote(account) {
+  if (account.sync === 'saving') return '保存中…'
+  if (account.sync === 'loading') return '読みこみ中…'
+  if (account.sync === 'conflict') return 'セーブを選んでいない'
+  if (account.sync === 'error') return '保存できていない'
+  if (account.sync === 'saved') return '保存済み'
+  return ''
+}
+
+export default function SetupScreen({ onDepart, checkpoints, items, equipment, jobId, jobLevels = {}, partyMonster = null, onOpenMonsters, onSelectJob, onOpenEquipment, account = null, onOpenAccount }) {
   const [startFloor, setStartFloor] = useState(checkpoints[checkpoints.length - 1]) // 既定は最深チェックポイント
 
   const job = JOBS[jobId]
@@ -29,6 +39,23 @@ export default function SetupScreen({ onDepart, checkpoints, items, equipment, j
     <div className="setup">
       <h1 className="setup-title">⚔️ text-hackslash-2</h1>
       <p className="setup-sub">拠点ロビー</p>
+
+      {/* アカウント：登録・ログインの入口。使える時だけ出す（準備中・確認中は出さない） */}
+      {account && (account.status === 'guest' || account.status === 'loggedIn') && (
+        <button className="account-row" onClick={onOpenAccount}>
+          {account.status === 'loggedIn' ? (
+            <>
+              <span className="account-row-main">アカウント：{account.name}</span>
+              <span className={`party-sub ${account.sync === 'error' || account.sync === 'conflict' ? 'account-warn' : ''}`}>{accountRowNote(account)}</span>
+            </>
+          ) : (
+            <>
+              <span className="account-row-main">アカウント：ゲスト</span>
+              <span className="party-sub">登録すると、ほかの端末でも続きから遊べる</span>
+            </>
+          )}
+        </button>
+      )}
 
       <h2 className="section-label">職業</h2>
       <div className="job-grid">

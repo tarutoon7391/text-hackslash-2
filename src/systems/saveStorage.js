@@ -6,6 +6,21 @@
 import { useEffect, useState } from 'react'
 
 const PREFIX = 'th2-save-v1:'
+export const SAVE_PREFIX = PREFIX
+
+// セーブが書き変わった時に知らせる相手（アカウントへの保存が「変わった」と気づくために使う）
+const writeListeners = new Set()
+export function subscribeSaveWrites(listener) {
+  writeListeners.add(listener)
+  return () => writeListeners.delete(listener)
+}
+
+// セーブの書きこみを止める（アカウントのセーブを読みこんで画面を開き直す直前に使う。
+// 開き直すまでの間に、画面に残っている古い値で上書きされないようにするため）
+let frozen = false
+export function freezeSaves() {
+  frozen = true
+}
 
 function hasStorage() {
   try {
@@ -30,9 +45,13 @@ function load(name, initial, migrate) {
 export function usePersistentState(name, initial, migrate = null) {
   const [value, setValue] = useState(() => load(name, initial, migrate))
   useEffect(() => {
-    if (!hasStorage()) return
+    if (!hasStorage() || frozen) return
     try {
-      localStorage.setItem(PREFIX + name, JSON.stringify(value))
+      const json = JSON.stringify(value)
+      // 中身が同じなら書かない（起動時の「同じ値の書き直し」を変更として数えないため）
+      if (localStorage.getItem(PREFIX + name) === json) return
+      localStorage.setItem(PREFIX + name, json)
+      for (const listener of writeListeners) listener(name)
     } catch {
       // 容量超過などで保存できなくてもゲームは止めない
     }
