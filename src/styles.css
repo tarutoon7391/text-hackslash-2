@@ -778,6 +778,8 @@ button:disabled { opacity: 0.4; cursor: default; }
 
 /* 種別タブ */
 .equip-tabs { display: flex; gap: 6px; margin-top: 14px; }
+.equip-tabs.owned-tabs { margin-top: 0; }
+.owned-tabs .equip-tab { min-height: 44px; }
 .equip-tab {
   flex: 1;
   background: var(--panel);

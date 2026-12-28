@@ -70,11 +70,12 @@ try {
   check('テスト用ドロップに武器がある', items.some((it) => it.slot === 'weapon'))
 
   // フックはコンポーネント内でしか呼べないため、ラッパー経由で実体を渡す
-  function EquipmentWrapper() {
+  function EquipmentWrapper({ initialTab = null }) {
     const equipment = useEquipmentState()
     return React.createElement(EquipmentScreen, {
       jobId: 'swordsman',
       jobLevel: 3,
+      initialTab,
       items,
       equipment,
       shards: { 1: 5, 2: 2 },
@@ -85,7 +86,11 @@ try {
       onOpenDictionary: () => {},
     })
   }
-  const eqHtml = render(React.createElement(EquipmentWrapper))
+  const closedHtml = render(React.createElement(EquipmentWrapper))
+  check('装備の一覧は最初は閉じている（種別ボタンだけ出る）',
+    closedHtml.includes('持っている装備') && (closedHtml.match(/aria-expanded="false"/g) || []).length === 3 && !closedHtml.includes('equip-item-card') && !closedHtml.includes('equip-filter'))
+  const eqHtml = render(React.createElement(EquipmentWrapper, { initialTab: 'weapon' }))
+  check('開いた種別だけが開いた印になる', (eqHtml.match(/aria-expanded="true"/g) || []).length === 1 && eqHtml.includes('equip-item-card'))
   check('装備管理画面が描画できる', eqHtml.includes('装備・アイテム'))
   check('4スロットが表示される',
     ['武器', '防具', 'アクセ1', 'アクセ2'].every((label) => eqHtml.includes(label)))
@@ -101,6 +106,7 @@ try {
     const equipment = useEquipmentState()
     return React.createElement(EquipmentScreen, {
       jobId: 'mage',
+      initialTab: 'weapon',
       items: [],
       equipment,
       onRemoveItems: () => {},

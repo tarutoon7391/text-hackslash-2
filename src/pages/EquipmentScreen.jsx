@@ -3,7 +3,7 @@
 // スキル/エンチャントの引き継ぎ）を行う
 // 職業はここで選ぶ（ダンジョンタブは出発に関わる最低限だけにしてある。初めて遊ぶ時の最初の1回だけはダンジョンタブで選ぶ）
 // 付け替えの流れ：4スロットをタップ → 付けている物の詳細 → 「武器変更」→ 全画面の一覧から選ぶ
-// （全画面の一覧には、今の職業でそのスロットに装備できる物だけを出す。ほかの職業用の物は最初の画面の下の一覧にある）
+// （全画面の一覧には、今の職業でそのスロットに装備できる物だけを出す。ほかの職業用の物は最初の画面の「持っている装備」にある）
 // 一覧はスクロール可（本質的に一覧性が必要な部分＝GDD 3番の例外）
 // スキル/エンチャントの表示は共通チップコンポーネントを再利用する
 import { useMemo, useRef, useState } from 'react'
@@ -45,8 +45,11 @@ export default function EquipmentScreen({
   onUpdateItem,
   onBack,
   onOpenDictionary,
+  initialTab = null, // 最初から開いておく一覧（ふだんは閉じておく）
 }) {
-  const [tab, setTab] = useState('weapon')
+  const [tab, setTab] = useState(initialTab) // 開いている一覧の種別（null=閉じている）
+  const tabsRef = useRef(null)
+  const bodyRef = useRef(null)
   const [filterStat, setFilterStat] = useState(null)  // 絞り込むステータス（null=すべて表示・入手順）
   const [sortOrder, setSortOrder] = useState('desc')  // 'desc'=大きい順 | 'asc'=小さい順
   const [detailItemId, setDetailItemId] = useState(null)
@@ -98,6 +101,22 @@ export default function EquipmentScreen({
 
   const openDetail = (itemId, slotKey = null) => { setDetailItemId(itemId); setDetailSlotKey(slotKey) }
   const closeDetail = () => { setDetailItemId(null); setDetailSlotKey(null); setReplacingBook(null) }
+
+  // ===== 下の一覧の開閉 =====
+  // 閉じている時・別の種別を押した時は開く。開いている種別をもう一度押すと閉じる
+  const toggleTab = (key) => {
+    const next = tab === key ? null : key
+    setTab(next)
+    // 一覧は画面の下のほうで開くので、見出しを上まで寄せて中身が見えるようにする
+    // （scrollIntoView は外側のページまで動かすことがあるので、この画面の中だけを動かす）
+    if (next && !tab) {
+      requestAnimationFrame(() => {
+        const tabs = tabsRef.current
+        const body = bodyRef.current
+        if (tabs && body) body.scrollTop += tabs.getBoundingClientRect().top - body.getBoundingClientRect().top - 8
+      })
+    }
+  }
 
   // ===== 付け替えの全画面一覧の開閉 =====
 
@@ -467,7 +486,7 @@ export default function EquipmentScreen({
               <div className="equip-hint">
                 {slotDef.accepts === 'weapon' && `使えるのは${jobWeaponNames(job)}。`}
                 敵がたまに落とす
-                {hasOthers && '（ほかの職業用の武器は、前の画面の下の一覧にある）'}
+                {hasOthers && '（ほかの職業用の武器は、最初の画面の「持っている装備」にある）'}
               </div>
             </div>
           ) : shown.length === 0 ? (
@@ -489,7 +508,7 @@ export default function EquipmentScreen({
         <span className="dict-title">🎒 装備・アイテム</span>
       </div>
 
-      <div className="equip-body">
+      <div className="equip-body" ref={bodyRef}>
         {/* 職業を選ぶ（転職しても防具・アクセはそのまま。今の武器がその職業で使えない時だけ、武器が外れる） */}
         {jobLevels && onSelectJob && (
           <>
@@ -557,36 +576,42 @@ export default function EquipmentScreen({
                 <span key={skill.id} className={`skill-chip elem-${skill.element}`}>📜 {'★'.repeat(skill.star)} {skill.name} ×{count}</span>
               ))}
             </div>
-            <div className="equip-hint">武器をタップして詳細を開くと、スキルの書を使える</div>
+            <div className="equip-hint">「武器」の枠を押して詳細を開くと、スキルの書を使える</div>
           </>
         )}
 
-        {/* 種別タブ＋所持アイテム一覧 */}
-        <div className="equip-tabs">
+        {/* 種別タブ＋所持アイテム一覧（最初は閉じていて、種別をタップすると開く） */}
+        <h2 className="section-label">持っている装備</h2>
+        <div className="equip-tabs owned-tabs" ref={tabsRef}>
           {TAB_DEFS.map((t) => (
             <button
               key={t.key}
               className={`equip-tab ${tab === t.key ? 'selected' : ''}`}
-              onClick={() => setTab(t.key)}
+              aria-expanded={tab === t.key}
+              onClick={() => toggleTab(t.key)}
             >
-              {t.label}（{items.filter((it) => it.slot === t.key).length}）
+              {t.label}（{items.filter((it) => it.slot === t.key).length}） {tab === t.key ? '▲' : '▼'}
             </button>
           ))}
         </div>
-        {renderFilter({ statKey: filterStat, setStatKey: setFilterStat, order: sortOrder, setOrder: setSortOrder })}
-        <div className="equip-list">
-          {tabItems.length === 0 ? (
-            <div className="equip-hint">
-              {TAB_DEFS.find((t) => t.key === tab).label}をまだ持っていない。ダンジョンでドロップを集めよう
+        {tab && (
+          <>
+            {renderFilter({ statKey: filterStat, setStatKey: setFilterStat, order: sortOrder, setOrder: setSortOrder })}
+            <div className="equip-list">
+              {tabItems.length === 0 ? (
+                <div className="equip-hint">
+                  {TAB_DEFS.find((t) => t.key === tab).label}をまだ持っていない。ダンジョンでドロップを集めよう
+                </div>
+              ) : visibleItems.length === 0 ? (
+                <div className="equip-hint">
+                  {FILTER_STATS.find((st) => st.key === filterStat).label}が上がる{TAB_DEFS.find((t) => t.key === tab).label}は持っていない
+                </div>
+              ) : (
+                visibleItems.map((item) => renderItemCard(item))
+              )}
             </div>
-          ) : visibleItems.length === 0 ? (
-            <div className="equip-hint">
-              {FILTER_STATS.find((st) => st.key === filterStat).label}が上がる{TAB_DEFS.find((t) => t.key === tab).label}は持っていない
-            </div>
-          ) : (
-            visibleItems.map((item) => renderItemCard(item))
-          )}
-        </div>
+          </>
+        )}
       </div>
 
       {/* アイテム詳細（全画面オーバーレイ） */}
