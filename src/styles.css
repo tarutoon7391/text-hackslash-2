@@ -1688,7 +1688,7 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   right: 0;
   width: 16px;
   height: 16px;
-  border-radius: 50%;
+  border-radius: 50% !important;
   background: var(--danger);
   color: #fff;
   font-size: 11px;
@@ -1702,7 +1702,8 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  border-radius: 50%;
+  /* 画面全体の「角は丸めない」決まり（* { border-radius: 0 !important }）より強くして、アイコンだけは丸くする */
+  border-radius: 50% !important;
   border: 1px solid var(--accent);
   background: var(--panel2);
   box-shadow: 0 0 8px #00ccff55;
