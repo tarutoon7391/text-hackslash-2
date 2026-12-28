@@ -1,12 +1,12 @@
 // 図鑑画面：1〜90階に出る種族を、出る階の順（5階ブロックごと）に並べる
-// - まだ出会っていない種族は影と「？？？」。出会うと絵と名前、倒すと型と系統が分かる
+// - まだ出会っていない種族は影と「？？？」。出会うと絵と名前、倒すと系統が分かる
+// - 強さの型（硬い・素早い など）は画面に出さない（強さの差そのものはゲームに残っている）
 // - 属性は文字で書かず、名前と見出しの色で表す（絞り込みのボタンも属性のアイコンだけ）
 // - 載る種族と総数は種族データから自動で決まる（systems/bestiaryState.js）
 // 一覧性が必要な画面なのでスクロール可（スクロール最小主義の例外）
 import { useState } from 'react'
 import { ELEMENTS, ELEMENT_IDS } from '../data/elements.js'
 import { ELEMENT_COLORS } from '../data/colorPalette.js'
-import { DUNGEON_CONFIG } from '../data/dungeonConfig.js'
 import { SPECIES_FAMILIES, SPECIES_TIERS } from '../data/enemySpecies.js'
 import { ENEMY_SPRITES, buildSpriteRuns, getSpriteSize } from '../data/enemySprites.js'
 import {
@@ -40,9 +40,8 @@ const floorRange = (from, to) => `${from}〜${to}階`
 function SpeciesDetail({ species, entry, onClose }) {
   const status = bestiaryStatus(entry)
   const unseen = status === 'unseen'
-  const known = status === 'defeated' || status === 'recruited' // 倒すと型と系統が分かる
+  const known = status === 'defeated' || status === 'recruited' // 倒すと系統が分かる
   const color = ELEMENT_COLORS[species.element] || ELEMENT_COLORS.none
-  const statType = DUNGEON_CONFIG.statTypes[species.statType] || DUNGEON_CONFIG.statTypes.balance
   const recruitable = canRecruitSpecies(species)
   return (
     <div className="popup-overlay" onClick={onClose}>
@@ -56,7 +55,6 @@ function SpeciesDetail({ species, entry, onClose }) {
             <div className="popup-name" style={{ color: unseen ? undefined : color }}>{unseen ? '？？？' : species.name}</div>
             <div className="bestiary-tags">
               {species.tier !== 'grunt' && <span className="enemy-tier-tag elite">{SPECIES_TIERS[species.tier]}</span>}
-              {known && statType.tag && <span className="enemy-tier-tag stat-type">{statType.tag}</span>}
             </div>
           </div>
         </div>
@@ -72,10 +70,6 @@ function SpeciesDetail({ species, entry, onClose }) {
           <div className="bestiary-row">
             <span>系統</span>
             <b>{known ? SPECIES_FAMILIES[species.family] || '？' : '倒すと分かる'}</b>
-          </div>
-          <div className="bestiary-row">
-            <span>強さの型</span>
-            <b>{known ? `${statType.name}（${statType.note}）` : '倒すと分かる'}</b>
           </div>
         </div>
         <div className="bestiary-counts">

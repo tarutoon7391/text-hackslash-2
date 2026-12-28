@@ -140,8 +140,6 @@ export default function BattleScreen({ battle, setBattle, onExit, onOpenDictiona
   const a = battle.ally || null // 一緒に戦う仲間（いなければnull）
   // ダンジョンの生成敵はENEMIESに存在しないため、battle側が保持する定義を優先する
   const enemyDef = e.enemyDef || ENEMIES[e.enemyId]
-  // 種族の型の札（型が無い敵・差なしの敵は null）
-  const statTypeTag = DUNGEON_CONFIG.statTypes[enemyDef.statType]?.tag || null
   // 仲間モンスターの通常攻撃の動き（種族が分からない仲間は null → 本体の属性の演出）
   const allyFx = a ? getSpeciesFx(a.allyDef.speciesId || a.allyDef.sprite) : null
   // 色違いの札（上位種・レア個体。普通の個体は null）
@@ -380,8 +378,6 @@ export default function BattleScreen({ battle, setBattle, onExit, onOpenDictiona
                 {enemyDef.tier === 'elite' && <span className="enemy-tier-tag elite">エリート</span>}
                 {/* 色違いの札（上位種＝少し強い／レア個体＝見返りが大きい）。絵の色も変わる */}
                 {variantTag && <span className={`enemy-tier-tag variant-${enemyDef.variant}`}>{variantTag}</span>}
-                {/* 種族の型（硬い・素早い など）の札。差なし（balance）の敵には出さない */}
-                {statTypeTag && <span className="enemy-tier-tag stat-type">{statTypeTag}</span>}
                 {/* 属性は文字で書かず、名前の色で表す（タップでその属性の説明） */}
                 <span className="elem-name" style={elemNameStyle(e.element)} onClick={(ev) => onElemChipTap(ev, e.element)}>
                   {e.name}

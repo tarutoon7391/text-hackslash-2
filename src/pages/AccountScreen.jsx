@@ -1,10 +1,14 @@
-// アカウント画面：新規登録・ログイン・ログアウトと、セーブの保存状況
+// アカウント画面：アイコン選び・新規登録・ログイン・ログアウトと、セーブの保存状況
+// - アイコン：最初は名前の最初の1文字。仲間にしたことのあるモンスター（色違いも）から選べる。ゲストでも選べる
 // - パスワードを忘れた時：登録の時に選んだ秘密の質問に答えるか、運営が出す再設定コードで、新しいパスワードにできる
 // - 登録しなくても今まで通り遊べる（セーブはこの端末の中）。登録すると、ほかの端末でも続きから遊べる
 // - 「どっちのセーブ？」の選択は SaveConflictDialog（拠点の画面に重ねて出す）
 import { useState } from 'react'
 import { accountErrorText } from '../systems/accountApi.js'
 import { SECRET_QUESTIONS, SECRET_QUESTION_IDS, secretQuestionText } from '../data/secretQuestions.js'
+import { DUNGEON_CONFIG } from '../data/dungeonConfig.js'
+import { iconKey } from '../systems/profileIcon.js'
+import ProfileIcon from '../components/common/ProfileIcon.jsx'
 
 const pad = (n) => String(n).padStart(2, '0')
 export function formatSavedAt(ms) {
@@ -409,7 +413,53 @@ function LoggedIn({ account }) {
   )
 }
 
-export default function AccountScreen({ account, onBack }) {
+// アイコンを選ぶ欄：一番上が今のアイコン、その下に選べるアイコンが並ぶ（先頭は文字アイコン）
+// options：選べるモンスターのアイコン（systems/profileIcon.js の buildIconOptions）
+function IconSection({ name, icon, options, onSelect }) {
+  const currentKey = iconKey(icon)
+  const variantName = (variant) => DUNGEON_CONFIG.variants[variant]?.tag || null
+  const labelOf = (opt) => (variantName(opt.variant) ? `${opt.name}（${variantName(opt.variant)}）` : opt.name)
+  return (
+    <div className="account-card">
+      <div className="account-save-title">アイコン</div>
+      <div className="icon-current">
+        <ProfileIcon icon={icon} name={name} size={64} />
+        <div className="icon-current-text">
+          <div className="account-sync">{icon ? labelOf(icon) : '名前の最初の1文字'}</div>
+          <div className="account-sub">拠点の右上に出る。下から選んで変えられる</div>
+        </div>
+      </div>
+      <div className="icon-grid">
+        <button
+          type="button" className={`icon-option ${currentKey === 'letter' ? 'selected' : ''}`}
+          aria-label="文字のアイコン" aria-pressed={currentKey === 'letter'} onClick={() => onSelect(null)}
+        >
+          <ProfileIcon icon={null} name={name} size={44} />
+        </button>
+        {options.map((opt) => {
+          const key = iconKey(opt)
+          return (
+            <button
+              key={key} type="button" className={`icon-option ${currentKey === key ? 'selected' : ''}`}
+              aria-label={labelOf(opt)} aria-pressed={currentKey === key} onClick={() => onSelect(opt)}
+            >
+              <ProfileIcon icon={opt} size={44} />
+            </button>
+          )
+        })}
+      </div>
+      <div className="account-sub">
+        {options.length === 0
+          ? 'モンスターを仲間にすると、そのモンスターをアイコンに選べるようになる。'
+          : '仲間にしたことのあるモンスターを選べる（別れたあとも選べる）。'}
+        色違い（上位種・レア個体）は、その色を仲間にすると選べる。
+      </div>
+    </div>
+  )
+}
+
+export default function AccountScreen({ account, onBack, profileIcon = null, iconOptions = [], onSelectIcon = null }) {
+  const canPickIcon = Boolean(onSelectIcon) && (account.status === 'loggedIn' || account.status === 'guest')
   return (
     <div className="equip-screen">
       <div className="equip-header">
@@ -417,6 +467,9 @@ export default function AccountScreen({ account, onBack }) {
         <span className="dict-title">アカウント</span>
       </div>
       <div className="equip-body">
+        {canPickIcon && (
+          <IconSection name={account.status === 'loggedIn' ? account.name : null} icon={profileIcon} options={iconOptions} onSelect={onSelectIcon} />
+        )}
         {account.status === 'loggedIn' && <LoggedIn account={account} />}
         {account.status === 'guest' && <EntryForm account={account} />}
         {account.status === 'checking' && <div className="equip-hint">確認中…</div>}

@@ -1,5 +1,6 @@
 // アプリ全体の画面フロー管理
-// ロビー → ダンジョン → 戦闘 → 勝利ならドロップ結果 →（次の階 or ロビー）
+// ロビー（ダンジョンタブ）→ ダンジョン → 戦闘 → 勝利ならドロップ結果 →（次の階 or ロビー）
+// ダンジョンタブは出発に関わる最低限だけ。職業の選択と装備は「装備」タブ、仲間は「仲間」タブ
 // 敗北・逃走は常にロビーへ戻る（GDD 14番）
 // 画面全体は「メイン領域＋フッターナビ」の縦シェル構造。フッターは拠点（ロビー・装備）のみ表示
 // 出発武器は装備スロット（EquipmentScreenで付け替え）から取る。武器入手はインベントリ経由のみ
@@ -27,6 +28,7 @@ import { useMonsterState, createMonsterFromEnemy, rollJoin, buildAllyForBattle, 
 import { usePersistentState } from './systems/saveStorage.js'
 import { useAccount } from './systems/accountState.js'
 import { useBestiaryState, speciesIdOf, getBestiaryEntry } from './systems/bestiaryState.js'
+import { useProfileIcon, buildIconOptions } from './systems/profileIcon.js'
 import { buildPlayerStats } from './systems/playerStats.js'
 import { generateEnemy, enemyTier, variantOf } from './systems/enemyGenerator.js'
 import { generateDrops } from './systems/lootSystem.js'
@@ -53,6 +55,13 @@ export default function App() {
   const monsterBox = useMonsterState()
   // 図鑑（出会った・倒した・仲間にしたを種族ごとに記録）
   const bestiary = useBestiaryState()
+  // アカウントのアイコン（選んだアイコンと、選べるようになった色違い）
+  const profile = useProfileIcon()
+  // 選べるアイコン：仲間にしたことのある種族（図鑑の記録）＋仲間にしたことのある色違い＋今いる仲間
+  const iconOptions = useMemo(
+    () => buildIconOptions({ entries: bestiary.entries, unlocks: profile.unlocks, monsters: monsterBox.monsters }),
+    [bestiary.entries, profile.unlocks, monsterBox.monsters],
+  )
   // 拠点（ロビー・装備・仲間・図鑑・アカウント）にいるか。フッターを出すのも、セーブの入れ替えで画面を開き直してよいのも拠点だけ
   const atBase = screen === 'lobby' || screen === 'equipment' || screen === 'monsters' || screen === 'bestiary' || screen === 'account'
   // アカウント（登録・ログイン・セーブの同期）。探索中は勝手にセーブを入れ替えない
@@ -71,6 +80,11 @@ export default function App() {
   // 図鑑が無かった頃に仲間にした分を図鑑に登録する（今いる仲間だけ。すでに登録済みなら何も変わらない）
   useEffect(() => {
     bestiary.syncFromMonsters(monsterBox.monsters)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // アイコンを選べるようになる前に仲間にした色違いを、選べるアイコンに登録する（今いる仲間だけ。登録済みなら何も変わらない）
+  useEffect(() => {
+    profile.syncFromMonsters(monsterBox.monsters)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   // 職業選択（フェーズ3パート3）
@@ -163,6 +177,7 @@ export default function App() {
       if (monsterBox.isFull) return
       monsterBox.addMonster(lastResult.joinOffer)
       bestiary.markRecruited(speciesIdOf(lastResult.joinOffer)) // 図鑑：仲間にした
+      profile.unlockFromMonster(lastResult.joinOffer) // アイコン：色違いなら、その色が選べるようになる
     }
     setLastResult({ ...lastResult, joinState: accept ? 'joined' : 'declined' })
   }
@@ -221,13 +236,24 @@ export default function App() {
             onOpenEquipment={() => setScreen('equipment')}
             account={account}
             onOpenAccount={() => setScreen('account')}
+            profileIcon={profile.icon}
           />
         )}
-        {screen === 'account' && <AccountScreen account={account} onBack={() => setScreen('lobby')} />}
+        {screen === 'account' && (
+          <AccountScreen
+            account={account}
+            onBack={() => setScreen('lobby')}
+            profileIcon={profile.icon}
+            iconOptions={iconOptions}
+            onSelectIcon={profile.selectIcon}
+          />
+        )}
         {screen === 'equipment' && (
           <EquipmentScreen
             jobId={jobId}
             jobLevel={jobLevel}
+            jobLevels={progress.jobLevels}
+            onSelectJob={selectJob}
             items={inventory.items}
             equipment={equipment}
             shards={progress.shards}

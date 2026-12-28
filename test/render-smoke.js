@@ -43,7 +43,11 @@ try {
   check('ロビーが描画できる', lobbyHtml.includes('拠点ロビー'))
   check('フッターナビが表示される',
     ['ダンジョン', '装備', '仲間', '図鑑', '辞典'].every((label) => lobbyHtml.includes(label)))
-  check('現在の装備（簡易表示）がある', lobbyHtml.includes('現在の装備'))
+  // ダンジョンタブは出発に関わる最低限だけ（職業の一覧と装備スロットは装備タブへ移した）
+  check('ダンジョンタブ：チェックポイントと出発ボタンがある', lobbyHtml.includes('出発チェックポイント') && lobbyHtml.includes('1階から出発！'))
+  check('ダンジョンタブ：装備スロットの一覧は出さない', !lobbyHtml.includes('現在の装備') && !lobbyHtml.includes('lobby-equip-slot'))
+  check('ダンジョンタブ：初めて遊ぶ時だけ、最初の職業を選ぶ欄が出る（使える武器種つき）',
+    lobbyHtml.includes('最初の職業を選ぼう') && lobbyHtml.includes('剣・大剣') && !lobbyHtml.includes('出発の準備'))
   check('テスト用サンプル武器の表示が無い', !lobbyHtml.includes('テスト用サンプル'))
   // SSRの初期状態＝未装備・初回フラグfalseなので「職業タップで自動装備」の案内が出る
   check('初回は職業選択で自動装備される案内が出る', lobbyHtml.includes('職業を選ぶと初期装備が自動で装備される'))
@@ -261,7 +265,7 @@ try {
   }
   const acct = (over) => ({ status: 'guest', name: null, hasSecret: false, secretQuestion: null, admin: false, sync: 'idle', savedAt: null, error: null, busy: false, conflict: null, conflictHidden: false, controller: fakeController, ...over })
   const accountHtml = (over) => render(React.createElement(AccountScreen, { account: acct(over), onBack: noop }))
-  check('ロビー（App）：確認が済むまでアカウントの行は出さない', !lobbyHtml.includes('account-row'))
+  check('ロビー（App）：確認が済むまでアカウントのアイコンは出さない', !lobbyHtml.includes('account-icon-btn'))
   const guestHtml = accountHtml({})
   check('アカウント：ゲストには新規登録とログインの入力欄が出る',
     guestHtml.includes('新規登録') && guestHtml.includes('ログイン') && guestHtml.includes('type="password"') && /autocomplete="new-password"/i.test(guestHtml))
@@ -288,13 +292,88 @@ try {
   check('セーブの選択：食い違いが無い時・あとで決めた時は出ない',
     render(React.createElement(SaveConflictDialog, { account: acct({ status: 'loggedIn', sync: 'saved' }) })) === ''
     && render(React.createElement(SaveConflictDialog, { account: { ...conflictAccount, conflictHidden: true } })) === '')
-  const setupWith = (account) => render(React.createElement(SetupScreen, {
-    onDepart: noop, checkpoints: [1], items: [], equipment: { slots: { weapon: null, armor: null, accessory1: null, accessory2: null }, hasEquippedBefore: false }, jobId: 'swordsman', jobLevels: {},
-    onOpenMonsters: noop, onSelectJob: noop, onOpenEquipment: noop, onOpenAccount: noop, account,
+  const emptySlots = { weapon: null, armor: null, accessory1: null, accessory2: null }
+  const setupProps = (over) => ({
+    onDepart: noop, checkpoints: [1], items: [], equipment: { slots: emptySlots, hasEquippedBefore: false }, jobId: 'swordsman', jobLevels: {},
+    onOpenMonsters: noop, onSelectJob: noop, onOpenEquipment: noop, onOpenAccount: noop, account: null, ...over,
+  })
+  const setupWith = (account, over = {}) => render(React.createElement(SetupScreen, setupProps({ account, ...over })))
+  const guestSetup = setupWith(acct({}))
+  check('ロビー：右上にアカウントのアイコンが出る（ゲストは「ゲ」）',
+    guestSetup.includes('account-icon-btn') && /class="profile-icon letter"[^>]*>ゲ</.test(guestSetup) && guestSetup.includes('登録・ログインはここから'))
+  check('ロビー：「アカウント：〜」の行はもう出ない', !guestSetup.includes('account-row') && !guestSetup.includes('>アカウント：'))
+  const inSetup = setupWith(acct({ status: 'loggedIn', name: 'トーン', sync: 'saved' }))
+  check('ロビー：ログイン中は名前の最初の1文字が出る', /class="profile-icon letter"[^>]*>ト</.test(inSetup) && inSetup.includes('aria-label="アカウント：トーン"') && !inSetup.includes('account-icon-badge'))
+  check('ロビー：英字の名前は大文字の1文字', /class="profile-icon letter"[^>]*>T</.test(setupWith(acct({ status: 'loggedIn', name: 'taruto', sync: 'saved' }))))
+  check('ロビー：保存できていない時・セーブを選んでいない時は、アイコンに赤い印が付く',
+    setupWith(acct({ status: 'loggedIn', name: 'トーン', sync: 'error', error: 'network' })).includes('account-icon-badge')
+    && setupWith(acct({ status: 'loggedIn', name: 'トーン', sync: 'conflict' })).includes('account-icon-badge'))
+  check('ロビー：準備中・確認中は入口を出さない', !setupWith(acct({ status: 'unavailable' })).includes('account-icon-btn') && !setupWith(acct({ status: 'checking' })).includes('account-icon-btn') && !setupWith(null).includes('account-icon-btn'))
+  const { SPECIES_BY_ID: ICON_SPECIES } = await server.ssrLoadModule('/src/data/enemySpecies.js')
+  const iconOf = (variant) => ({ sprite: 'ember', element: ICON_SPECIES.ember.element, variant, isBoss: false, name: ICON_SPECIES.ember.name })
+  const monSetup = setupWith(acct({ status: 'loggedIn', name: 'トーン', sync: 'saved' }), { profileIcon: iconOf(null) })
+  check('ロビー：モンスターをアイコンにすると、文字の代わりにドット絵が出る', monSetup.includes('profile-icon monster') && !monSetup.includes('profile-icon letter') && /class="profile-icon monster"[^>]*><svg class="pixel-sprite/.test(monSetup))
+  check('ロビー：色違いのアイコンは、その色で出る（レア個体＝金・上位種＝暗い色）',
+    setupWith(acct({}), { profileIcon: iconOf('rare') }).includes('profile-icon monster variant-rare') && setupWith(acct({}), { profileIcon: iconOf('rare') }).includes('#ffc21a')
+    && setupWith(acct({}), { profileIcon: iconOf('elder') }).includes('profile-icon monster variant-elder') && !setupWith(acct({}), { profileIcon: iconOf('elder') }).includes('#ffc21a'))
+
+  // ダンジョンタブ（2回目以降）：出発の準備は2行だけ
+  const { createStarterEquipment: starterForLobby } = await server.ssrLoadModule('/src/data/starterEquipment.js')
+  const lobbyItems = starterForLobby()
+  const lobbyWeapon = lobbyItems.find((it) => it.slot === 'weapon' && it.weaponType === 'sword')
+  const readySetup = setupWith(acct({}), {
+    items: lobbyItems, equipment: { slots: { ...emptySlots, weapon: lobbyWeapon.id }, hasEquippedBefore: true }, jobLevels: { swordsman: { level: 4, exp: 0 } },
+    partyMonster: { id: 'm1', name: 'ヒノコ', level: 3, sprite: 'ember', element: 'fire', variant: null, isBoss: false },
+  })
+  check('ダンジョンタブ：出発の準備に、今の職業・武器・ステータスと連れていく仲間が出る',
+    readySetup.includes('出発の準備') && readySetup.includes('剣士 Lv4') && readySetup.includes(lobbyWeapon.name) && readySetup.includes('ATK') && readySetup.includes('ヒノコ Lv3') && readySetup.includes('職業・装備') && readySetup.includes('出発！'))
+  check('ダンジョンタブ：2回目以降は、職業の一覧・装備スロット・説明文を出さない',
+    !readySetup.includes('job-card') && !readySetup.includes('最初の職業') && !readySetup.includes('現在の装備') && !readySetup.includes('自動で攻撃'))
+  check('ダンジョンタブ：仲間を連れていない時は「なし」', setupWith(acct({}), { items: lobbyItems, equipment: { slots: { ...emptySlots, weapon: lobbyWeapon.id }, hasEquippedBefore: true } }).includes('連れていく仲間：なし'))
+  check('ダンジョンタブ：武器を外したままだと出発できず、装備タブへ案内する', (() => {
+    const html = setupWith(acct({}), { items: lobbyItems, equipment: { slots: emptySlots, hasEquippedBefore: true } })
+    return /<button class="start-btn" disabled/.test(html) && html.includes('武器が未装備')
+  })())
+
+  // 装備タブ：職業を選ぶ欄
+  const equipJobHtml = render(React.createElement(EquipmentScreen, {
+    jobId: 'mage', jobLevel: 2, jobLevels: { mage: { level: 2, exp: 5 }, swordsman: { level: 7, exp: 0 } }, onSelectJob: noop,
+    items: lobbyItems, equipment: { slots: emptySlots, hasEquippedBefore: true, equippedSlotOf: () => null },
+    onRemoveItems: noop, onUpdateItem: noop, onBack: noop,
   }))
-  check('ロビー：ゲストには登録の入口が出る', setupWith(acct({})).includes('アカウント：ゲスト'))
-  check('ロビー：ログイン中は名前と「保存済み」が出る', setupWith(acct({ status: 'loggedIn', name: 'トーン', sync: 'saved' })).includes('アカウント：トーン') && setupWith(acct({ status: 'loggedIn', name: 'トーン', sync: 'saved' })).includes('保存済み'))
-  check('ロビー：準備中・確認中は入口を出さない（今までと同じ見た目）', !setupWith(acct({ status: 'unavailable' })).includes('account-row') && !setupWith(acct({ status: 'checking' })).includes('account-row') && !setupWith(null).includes('account-row'))
+  check('装備タブ：一番上で職業を選べる（5つ・レベルつき・選択中が分かる）',
+    (equipJobHtml.match(/class="job-card/g) || []).length === 5 && equipJobHtml.includes('job-card selected') && equipJobHtml.includes('Lv7') && equipJobHtml.includes('job-grid compact'))
+  check('装備タブ：選んでいる職業が使える武器と、次のレベルまでの経験値が出る', equipJobHtml.includes('魔導士が使える武器：杖・魔導書') && equipJobHtml.includes('次のLvまで'))
+  check('装備タブ：武器が外れている時は知らせる', equipJobHtml.includes('武器が未装備'))
+
+  // アカウント画面：アイコンを選ぶ欄
+  const iconAccount = (over, props = {}) => render(React.createElement(AccountScreen, { account: acct(over), onBack: noop, onSelectIcon: noop, iconOptions: [], profileIcon: null, ...props }))
+  const iconGuest = iconAccount({})
+  check('アカウント：アイコンの欄が出る（ゲストでも。最初は文字アイコンが選ばれている）',
+    iconGuest.includes('>アイコン<') && iconGuest.includes('名前の最初の1文字') && /class="icon-option selected"[^>]*aria-label="文字のアイコン"|aria-label="文字のアイコン"[^>]*class="icon-option selected"/.test(iconGuest) && iconGuest.includes('仲間にすると'))
+  const iconPicked = iconAccount({ status: 'loggedIn', name: 'トーン', sync: 'saved' }, { iconOptions: [iconOf(null), iconOf('elder'), iconOf('rare')], profileIcon: iconOf('rare') })
+  check('アカウント：仲間にしたモンスターと色違いが並び、選んでいるものが分かる',
+    (iconPicked.match(/class="icon-option/g) || []).length === 4 && (iconPicked.match(/icon-option selected/g) || []).length === 1
+    && iconPicked.includes(`aria-label="${ICON_SPECIES.ember.name}（レア個体）"`) && iconPicked.includes(`aria-label="${ICON_SPECIES.ember.name}（上位種）"`) && iconPicked.includes(`>${ICON_SPECIES.ember.name}（レア個体）<`))
+  check('アカウント：準備中・確認中はアイコンの欄を出さない', !iconAccount({ status: 'unavailable' }).includes('icon-grid') && !iconAccount({ status: 'checking' }).includes('icon-grid'))
+  check('アカウント：アイコンの欄があっても、登録・ログインの欄は今まで通り', iconGuest.includes('新規登録') && iconGuest.includes('type="password"') && iconPicked.includes('ログアウト'))
+
+  // 強さの型（硬い・素早い など）の表示は消した（強さの差は残っている）
+  const { generateEnemy: genForTag } = await server.ssrLoadModule('/src/systems/enemyGenerator.js')
+  const { createBattle: battleForTag } = await server.ssrLoadModule('/src/systems/battleEngine.js')
+  const { default: BattleForTag } = await server.ssrLoadModule('/src/components/BattleScreen.jsx')
+  const { default: BestiaryForTag } = await server.ssrLoadModule('/src/pages/BestiaryScreen.jsx')
+  const typedDefs = Array.from({ length: 30 }, (_, i) => genForTag({ floor: i + 1 })).filter((d) => d.statType && d.statType !== 'balance')
+  const tagBattles = typedDefs.slice(0, 6).map((enemyDef) => render(React.createElement(BattleForTag, {
+    battle: battleForTag({ jobId: 'swordsman', weapon: lobbyWeapon, enemyDef, seed: 1 }),
+    setBattle: noop, onExit: noop, onOpenDictionary: noop,
+  })))
+  check('戦闘画面：型のある敵（硬い・素早い など）でも、型の札は出ない',
+    typedDefs.length > 0 && tagBattles.every((html) => !html.includes('stat-type') && !/>(硬い|素早い|力|タフ)</.test(html)))
+  check('図鑑：型の札と「強さの型」の行は出ない', (() => {
+    const html = render(React.createElement(BestiaryForTag, { entries: Object.fromEntries(Object.keys(ICON_SPECIES).map((id) => [id, { seen: 1, defeated: 1, recruited: 0 }])), onBack: noop }))
+    return !html.includes('stat-type') && !html.includes('強さの型')
+  })())
   check('アカウントの画面に絵文字は使っていない', !/\p{Extended_Pictographic}/u.test(guestHtml + inHtml + conflictHtml))
 } finally {
   await server.close()

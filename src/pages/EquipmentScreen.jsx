@@ -1,6 +1,7 @@
 // 装備管理画面（GDD 11番・12番）
-// 拠点から開き、所持している全装備の確認・4スロットへの付け替え・合成（+値の強化と
+// 拠点から開き、職業の選択・所持している全装備の確認・4スロットへの付け替え・合成（+値の強化と
 // スキル/エンチャントの引き継ぎ）を行う
+// 職業はここで選ぶ（ダンジョンタブは出発に関わる最低限だけにしてある。初めて遊ぶ時の最初の1回だけはダンジョンタブで選ぶ）
 // 一覧はスクロール可（本質的に一覧性が必要な部分＝GDD 3番の例外）
 // スキル/エンチャントの表示は共通チップコンポーネントを再利用する
 import { useMemo, useRef, useState } from 'react'
@@ -18,6 +19,8 @@ import { FILTER_STATS, filterAndSortItems, formatStatGain } from '../systems/equ
 import SkillChipList from '../components/common/SkillChipList.jsx'
 import EnchantChipList from '../components/common/EnchantChipList.jsx'
 import FusionScreen from '../components/equipment/FusionScreen.jsx'
+import JobPicker, { jobWeaponNames } from '../components/common/JobPicker.jsx'
+import { expToNextLevel } from '../systems/progressState.js'
 
 const TAB_DEFS = [
   { key: 'weapon', label: '武器' },
@@ -28,6 +31,8 @@ const TAB_DEFS = [
 export default function EquipmentScreen({
   jobId,
   jobLevel = 1,
+  jobLevels = null, // 全職業のレベル（職業を選ぶ欄に出す）。渡さなければ職業の欄は出さない
+  onSelectJob = null,
   items,
   equipment,
   shards = {},
@@ -376,6 +381,20 @@ export default function EquipmentScreen({
       </div>
 
       <div className="equip-body">
+        {/* 職業を選ぶ（転職しても防具・アクセはそのまま。今の武器がその職業で使えない時だけ、武器が外れる） */}
+        {jobLevels && onSelectJob && (
+          <>
+            <h2 className="section-label equip-job-label">職業</h2>
+            <JobPicker jobId={jobId} jobLevels={jobLevels} onSelectJob={onSelectJob} compact />
+            <div className="equip-hint">
+              {job.name}が使える武器：{jobWeaponNames(job)}。職業を変えても防具とアクセはそのまま
+            </div>
+            {!equipment.slots.weapon && equipment.hasEquippedBefore && (
+              <div className="depart-note equip-job-note">⚠️ 武器が未装備。下の一覧から{job.name}が使える武器を装備しよう</div>
+            )}
+          </>
+        )}
+
         {/* 現在の4スロット（タップで装備中アイテムの詳細へ） */}
         <div className="equip-slots">
           {EQUIP_SLOTS.map((slotDef) => {
@@ -399,7 +418,10 @@ export default function EquipmentScreen({
 
         {/* 装備込みのステータス合計（職業ベース＋装備＋エンチャント） */}
         <div className="stat-row equip-stat-row">
-          <span className="equip-stat-owner">{job.icon} {job.name} Lv{jobLevel}（装備込み）</span>
+          <span className="equip-stat-owner job-exp-line">
+            <span>{job.icon} {job.name} Lv{jobLevel}（装備込み）</span>
+            {jobLevels && <span className="job-exp">次のLvまで {Math.max(0, expToNextLevel(jobLevel) - (jobLevels[jobId]?.exp || 0))}</span>}
+          </span>
           HP{totalStats.hp}／MP{totalStats.mp}／ATK{totalStats.atk}／DEF{totalStats.def}／SPD{totalStats.spd}／会心{totalStats.crit}%
         </div>
 

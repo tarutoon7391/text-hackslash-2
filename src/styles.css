@@ -36,12 +36,24 @@ html, body {
   -webkit-tap-highlight-color: transparent;
 }
 
-html, body { height: 100%; }
+/* ページそのもの（画面全体）はスクロールさせない。スクロールするのは、一覧やログなど画面の中の決まった場所だけ
+   - html/body は overflow: hidden。端まで来た時に引っぱられてゆれる動き（オーバースクロール）も止める
+   - #root は画面に固定する（iPhone で、アドレスバーの出入りで高さがずれてページごと動くのを防ぐ） */
+html, body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
 
 /* 高さは100dvh固定。下セーフエリアはフッターナビ（無い戦闘画面は画面自身）が持つ */
 #root {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
   max-width: 480px;
   margin: 0 auto;
+  height: 100vh; /* dvh が分からない古いブラウザ用 */
   height: 100dvh;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
 }
@@ -94,14 +106,18 @@ button {
 button:disabled { opacity: 0.4; cursor: default; }
 
 /* ===== セットアップ画面（ロビー） ===== */
-/* 通常は1画面に収まる想定。チェックポイント解放が進んで縦に伸びた場合のみスクロール */
+/* 1画面に収める（スクロールなし）。並べかたは、このファイルの最後の「ダンジョンタブを1画面に収める」にまとめてある
+   チェックポイントが増えて入りきらない時は、チェックポイントの枠の中だけが動く。画面そのものは動かさない */
 .setup {
   height: 100%;
-  overflow-y: auto;
-  padding: 10px 12px 16px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 8px 12px 10px;
 }
+.setup > * { flex-shrink: 0; }
 .setup-title { font-size: 18px; text-align: center; margin-top: 2px; }
-.setup-sub { text-align: center; color: var(--muted); font-size: 11px; margin: 2px 0 8px; }
+.setup-sub { text-align: center; color: var(--muted); font-size: 11px; margin: 2px 0 0; }
 .section-label { font-size: 13px; color: var(--accent); margin: 12px 0 6px; }
 
 .job-grid, .enemy-grid {
@@ -135,28 +151,6 @@ button:disabled { opacity: 0.4; cursor: default; }
   padding: 8px;
   margin-top: 8px;
 }
-
-/* ロビーの「現在の装備」簡易表示（名前・レア度のみ。タップで装備管理画面へ） */
-.lobby-equip-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-.lobby-equip-slot {
-  background: var(--panel);
-  border: 2px solid var(--line);
-  border-radius: 10px;
-  padding: 5px 8px;
-  min-height: 52px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1px;
-  text-align: left;
-}
-.lobby-equip-slot.filled { border-color: var(--accent); }
-.lobby-equip-slot:not(.filled) .equip-slot-item { color: var(--muted); }
-.lobby-equip-rarity { font-size: 9px; }
 
 /* 出発できない理由の注意書き */
 .depart-note {
@@ -574,6 +568,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .dungeon-actions .start-btn { margin-top: 0; }
 
 /* ===== チェックポイント選択 ===== */
+/* 4列。拠点では、入りきらない時だけこの枠の中が縦に動く（.setup .cp-grid） */
 .cp-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -951,7 +946,7 @@ body::after {
 .panel,
 .stat-row,
 .job-card, .enemy-card,
-.lobby-equip-slot, .equip-slot,
+.equip-slot,
 .weapon-card, .loot-card,
 .cp-btn, .equip-tab,
 .dungeon-zone {
@@ -967,7 +962,7 @@ body::after {
   border-color: var(--accent);
   box-shadow: 0 0 10px #00ccff88, inset 0 0 10px #00ccff22;
 }
-.lobby-equip-slot.filled, .equip-slot.filled {
+.equip-slot.filled {
   border-color: var(--text);
   box-shadow: 0 0 6px #00ff4144;
 }
@@ -1074,11 +1069,6 @@ body::after {
   color: #ffd94a;
   text-shadow: none;
   vertical-align: middle;
-}
-/* 種族の型の札（硬い・素早い など）。エリートの札より控えめな色 */
-.enemy-tier-tag.stat-type {
-  border-color: #9fb4c8;
-  color: #c8d6e4;
 }
 /* 色違いの札。上位種＝暗い赤、レア個体＝金（塗りつぶして目立たせる） */
 .enemy-tier-tag.variant-elder {
@@ -1395,18 +1385,6 @@ body::after {
 .monster-actions .quick-equip-btn { flex: 0 0 auto; min-height: 36px; padding: 0 10px; font-size: 11px; }
 .monster-card.in-party { box-shadow: 0 0 10px #00ccff66; }
 .monster-level { color: var(--accent); font-size: 12px; }
-.party-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 8px 10px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  text-align: left;
-  font-size: 13px;
-}
-.party-row .party-sub { color: var(--muted); font-size: 11px; }
 
 /* ===== 自分と仲間のパネルを左右に並べる =====
    仲間がいる時だけ2列（自分と仲間で幅は均等）。パネルが狭くなるぶんHP/MPバーも短くなる。
@@ -1583,24 +1561,6 @@ body::after {
 .bestiary-popup .back-btn { min-height: 40px; }
 
 /* ===== アカウント（登録・ログイン・セーブの同期） ===== */
-/* ロビーの入口：1行だけの細い行（タップしやすい高さは確保） */
-.account-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-  min-height: 44px;
-  padding: 6px 10px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  text-align: left;
-  font-size: 13px;
-}
-.account-row-main { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.account-row .party-sub { color: var(--muted); font-size: 11px; text-align: right; flex-shrink: 1; }
-.account-row .party-sub.account-warn { color: var(--danger); }
-
 .account-tabs { margin-top: 4px; }
 .account-tabs .equip-tab { min-height: 44px; }
 .account-form { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
@@ -1658,3 +1618,125 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   -webkit-user-select: all;
   padding: 6px 0;
 }
+
+/* ===== ダンジョンタブを1画面に収める（スクロールなし） =====
+   上から：見出し（右上にアカウントのアイコン）→ 出発の準備（2行）→ チェックポイント → 出発ボタン
+   チェックポイントの枠があまった高さを全部使い、出発ボタンはいつも一番下に見えている */
+.setup-head { position: relative; padding: 0 46px; min-height: 44px; }
+.setup .setup-title { font-size: clamp(13px, 4.4vw, 18px); letter-spacing: clamp(1px, 0.9vw, 4px); white-space: nowrap; }
+.setup .section-label { margin: 10px 0 5px; }
+.lobby-first-hint { padding: 6px 2px 0; }
+
+/* 出発の準備：今の職業・武器・ステータスの行と、連れていく仲間の行。タップでそれぞれのタブへ */
+.lobby-ready { display: flex; flex-direction: column; gap: 6px; }
+.lobby-ready-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  text-align: left;
+  font-size: 13px;
+}
+.lobby-ready-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.lobby-ready-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: bold; }
+.lobby-ready-weapon { margin-left: 10px; font-weight: normal; }
+.lobby-ready-row .party-sub { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lobby-ready-go { flex-shrink: 0; color: var(--accent); font-size: 11px; }
+
+/* チェックポイント：あまった高さを使う。入りきらない時だけ、この枠の中が縦に動く */
+.setup .cp-grid {
+  flex: 1 1 auto;
+  min-height: 52px;
+  align-content: start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 2px; /* 選択中の発光が切れないように */
+  margin: -2px;
+}
+.lobby-depart { padding-top: 10px; }
+.setup .start-btn { margin-top: 0; padding: 12px; }
+.setup .depart-note { margin-top: 6px; line-height: 1.4; }
+
+/* 職業のカードを5つ横1列に詰める（装備タブの上） */
+.job-grid.compact { grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.job-grid.compact .job-card { padding: 6px 2px; min-width: 0; }
+.job-grid.compact .job-icon { font-size: 20px; }
+.job-grid.compact .job-name { font-size: 12px; white-space: nowrap; }
+.equip-job-label { margin-top: 0; }
+.job-weapons-inline { color: var(--muted); font-weight: normal; }
+
+/* ===== アカウントのアイコン ===== */
+/* 拠点の右上のボタン（押しやすいよう44px角。中の丸は40px） */
+.account-icon-btn {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+/* 保存できていない・セーブを選んでいない時の赤い印 */
+.account-icon-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--danger);
+  color: #fff;
+  font-size: 11px;
+  font-weight: bold;
+  line-height: 16px;
+  text-align: center;
+}
+/* 丸い枠。文字＝シアン／モンスター＝属性の色（色は ProfileIcon.jsx が枠に付ける） */
+.profile-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid var(--accent);
+  background: var(--panel2);
+  box-shadow: 0 0 8px #00ccff55;
+  overflow: hidden;
+  line-height: 1;
+}
+.profile-icon.letter { color: var(--accent); font-weight: bold; text-shadow: 0 0 6px var(--accent); }
+.profile-icon.monster { background: #000; box-shadow: none; }
+.profile-icon.variant-rare { box-shadow: 0 0 8px #ffd94a99; }
+.profile-icon.variant-elder { box-shadow: 0 0 8px #c0304a99; }
+
+/* アカウント画面：アイコンを選ぶ欄 */
+.icon-current { display: flex; align-items: center; gap: 12px; }
+.icon-current-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.icon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  gap: 6px;
+  margin-top: 4px;
+}
+.icon-option {
+  position: relative;
+  min-height: 56px;
+  padding: 4px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+.icon-option.selected { border-color: var(--accent); background: var(--panel2); box-shadow: 0 0 10px #00ccff88; }
+
+/* とても背の低い画面（スマホの横向きなど）でだけ、出発ボタンに届くようダンジョンタブを縦に動かせる */
+@media (max-height: 460px) {
+  .setup { overflow-y: auto; overscroll-behavior: none; }
+}
+.equip-job-note { margin: 0 0 6px; text-align: left; }
