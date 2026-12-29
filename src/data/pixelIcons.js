@@ -5,8 +5,8 @@
 export const ICON_SIZE = 12
 
 export const PALETTE = {
-  g: '#00ff41', G: '#0c8a2a', // 緑
-  c: '#00ccff', C: '#0a6e99', // シアン
+  g: '#5fcf8a', G: '#2b7350', // 緑
+  c: '#7cc8ff', C: '#3a6ea8', // 水色
   y: '#ffdd00', Y: '#b38600', // 黄
   r: '#ff4444', R: '#99222a', // 赤
   o: '#ff9a3c',               // 橙

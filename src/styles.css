@@ -4,18 +4,27 @@
    - セーフエリア対応 */
 
 :root {
-  /* 初代text-hackslash準拠のターミナル風サイバー配色（黒地＋蛍光グリーン） */
-  --bg: #0a0a0a;
-  --panel: #050505;
-  --panel2: #0c1a10;
-  --text: #00ff41;
-  --muted: #00b32d;
-  --accent: #00ccff;   /* 見出し・選択中（シアン） */
-  --danger: #ff4444;
-  --line: #0c6b26;     /* 通常時の枠線（暗い緑） */
-  --acting: #ffdd00;   /* 行動中ハイライト（黄蛍光。全体が緑なので区別のため黄） */
-  --glow: #00ff41;
-  --special: #ffdd00;
+  /* 全画面共通の「夜の塔」の配色：夜空の紺・石のグレー・月明かりの白・ランプのオレンジ
+     （ダンジョンタブの塔の絵 tools/tower-art/build.js と同じ色どり） */
+  --bg: #060a1c;       /* 夜空の一番上 */
+  --panel: #0a1026;    /* 枠の地 */
+  --panel2: #1a2446;   /* 一段明るい地（ボタン・選択中） */
+  --text: #e8eef6;     /* 月明かりの白 */
+  --muted: #a0aed0;
+  --accent: #a8c4f0;   /* 見出し（月明かりの青） */
+  --danger: #ff7a70;
+  --line: #3a4668;     /* 通常時の枠線 */
+  --edge: #6a7cb0;     /* 押せる物・目立たせたい物の枠線 */
+  --lamp: #ffb04a;     /* ランプの明かり＝選んでいる物 */
+  --lamp-bg: linear-gradient(#a0602a66, #a0602a44), #1a1a2c; /* ランプに照らされた地 */
+  --acting: #ffcf6a;   /* 行動中ハイライト */
+  --special: #ffd98a;  /* 金（合成・会心・もらった物） */
+  --button: #34436c;   /* 主役のボタン */
+  --button-on: #43558a;
+  /* 一覧などの画面のうしろの夜空（星は文字のじゃまにならないよう暗くする） */
+  --night: linear-gradient(#070c20b3, #0c1534b3), url('./assets/tower/stars.svg'), linear-gradient(#060a1c, #14204a);
+  /* 石の壁（暗いめ） */
+  --stone: linear-gradient(#0a1026b3, #0a1026d9), url('./assets/tower/wall.svg') 0 0 / 120px 64px;
 }
 
 /* 属性カラー（スキルの色分けに使用） */
@@ -73,7 +82,7 @@ html, body {
   left: 0;
   right: 0;
   height: var(--top-edge);
-  background-color: #0a0a0a;
+  background-color: #060a1c; /* --bg と同じ。index.html の theme-color とも合わせる */
   z-index: 110;
   pointer-events: none;
 }
@@ -82,6 +91,7 @@ html, body {
 /* ===== アプリ全体シェル（メイン領域＋フッターナビの縦2段） ===== */
 .app-shell {
   height: 100%;
+  background: var(--night);
   display: flex;
   flex-direction: column;
 }
@@ -97,7 +107,7 @@ html, body {
 .footer-nav {
   flex-shrink: 0;
   display: flex;
-  background: var(--panel);
+  background: var(--bg);
   border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom);
 }
@@ -109,11 +119,11 @@ html, body {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  color: var(--muted);
+  color: #7a86a8;
   font-size: 10px;
   font-weight: bold;
 }
-.footer-tab.active { color: var(--accent); }
+.footer-tab.active { color: #fff; }
 .footer-tab-icon { font-size: 18px; }
 
 button {
@@ -154,10 +164,6 @@ button:disabled { opacity: 0.4; cursor: default; }
   align-items: center;
   gap: 2px;
 }
-.job-card.selected, .enemy-card.selected {
-  border-color: var(--accent);
-  background: var(--panel2);
-}
 .job-icon, .enemy-icon { font-size: 24px; }
 .job-name, .enemy-name { font-size: 13px; font-weight: bold; }
 .job-weapons, .enemy-elem { font-size: 10px; color: var(--muted); }
@@ -174,7 +180,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 /* 出発できない理由の注意書き */
 .depart-note {
   font-size: 11px;
-  color: #ffb0a0;
+  color: #ffd0c0;
   text-align: center;
   margin-top: 8px;
   line-height: 1.6;
@@ -219,8 +225,6 @@ button:disabled { opacity: 0.4; cursor: default; }
   display: block;
   width: 100%;
   margin-top: 20px;
-  background: var(--accent);
-  color: #1a1500;
   font-size: 18px;
   font-weight: bold;
   border-radius: 12px;
@@ -489,8 +493,6 @@ button:disabled { opacity: 0.4; cursor: default; }
 .popup-mp { color: var(--accent); }
 .popup-desc { font-size: 12px; line-height: 1.6; }
 .use-btn {
-  background: var(--accent);
-  color: #1a1500;
   font-size: 15px;
   font-weight: bold;
   border-radius: 10px;
@@ -674,8 +676,8 @@ button:disabled { opacity: 0.4; cursor: default; }
   bottom: 110px;
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(0, 0, 0, 0.85);
-  border: 1px solid var(--line);
+  background: #0a1026f2;
+  border: 1px solid var(--edge);
   border-radius: 10px;
   padding: 10px 14px;
   font-size: 12px;
@@ -760,7 +762,6 @@ button:disabled { opacity: 0.4; cursor: default; }
   gap: 2px;
   text-align: left;
 }
-.equip-slot.filled { border-color: var(--accent); }
 .equip-slot-label { font-size: 10px; color: var(--accent); }
 .equip-slot-item {
   font-size: 11px;
@@ -787,7 +788,6 @@ button:disabled { opacity: 0.4; cursor: default; }
   font-weight: bold;
   color: var(--muted);
 }
-.equip-tab.selected { border-color: var(--accent); background: var(--panel2); color: var(--text); }
 
 .equip-list { margin-top: 8px; }
 /* 横4つの小さなマス。枠の色＝レア度、数字の色＝属性 */
@@ -805,7 +805,7 @@ button:disabled { opacity: 0.4; cursor: default; }
   border: 1px solid var(--rarity);
   overflow: hidden;
 }
-.equip-cell.picked { background: var(--panel2); box-shadow: 0 0 10px var(--rarity), inset 0 0 0 2px var(--rarity); }
+.equip-cell.picked { background: var(--panel2); box-shadow: inset 0 0 0 2px var(--rarity); }
 .equip-cell.blocked { opacity: 0.4; }
 .equip-cell.blocked.picked { opacity: 0.75; }
 .equip-cell-icon { font-size: 28px; line-height: 1; }
@@ -827,7 +827,7 @@ button:disabled { opacity: 0.4; cursor: default; }
   font-size: 10px;
   font-weight: bold;
   color: #1a1500;
-  background: var(--accent);
+  background: var(--lamp);
 }
 .equip-cell-plus { position: absolute; top: 3px; right: 4px; font-size: 10px; font-weight: bold; color: var(--special); }
 /* マスをタップした時に一覧の下へ出る情報のパネル（一覧の枠が縮むだけで、マスは隠さない） */
@@ -845,7 +845,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .equip-badge {
   font-size: 9px;
   color: #1a1500;
-  background: var(--accent);
+  background: var(--lamp);
   border-radius: 5px;
   padding: 1px 5px;
   margin-left: 6px;
@@ -901,8 +901,8 @@ button:disabled { opacity: 0.4; cursor: default; }
   font-weight: bold;
   width: 100%;
 }
-.equip-action-btn.equipped { border-color: var(--accent); color: var(--accent); }
-.equip-action-btn.change { border-color: var(--text); }
+.equip-action-btn.equipped { border-color: var(--lamp); color: var(--lamp); }
+.equip-action-btn.change { background: var(--button); border-color: var(--edge); color: #fff; }
 .equip-action-btn.extract { border-color: #a06bff; color: #d0b0ff; }
 .equip-block-note { font-size: 11px; color: var(--danger); padding: 2px; }
 
@@ -955,8 +955,9 @@ button:disabled { opacity: 0.4; cursor: default; }
 
 
 /* =====================================================================
-   サイバー／ターミナル風テーマ（初代text-hackslashの見た目に寄せる上書き層）
-   - 角丸なし・1px蛍光枠・発光（glow）・走査線
+   「夜の塔」テーマ（全画面共通の上書き層）
+   - ダンジョンタブの塔と同じ：夜空・石の壁・ランプの明かり。角は丸めず、光らせすぎない
+   - 選んでいる物は、塔の「選んでいる階」と同じくランプのオレンジで照らす
    - レイアウト（サイズ・余白・配置）には触れない。色と装飾のみ
    ===================================================================== */
 
@@ -978,17 +979,35 @@ body::after {
   );
 }
 
-/* 見出しは字間を空けて発光 */
+/* 重ねて開く画面のうしろも同じ夜空 */
+.dict-screen, .equip-detail, .profile-view { background: var(--night); }
+
+/* 画面の一番上の帯は石の壁 */
+.dict-header, .equip-header {
+  background: var(--stone);
+  border-bottom: 2px solid #5a6280;
+  box-shadow: 0 2px 0 #04081899;
+}
+.dict-title { color: #fff; text-shadow: 0 2px 0 #0a0c12; }
+.dict-back { border-color: var(--edge); }
+
+/* 見出し：頭にランプの小さな明かり */
 .section-label,
 .gloss-title,
 .modal-sheet h3,
-.equip-slot-label {
-  letter-spacing: 2px;
-  text-shadow: 0 0 6px var(--accent);
+.equip-slot-label { letter-spacing: 2px; }
+.section-label::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 12px;
+  margin-right: 8px;
+  vertical-align: -1px;
+  background: var(--lamp);
 }
-.section-label::before { content: '> '; }
+.dict-category { border-left-color: var(--lamp); }
 
-/* パネル・カード類：黒地に1pxの緑枠＋淡い発光 */
+/* パネル・カード類：夜の色の地に細い枠 */
 .panel,
 .stat-row,
 .job-card, .enemy-card,
@@ -1000,80 +1019,80 @@ body::after {
   border-width: 1px;
   border-style: solid;
 }
-.panel, .stat-row { border-color: var(--text); box-shadow: 0 0 8px #00ff4166; }
+.panel, .stat-row { border-color: var(--line); }
+.equip-slot.filled { border-color: var(--edge); }
 
-/* 選択中：シアン枠＋発光 */
+/* 選択中：ランプに照らされる */
 .job-card.selected, .enemy-card.selected,
-.equip-tab.selected {
-  border-color: var(--accent);
-  box-shadow: 0 0 10px #00ccff88, inset 0 0 10px #00ccff22;
+.equip-tab.selected,
+.filter-chip.selected,
+.icon-option.selected,
+.profile-job.current,
+.ranking-row.me {
+  border-color: var(--lamp);
+  background: var(--lamp-bg);
+  color: #fff;
 }
-.equip-slot.filled {
-  border-color: var(--text);
-  box-shadow: 0 0 6px #00ff4144;
-}
+.job-card.selected .job-level, .profile-job.current b { color: var(--special); }
 
-/* 行動中（黄）／対象選択（白）の発光 */
+/* 行動中 */
 .panel.acting {
   border-color: var(--acting);
-  box-shadow: 0 0 12px rgba(255, 221, 0, 0.55), inset 0 0 10px rgba(255, 221, 0, 0.12);
+  box-shadow: 0 0 10px #ffb04a66, inset 0 0 12px #ffb04a22;
 }
 
-/* ログ欄：内側発光。会心は黄色く光らせる */
-.log-line.log-crit { color: var(--special); text-shadow: 0 0 4px var(--special); }
-.log-line.log-damage { color: #ff6666; }
+/* ログ欄 */
+.log-line.log-crit { color: var(--special); }
+.log-line.log-damage { color: #ff9a90; }
 .log-line.log-system { color: var(--accent); }
 
-/* HP/MPバー：黒地＋緑枠 */
-.bar-bg { background: #111; border: 1px solid var(--line); }
+/* HP/MPバー */
+.bar-bg { background: #05060a; border: 1px solid var(--line); }
 
-/* ボタン：塗りつぶしをやめて枠線＋発光（初代のaction-btn / next-btn準拠） */
+/* 主役のボタン */
 .start-btn, .use-btn {
-  background: var(--bg);
-  color: var(--special);
-  border: 1px solid var(--special);
+  background: var(--button);
+  color: #fff;
+  border: 1px solid var(--edge);
   letter-spacing: 2px;
-  transition: background-color 0.15s, box-shadow 0.15s;
+  transition: background-color 0.15s;
 }
 .start-btn:hover:not(:disabled), .use-btn:hover:not(:disabled),
-.start-btn:active:not(:disabled), .use-btn:active:not(:disabled) {
-  background: #ffdd0022;
-  box-shadow: 0 0 10px var(--special);
-}
-.use-btn.danger {
-  background: var(--bg);
-  color: var(--danger);
-  border-color: var(--danger);
-}
-.use-btn.danger:hover:not(:disabled), .use-btn.danger:active:not(:disabled) {
-  background: #ff444422;
-  box-shadow: 0 0 10px var(--danger);
-}
+.start-btn:active:not(:disabled), .use-btn:active:not(:disabled) { background: var(--button-on); }
+.start-btn:disabled, .use-btn:disabled { background: #262c3e; border-color: #3a4358; color: #8a93a8; opacity: 1; }
+.use-btn.danger { background: #4a2530; color: #ffd0c8; border-color: var(--danger); }
+.use-btn.danger:hover:not(:disabled), .use-btn.danger:active:not(:disabled) { background: #64303c; }
 
-/* チップ類：黒地に細枠 */
+/* チップ類：細枠 */
 .skill-chip, .elem-chip, .effect-chip { border-top: 1px solid var(--line); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-.skill-chip.selected, .skill-btn.selected, .skill-chip.frame-empty.selected { outline-color: var(--accent); }
+.skill-chip.selected, .skill-btn.selected, .skill-chip.frame-empty.selected { outline-color: var(--lamp); }
 
-/* ポップアップ・シート：緑枠＋強めの発光、背景は濃く */
-.popup-overlay, .gloss-overlay { background: rgba(0, 0, 0, 0.8); }
+/* ポップアップ・シート */
+.popup-overlay, .gloss-overlay, .modal-overlay { background: #040818cc; }
 .skill-popup, .gloss-popup, .modal-sheet {
-  border-left: 1px solid var(--line);
-  border-right: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  box-shadow: 0 0 24px #00ff4166;
+  border-left: 1px solid var(--edge);
+  border-right: 1px solid var(--edge);
+  border-bottom: 1px solid var(--edge);
+  box-shadow: 0 6px 24px #000000aa;
 }
+.modal-sheet { border-top: 1px solid var(--edge); }
 
 /* 結果バナー */
-.result-banner { border: 1px solid currentColor; letter-spacing: 4px; }
-.result-banner.lose { background: var(--bg); color: var(--danger); text-shadow: 0 0 10px var(--danger); box-shadow: 0 0 12px #ff444466; }
-.extra-banner { background: var(--bg); border: 1px solid var(--special); color: var(--special); text-shadow: 0 0 6px var(--special); }
+.result-banner { border: 1px solid var(--line); letter-spacing: 4px; }
+.result-banner.lose { background: #2a1524; color: var(--danger); border-color: var(--danger); }
+.extra-banner { background: var(--lamp-bg); border: 1px solid var(--lamp); color: var(--special); }
 
-/* フッターナビ：上辺を緑ラインに、選択中タブを発光 */
-.footer-nav { background: var(--bg); border-top-color: var(--text); box-shadow: 0 -2px 8px #00ff4133; }
-.footer-tab.active { color: var(--text); text-shadow: 0 0 8px var(--glow); }
-
-/* トースト */
-.toast { box-shadow: 0 0 12px #00ff4166; }
+/* ダンジョンの中：石の壁にランプが2つ */
+.dungeon {
+  background:
+    url('./assets/tower/torch.svg') 28px 36px / 21px 45px no-repeat,
+    url('./assets/tower/torch.svg') calc(100% - 28px) 36px / 21px 45px no-repeat,
+    radial-gradient(circle at 38px 50px, #ffb04a99 0, #ff9a2a3d 52px, transparent 130px),
+    radial-gradient(circle at calc(100% - 38px) 50px, #ffb04a99 0, #ff9a2a3d 52px, transparent 130px),
+    linear-gradient(#0a102680, #060a1ce6 75%),
+    url('./assets/tower/wall.svg') center top / 120px 64px;
+}
+.dungeon-hint { color: var(--text); }
 
 /* ===== 戦闘：ドラクエ風の敵ステージ =====
    敵パネルが余った高さを全部使い、中央にドット絵、その真上に名前とHPバー。
@@ -1083,11 +1102,15 @@ body::after {
   min-height: 150px;
   display: flex;
   flex-direction: column;
-  /* 床のグリッド線（奥行きの雰囲気づけ） */
+  /* 塔の中：石の壁・両わきのランプ・暗い床 */
   background:
-    linear-gradient(to top, #00ff4118 0, transparent 45%),
-    repeating-linear-gradient(to right, transparent 0 23px, #00ff4112 23px 24px),
-    var(--panel);
+    url('./assets/tower/torch.svg') 16px 28px / 14px 30px no-repeat,
+    url('./assets/tower/torch.svg') calc(100% - 16px) 28px / 14px 30px no-repeat,
+    radial-gradient(circle at 23px 37px, #ffb04a80 0, #ff9a2a33 34px, transparent 90px),
+    radial-gradient(circle at calc(100% - 23px) 37px, #ffb04a80 0, #ff9a2a33 34px, transparent 90px),
+    linear-gradient(transparent 62%, #3a4668 62%, #3a4668 calc(62% + 2px), #1a223e calc(62% + 2px), #0a0f20),
+    linear-gradient(#0a1026a6, #0a1026d9),
+    url('./assets/tower/wall.svg') center top / 120px 64px;
 }
 .enemy-panel > * { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .enemy-stage {
@@ -1100,7 +1123,7 @@ body::after {
   gap: 8px;
 }
 .enemy-hud { width: min(100%, 240px); text-align: center; }
-.enemy-hud .enemy-title { margin-bottom: 4px; text-shadow: 0 0 6px var(--glow); }
+.enemy-hud .enemy-title { margin-bottom: 4px; text-shadow: 0 2px 0 #0a0c12, 2px 0 0 #0a0c12, -2px 0 0 #0a0c12, 0 -2px 0 #0a0c12; }
 .enemy-hud .effect-row { justify-content: center; }
 /* エリートの札（敵の名前の前） */
 .enemy-tier-tag {
@@ -1169,8 +1192,7 @@ body::after {
 .battle > .log-recent {
   flex: 0 0 auto;
   height: 104px;
-  border: 1px solid var(--text);
-  box-shadow: inset 0 0 10px #00ff4122;
+  border: 1px solid var(--line);
 }
 
 /* ===== 装備一覧：カード内のクイック装備ボタン ===== */
@@ -1178,16 +1200,15 @@ body::after {
 .quick-equip-btn {
   flex: 1;
   min-height: 44px;
-  background: var(--bg);
-  border: 1px solid var(--text);
+  background: var(--panel2);
+  border: 1px solid var(--edge);
   font-size: 12px;
   font-weight: bold;
   letter-spacing: 1px;
-  transition: background-color 0.15s, box-shadow 0.15s;
+  transition: background-color 0.15s;
 }
-.quick-equip-btn:hover, .quick-equip-btn:active { background: #00ff4122; box-shadow: 0 0 8px var(--glow); }
-.quick-equip-btn.equipped { border-color: var(--accent); color: var(--accent); }
-.quick-equip-btn.equipped:hover, .quick-equip-btn.equipped:active { background: #00ccff22; box-shadow: 0 0 8px var(--accent); }
+.quick-equip-btn:hover, .quick-equip-btn:active { background: var(--button); }
+.quick-equip-btn.equipped { border-color: var(--lamp); color: var(--lamp); }
 
 /* 被弾：ドット絵がパパパッと点滅（ドラクエ風。白く光る→消える を素早く繰り返す） */
 .enemy-sprite.hit { animation: spriteHit 0.4s steps(1, end); }
@@ -1251,15 +1272,10 @@ body::after {
   font-size: 12px;
   font-weight: bold;
 }
-.filter-chip.selected {
-  border-color: var(--accent);
-  color: var(--accent);
-  box-shadow: 0 0 8px #00ccff88, inset 0 0 8px #00ccff22;
-}
 .sort-order-btn {
   min-height: 44px;
-  background: var(--panel);
-  border: 1px solid var(--text);
+  background: var(--panel2);
+  border: 1px solid var(--edge);
   font-size: 12px;
   font-weight: bold;
   letter-spacing: 1px;
@@ -1273,7 +1289,6 @@ body::after {
   color: var(--accent);
   font-size: 13px;
   font-weight: bold;
-  text-shadow: 0 0 6px var(--accent);
 }
 
 /* ===== 成長（職業レベル・素材・合成） ===== */
@@ -1286,13 +1301,12 @@ body::after {
 .quick-equip-btn.fusion, .equip-action-btn.fusion { border-color: var(--special); color: var(--special); }
 .quick-equip-btn.fusion { flex: 0 0 76px; }
 .quick-equip-btn.detail { flex: 0 0 56px; border-color: var(--line); }
-.quick-equip-btn.fusion:hover, .quick-equip-btn.fusion:active { background: #ffdd0022; box-shadow: 0 0 8px var(--special); }
 
 /* 合成画面 */
 .fusion-screen { z-index: 12; }
 .fusion-preview { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
 .fusion-plus { font-size: 22px; font-weight: bold; }
-.fusion-plus-after { color: var(--special); text-shadow: 0 0 8px var(--special); }
+.fusion-plus-after { color: var(--special); }
 .fusion-bar { background: var(--special); }
 .fusion-exp-line { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
 .fusion-cap-note { text-align: left; margin-top: 4px; }
@@ -1304,8 +1318,8 @@ body::after {
 .shard-btn {
   min-width: 44px;
   min-height: 44px;
-  background: var(--panel);
-  border: 1px solid var(--text);
+  background: var(--panel2);
+  border: 1px solid var(--edge);
   font-size: 16px;
   font-weight: bold;
 }
@@ -1321,13 +1335,13 @@ body::after {
   background: var(--panel);
   border: 1px solid var(--line);
 }
-.parent-card.selected { border-color: var(--danger); box-shadow: 0 0 8px #ff444466, inset 0 0 8px #ff444422; }
+.parent-card.selected { border-color: var(--danger); background: #2a1524; }
 .parent-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: bold; }
 .parent-meta { font-size: 10px; color: var(--muted); }
 
 .keep-chip { min-height: 36px; }
 .keep-chip.off { opacity: 0.45; }
-.keep-chip.selected { outline: 1px solid var(--accent); }
+.keep-chip.selected { outline: 1px solid var(--lamp); }
 .keep-chip small { color: var(--special); }
 
 .fusion-confirm { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
@@ -1399,7 +1413,7 @@ body::after {
 .ally-hp-label { margin-top: 6px; }
 .monster-actions { display: flex; flex-direction: column; gap: 4px; }
 .monster-actions .quick-equip-btn { flex: 0 0 auto; min-height: 36px; padding: 0 10px; font-size: 11px; }
-.monster-card.in-party { box-shadow: 0 0 10px #00ccff66; }
+.monster-card.in-party { background: var(--lamp-bg); }
 .monster-level { color: var(--accent); font-size: 12px; }
 
 /* ===== 自分と仲間のパネルを左右に並べる =====
@@ -1452,9 +1466,9 @@ body::after {
 .join-actions button { margin: 0; width: 100%; }
 
 /* ===== 図鑑 ===== */
-.bestiary-summary { border: 1px solid var(--text); box-shadow: 0 0 8px #00ff4166; background: var(--panel); padding: 8px 10px; }
-.bestiary-bar { height: 6px; background: #111; border: 1px solid var(--line); }
-.bestiary-bar-fill { height: 100%; background: var(--text); box-shadow: 0 0 6px var(--glow); }
+.bestiary-summary { border: 1px solid var(--line); background: var(--panel); padding: 8px 10px; }
+.bestiary-bar { height: 6px; background: #05060a; border: 1px solid var(--line); }
+.bestiary-bar-fill { height: 100%; background: linear-gradient(90deg, #a8c0e8, #ffffff); }
 .bestiary-summary-row { display: flex; justify-content: space-between; gap: 6px; margin-top: 6px; font-size: 11px; color: var(--muted); }
 .bestiary-summary-row b { color: var(--text); font-size: 13px; }
 
@@ -1478,7 +1492,6 @@ body::after {
 .bestiary-filter.selected {
   border-color: var(--elem-color, var(--accent));
   background: var(--panel2);
-  box-shadow: 0 0 8px var(--elem-color, var(--accent)), inset 0 0 8px #ffffff11;
 }
 .bestiary-filter-icon { font-size: 14px; line-height: 1; }
 .bestiary-filter-count { font-size: 10px; }
@@ -1494,7 +1507,6 @@ body::after {
   border-left: 3px solid var(--elem-color);
   padding-left: 8px;
   margin-bottom: 6px;
-  text-shadow: 0 0 6px var(--elem-color);
 }
 .bestiary-block-count { font-size: 11px; }
 
@@ -1512,11 +1524,11 @@ body::after {
   border: 1px solid var(--line);
   color: var(--elem-color);
 }
-.bestiary-cell.unseen { color: var(--line); border-style: dashed; }
+.bestiary-cell.unseen { color: #6a769a; border-style: dashed; }
 .bestiary-cell.defeated, .bestiary-cell.recruited { border-color: var(--elem-color); }
 .bestiary-cell.recruited { box-shadow: inset 0 0 8px #ff66cc55; }
 .bestiary-cell-no { position: absolute; top: 2px; left: 3px; font-size: 8px; color: var(--muted); }
-.bestiary-cell.unseen .bestiary-cell-no { color: var(--line); }
+.bestiary-cell.unseen .bestiary-cell-no { color: #6a769a; }
 .bestiary-cell-tier { position: absolute; top: 2px; right: 3px; font-size: 8px; color: #ffd94a; }
 .bestiary-cell.unseen .bestiary-cell-tier { color: #8a7a30; }
 .bestiary-cell-sprite { line-height: 0; }
@@ -1531,7 +1543,7 @@ body::after {
   word-break: break-all;
 }
 .bestiary-cell-marks { display: flex; gap: 3px; min-height: 11px; font-size: 10px; line-height: 1; }
-.bestiary-silhouette { fill: #0c3b1a; filter: none; }
+.bestiary-silhouette { fill: #26335e; filter: none; }
 
 /* 詳細ポップアップ */
 .bestiary-popup { gap: 10px; }
@@ -1556,7 +1568,7 @@ body::after {
   color: var(--muted);
 }
 .bestiary-count b { font-size: 16px; }
-.bestiary-count.on { border-color: var(--text); color: var(--text); }
+.bestiary-count.on { border-color: var(--edge); color: var(--text); }
 .bestiary-note { padding: 0; }
 
 .bestiary-popup .back-btn { min-height: 40px; }
@@ -1579,7 +1591,7 @@ body::after {
   font-family: inherit;
   font-size: 16px;
 }
-.account-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 8px #00ccff66; }
+.account-input:focus { outline: none; border-color: var(--lamp); }
 .account-submit { margin-top: 6px; font-size: 16px; }
 .account-submit:disabled { opacity: 0.6; }
 .account-error { font-size: 12px; color: var(--danger); line-height: 1.6; }
@@ -1628,8 +1640,7 @@ select.account-input { appearance: none; -webkit-appearance: none; }
 .setup {
   position: relative;
   isolation: isolate;
-  background-color: #040818;
-  background-image: url('./assets/tower/stars.svg'), linear-gradient(#0a0a0a, #060a1a 40px, #1c2c5c); /* 一番上は #top-edge の帯と同じ色から始めて、つなぎ目を見せない */
+  background-image: url('./assets/tower/stars.svg'), linear-gradient(var(--bg), #1c2c5c); /* 一番上は #top-edge の帯と同じ色から始めて、つなぎ目を見せない */
   --tower-width: 270px;
   --floor-height: 64px;
 }
@@ -1817,22 +1828,8 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   background: url('./assets/tower/path.svg') center / 120px 48px no-repeat;
   z-index: -1;
 }
-.setup .start-btn {
-  margin-top: 0;
-  padding: 12px;
-  background: #34436c;
-  border-color: #6a7cb0;
-  color: #fff;
-  opacity: 1;
-}
-.setup .start-btn:disabled { background: #262c3e; border-color: #3a4358; color: #8a93a8; }
-.setup .start-btn:hover:not(:disabled), .setup .start-btn:active:not(:disabled) { background: #43558a; box-shadow: none; }
+.setup .start-btn { margin-top: 0; padding: 12px; }
 .setup .depart-note { margin-top: 6px; line-height: 1.4; color: #ffd0c0; }
-
-/* 下のタブも、この画面にいる間だけ夜の色に合わせる */
-.at-tower .footer-nav { background: #060a1c; border-top-color: #3a4668; box-shadow: none; }
-.at-tower .footer-tab { color: #7a86a8; }
-.at-tower .footer-tab.active { color: #fff; text-shadow: none; }
 
 /* 背の低い画面で最初の職業を選ぶ時：塔のてっぺんと土台をしまって、出発ボタンまで入れる */
 @media (max-height: 660px) {
@@ -1852,7 +1849,7 @@ select.account-input { appearance: none; -webkit-appearance: none; }
 .job-weapons-inline { color: var(--muted); font-weight: normal; }
 
 /* ===== アカウントのアイコン ===== */
-/* 丸い枠。文字＝シアン／モンスター＝属性の色（色は ProfileIcon.jsx が枠に付ける） */
+/* 丸い枠。文字＝月明かりの白／モンスター＝属性の色（色は ProfileIcon.jsx が枠に付ける） */
 .profile-icon {
   display: inline-flex;
   align-items: center;
@@ -1860,14 +1857,13 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   flex-shrink: 0;
   /* 画面全体の「角は丸めない」決まり（* { border-radius: 0 !important }）より強くして、アイコンだけは丸くする */
   border-radius: 50% !important;
-  border: 1px solid var(--accent);
+  border: 1px solid #8a9ac8;
   background: var(--panel2);
-  box-shadow: 0 0 8px #00ccff55;
   overflow: hidden;
   line-height: 1;
 }
-.profile-icon.letter { color: var(--accent); font-weight: bold; text-shadow: 0 0 6px var(--accent); }
-.profile-icon.monster { background: #000; box-shadow: none; }
+.profile-icon.letter { color: var(--text); font-weight: bold; }
+.profile-icon.monster { background: #05060a; box-shadow: none; }
 .profile-icon.variant-rare { box-shadow: 0 0 8px #ffd94a99; }
 .profile-icon.variant-elder { box-shadow: 0 0 8px #c0304a99; }
 
@@ -1890,7 +1886,6 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   border: 1px solid transparent;
   border-radius: 10px;
 }
-.icon-option.selected { border-color: var(--accent); background: var(--panel2); box-shadow: 0 0 10px #00ccff88; }
 
 /* とても背の低い画面（スマホの横向きなど）でだけ、出発ボタンに届くようダンジョンタブを縦に動かせる */
 @media (max-height: 460px) {
@@ -1964,20 +1959,20 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   border-top: 1px solid var(--line);
 }
 .ranking-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 10px; border-bottom: 1px solid var(--line); text-align: left; }
-.ranking-row.me { background: var(--panel2); box-shadow: inset 3px 0 0 var(--accent); }
+.ranking-row.me { box-shadow: inset 3px 0 0 var(--lamp); }
 .ranking-rank { width: 30px; flex-shrink: 0; text-align: center; font-weight: bold; color: var(--muted); }
 .ranking-row.top-1 .ranking-rank { color: #ffdd00; font-size: 20px; }
 .ranking-row.top-2 .ranking-rank { color: #d5dbe5; font-size: 18px; }
 .ranking-row.top-3 .ranking-rank { color: #e09a55; font-size: 18px; }
 .ranking-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
-.ranking-row.me .ranking-name { color: var(--accent); font-weight: bold; }
+.ranking-row.me .ranking-name { color: #fff; font-weight: bold; }
 .ranking-value { flex-shrink: 0; font-size: 12px; }
 .ranking-value b { font-size: 18px; margin: 0 2px; }
 .ranking-job { margin-right: 8px; color: var(--muted); }
 .ranking-more { padding: 10px 0; text-align: center; color: var(--muted); font-size: 11px; }
 
 /* ===== プロフィール（今の画面の上に重ねて開く） ===== */
-.profile-view { position: absolute; inset: 0; z-index: 6; background: var(--bg); }
+.profile-view { position: absolute; inset: 0; z-index: 6; }
 .profile-head { display: flex; align-items: center; gap: 12px; }
 .profile-head-text { min-width: 0; }
 .profile-head-text .account-sub b { color: var(--text); font-size: 16px; }
@@ -2009,7 +2004,6 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   white-space: nowrap;
 }
 .profile-job b { color: var(--text); }
-.profile-job.current { border-color: var(--accent); background: var(--panel2); }
 .profile-job-icon { font-size: 18px; line-height: 1; }
 .profile-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .profile-stat { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 8px; border: 1px solid var(--line); background: var(--panel); font-size: 12px; }

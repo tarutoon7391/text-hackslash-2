@@ -226,7 +226,7 @@ export default function App() {
     : screen === 'equipment' ? 'equipment' : screen === 'monsters' ? 'monsters' : screen === 'bestiary' ? 'bestiary' : 'home'
 
   return (
-    <div className={`app-shell${screen === 'lobby' && !showDictionary ? ' at-tower' : ''}`}>
+    <div className="app-shell">
       <div className="app-main">
         {screen === 'lobby' && (
           <SetupScreen
