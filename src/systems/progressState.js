@@ -26,11 +26,16 @@ export function applyJobExp({ level, exp }, amount) {
   return { level: lv, exp: rest }
 }
 
-// 次のレベルまでの進み具合（ゲージ用）。percent は 0〜99 の整数（切り捨て。上がる前に 100% と出さない）、上限レベルは 100
+// 次のレベルまでの進み具合。percent（ゲージ用）は 0〜99 の整数（切り捨て。上がる前に 100% と出さない）、上限レベルは 100
+// remaining（数字用）は、次のレベルまでにあと必要な経験値。上がるまでは必ず1以上、上限レベルは 0
 export function expProgress({ level, exp }) {
-  if (level >= PROGRESSION_CONFIG.level.max) return { percent: 100, isMax: true }
-  const ratio = exp / expToNextLevel(level)
-  return { percent: Math.min(99, Math.max(0, Math.floor(ratio * 100))), isMax: false }
+  if (level >= PROGRESSION_CONFIG.level.max) return { percent: 100, remaining: 0, isMax: true }
+  const need = expToNextLevel(level)
+  return {
+    percent: Math.min(99, Math.max(0, Math.floor((exp / need) * 100))),
+    remaining: Math.max(1, need - exp),
+    isMax: false,
+  }
 }
 
 // 敵を倒した時の経験値（階層が深いほど多い）

@@ -324,7 +324,7 @@ try {
   const guestSetup = setupWith(acct({}))
   check('ロビー：ゲストは「ゲスト」と出て、帯を押すとアカウントへ行ける', /<button class="player-bar"[^>]*アカウントを開く"/.test(guestSetup) && guestSetup.includes('>ゲスト<'))
   const inSetup = setupWith(acct({ status: 'loggedIn', name: 'トーン', sync: 'saved' }), { jobLevels: { swordsman: { level: 1, exp: 0 } } })
-  check('ロビー：ログイン中はユーザー名・職業・レベルが出る', inSetup.includes('>トーン<') && inSetup.includes('剣士') && inSetup.includes('<b>Lv1</b>') && !inSetup.includes('player-bar-warning'))
+  check('ロビー：ログイン中はユーザー名・職業・レベルが出る', inSetup.includes('>トーン<') && inSetup.includes('剣士') && inSetup.includes('>Lv1<') && !inSetup.includes('player-bar-warning'))
   check('ロビー：タイトル・ランキング・アカウントのアイコン・出発の準備は出さない',
     [guestSetup, inSetup].every((h) => !['text-hackslash-2', '拠点ロビー', 'ranking-btn', 'profile-icon', '出発の準備', '連れていく仲間'].some((t) => h.includes(t))))
   check('ロビー：保存できていない時・セーブを選んでいない時は、名前の横で知らせる',
@@ -332,13 +332,31 @@ try {
     && setupWith(acct({ status: 'loggedIn', name: 'トーン', sync: 'conflict' })).includes('>セーブを選んでいない<'))
   check('ロビー：準備中・確認中は帯を押せない（表示だけ）',
     [acct({ status: 'unavailable' }), acct({ status: 'checking' }), null].every((ac) => /<div class="player-bar"/.test(setupWith(ac))) && setupWith(acct({ status: 'unavailable' })).includes('>オフライン<'))
-  const { expProgress, expToNextLevel: needExp } = await server.ssrLoadModule('/src/systems/progressState.js')
+  const { expProgress, applyJobExp, expToNextLevel: needExp } = await server.ssrLoadModule('/src/systems/progressState.js')
   const gaugeAt = (level, exp) => setupWith(acct({}), { jobLevels: { swordsman: { level, exp } } })
   check('経験値のゲージ：0・半分・上がる直前・最大レベル',
     expProgress({ level: 5, exp: 0 }).percent === 0 && Math.abs(expProgress({ level: 20, exp: needExp(20) / 2 }).percent - 50) <= 1
     && expProgress({ level: 20, exp: needExp(20) - 1 }).percent === 99 && expProgress({ level: 99, exp: 0 }).isMax)
-  check('経験値のゲージ：割合が幅と数字で出る。最大レベルは MAX',
-    gaugeAt(20, Math.ceil(needExp(20) * 0.4)).includes('width:40%') && gaugeAt(20, Math.ceil(needExp(20) * 0.4)).includes('>40%<') && gaugeAt(99, 0).includes('>MAX<') && gaugeAt(99, 0).includes('width:100%'))
+  const at40 = gaugeAt(20, Math.ceil(needExp(20) * 0.4))
+  check('経験値：ゲージは割合、数字は次のレベルまでに必要な量。％は出さない。最大レベルは「最大レベル」',
+    at40.includes('width:40%') && at40.includes(`>あと ${needExp(20) - Math.ceil(needExp(20) * 0.4)} EXP<`) && !at40.includes('%<')
+    && gaugeAt(99, 0).includes('>最大レベル<') && gaugeAt(99, 0).includes('width:100%') && !gaugeAt(99, 0).includes('あと '))
+  check('経験値：残りの数は、足した時にちょうど上がる数',
+    [[1, 0], [12, 357], [50, 3]].every(([level, exp]) => {
+      const { remaining } = expProgress({ level, exp })
+      return applyJobExp({ level, exp }, remaining).level === level + 1 && applyJobExp({ level, exp }, remaining - 1).level === level
+    }))
+  const { JOB_IDS: ALL_JOBS } = await server.ssrLoadModule('/src/data/jobs.js')
+  const { JOB_SILHOUETTES } = await server.ssrLoadModule('/src/data/jobSilhouettes.js')
+  check('丸枠：今の職業の人かげが出る（全職業ぶんあって、どれも別の形で枠からはみ出さない）',
+    ALL_JOBS.every((id) => JOB_SILHOUETTES[id]?.every(([x, y, w, h]) => x >= 0 && y >= 0 && x + w <= 24 && y + h <= 24))
+    && new Set(ALL_JOBS.map((id) => (setupWith(acct({}), { jobId: id }).match(/job-silhouette.*?<path[^>]* d="([^"]+)"/) || [])[1])).size === ALL_JOBS.length)
+  const towerOf = (n) => setupWith(acct({}), { checkpoints: Array.from({ length: n }, (_, i) => 1 + i * 5) })
+  const floorsIn = (html) => [...html.matchAll(/class="tower-floor ([a-z]*)"[^>]*aria-label="(\d+)階、/g)].map((m) => [Number(m[2]), m[1]])
+  check('塔：上ほど深い階で、最初は一番深い階が選ばれている',
+    floorsIn(towerOf(6)).map(([f]) => f).join() === '26,21,16,11,6,1' && floorsIn(towerOf(6)).filter(([, c]) => c === 'selected').map(([f]) => f).join() === '26')
+  check('塔：階がいくつでも、てっぺんと土台は1つずつ（1階だけ・20個）',
+    [1, 20].every((n) => floorsIn(towerOf(n)).length === n && ['tower-top', 'tower-base'].every((c) => towerOf(n).split(`class="${c}"`).length === 2)))
   const { SPECIES_BY_ID: ICON_SPECIES } = await server.ssrLoadModule('/src/data/enemySpecies.js')
   const iconOf = (variant) => ({ sprite: 'ember', element: ICON_SPECIES.ember.element, variant, isBoss: false, name: ICON_SPECIES.ember.name })
 
@@ -410,8 +428,8 @@ try {
   const readySetup = setupWith(acct({}), {
     items: lobbyItems, equipment: { slots: { ...emptySlots, weapon: lobbyWeapon.id }, hasEquippedBefore: true }, jobLevels: { swordsman: { level: 4, exp: 0 } },
   })
-  check('ダンジョンタブ：帯に今の職業とレベル、その下にチェックポイントと出発ボタンだけが出る',
-    readySetup.includes('剣士') && readySetup.includes('<b>Lv4</b>') && (readySetup.match(/class="section-label"/g) || []).length === 1 && readySetup.includes('出発チェックポイント') && readySetup.includes('出発！') && !readySetup.includes('出発の準備'))
+  check('ダンジョンタブ：帯に今の職業とレベル、その下に塔（チェックポイント）と出発ボタンだけが出る',
+    readySetup.includes('剣士') && readySetup.includes('>Lv4<') && !readySetup.includes('section-label') && readySetup.includes('aria-label="出発チェックポイント"') && readySetup.includes('出発！') && !readySetup.includes('出発の準備'))
   check('ダンジョンタブ：2回目以降は、職業の一覧・装備スロット・説明文を出さない',
     !readySetup.includes('job-card') && !readySetup.includes('最初の職業') && !readySetup.includes('現在の装備') && !readySetup.includes('自動で攻撃'))
   check('ダンジョンタブ：武器を外したままだと出発できず、装備タブへ案内する', (() => {

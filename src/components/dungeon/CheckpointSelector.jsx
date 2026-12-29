@@ -1,35 +1,66 @@
-// チェックポイント選択：到達済みチェックポイントから出発階を選ぶ（初回は1階のみ）
-// 4列で並べる。増えて枠に入りきらなくなった時だけ、この枠の中が縦に動く（画面全体は動かさない）
-import { useEffect, useRef } from 'react'
+// チェックポイント選択：地面から建つ塔の形で、到達済みのチェックポイントから出発階を選ぶ（初回は1階のみ）
+// 上ほど深い階。どの階も同じ大きさで、増えるほど塔が高くなる
+// 増えて画面に入りきらなくなった時だけ、塔の中が縦に動く（てっぺんと土台、画面全体は動かさない）
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ELEMENTS } from '../../data/elements.js'
 import { floorToZoneElement } from '../../systems/dungeonState.js'
 
 export default function CheckpointSelector({ checkpoints, selected, onSelect }) {
-  const stripRef = useRef(null)
-  // 選んでいるチェックポイント（最初は一番深い階）が枠の外にある時は、見える位置まで送っておく
+  const floorsRef = useRef(null)
+  const [more, setMore] = useState({ up: false, down: false }) // 塔の中が、上・下にまだ続いているか
+
+  const updateMore = useCallback(() => {
+    const el = floorsRef.current
+    if (!el) return
+    const up = el.scrollTop > 4
+    const down = el.scrollTop + el.clientHeight < el.scrollHeight - 4
+    setMore((prev) => (prev.up === up && prev.down === down ? prev : { up, down }))
+  }, [])
+
+  // 選んでいる階（最初は一番深い階）が枠の外にある時は、見える位置まで送っておく
   useEffect(() => {
-    const strip = stripRef.current
-    const btn = strip?.querySelector('.cp-btn.selected')
-    if (!strip || !btn) return
-    const top = btn.offsetTop - strip.offsetTop
-    if (top < strip.scrollTop) strip.scrollTop = top
-    else if (top + btn.offsetHeight > strip.scrollTop + strip.clientHeight) strip.scrollTop = top + btn.offsetHeight - strip.clientHeight
-  }, [selected, checkpoints.length])
+    const el = floorsRef.current
+    const btn = el?.querySelector('.tower-floor.selected')
+    if (!el || !btn) return
+    const top = btn.offsetTop - el.offsetTop
+    if (top < el.scrollTop) el.scrollTop = top
+    else if (top + btn.offsetHeight > el.scrollTop + el.clientHeight) el.scrollTop = top + btn.offsetHeight - el.clientHeight
+    updateMore()
+  }, [selected, checkpoints.length, updateMore])
+
+  // 画面の大きさが変わった時（向きを変えた・アドレスバーが出入りした）
+  useEffect(() => {
+    window.addEventListener('resize', updateMore)
+    return () => window.removeEventListener('resize', updateMore)
+  }, [updateMore])
+
   return (
-    <div className="cp-grid" ref={stripRef}>
-      {checkpoints.map((floor) => {
-        const elem = ELEMENTS[floorToZoneElement(floor)]
-        return (
-          <button
-            key={floor}
-            className={`cp-btn ${selected === floor ? 'selected' : ''}`}
-            onClick={() => onSelect(floor)}
-          >
-            <span className="cp-floor">{floor}階</span>
-            <span className="cp-zone">{elem.icon}{elem.name}</span>
-          </button>
-        )
-      })}
+    <div className="tower-scene">
+      <div className="tower" role="group" aria-label="出発チェックポイント">
+        <div className="tower-top" />
+        <div className="tower-window">
+          <div className="tower-floors" ref={floorsRef} onScroll={updateMore}>
+            {[...checkpoints].reverse().map((floor) => {
+              const elem = ELEMENTS[floorToZoneElement(floor)]
+              return (
+                <button
+                  key={floor}
+                  className={`tower-floor ${selected === floor ? 'selected' : ''}`}
+                  aria-pressed={selected === floor}
+                  aria-label={`${floor}階、${elem.name}`}
+                  onClick={() => onSelect(floor)}
+                >
+                  <span className="tower-floor-icon">{elem.icon}</span>
+                  <span>{floor}階</span>
+                </button>
+              )
+            })}
+          </div>
+          {more.up && <span className="tower-more up" aria-hidden="true">▲</span>}
+          {more.down && <span className="tower-more down" aria-hidden="true">▼</span>}
+        </div>
+        <div className="tower-base" />
+      </div>
     </div>
   )
 }
