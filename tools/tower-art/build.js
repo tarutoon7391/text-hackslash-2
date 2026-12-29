@@ -74,10 +74,37 @@ save('battlement.svg', 42, 14, [[7, 0, 28, 14, '#5a6078'], [7, 0, 28, 3, '#8a91a
   }
   arch(30, 4, '#7c839b')
   arch(24, 10, '#1a0f0a')
-  arch(22, 12, '#5a3820')
-  for (const x of [-14, -7, 6, 13]) out.push([cx + x, 20, 1, 44, '#3c2414'])
-  out.push([cx - 1, 12, 2, 52, '#1a0f0a'], [cx - 22, 34, 44, 3, '#2a2c38'], [cx - 22, 52, 44, 3, '#2a2c38'], [cx - 6, 42, 3, 5, '#d8a84a'], [cx + 3, 42, 3, 5, '#d8a84a'])
   save('base.svg', W, 64, out)
+}
+
+// 扉（出発する時に開く。左右2枚と、開いた時に見える中）。土台の入口にぴったり重なる 44×52
+{
+  const archRows = (r, c, from, to) => { // 半径 r のアーチのうち、横 from〜to の部分
+    const out = []
+    for (let y = 0; y < 52; y += 2) {
+      const d = Math.max(0, r - y)
+      const half = Math.floor(Math.sqrt(Math.max(0, r * r - d * d)) / 2) * 2
+      const a = Math.max(from, 22 - half)
+      const b = Math.min(to, 22 + half)
+      if (b > a) out.push([a - from, y, b - a, 2, c])
+    }
+    return out
+  }
+  const clip = (rects, w) => rects.filter(([x, , rw]) => x >= 0 && x + rw <= w)
+  const leaf = (from, planks, handle) => [
+    ...archRows(22, '#5a3820', from, from + 22),
+    ...planks.map((x) => [x, 8, 1, 44, '#3c2414']),
+    [from ? 0 : 21, 0, 1, 52, '#1a0f0a'], [0, 22, 22, 3, '#2a2c38'], [0, 40, 22, 3, '#2a2c38'], [handle, 30, 3, 5, '#d8a84a'],
+  ]
+  save('door-left.svg', 22, 52, clip(leaf(0, [8, 15], 16), 22))
+  save('door-right.svg', 22, 52, clip(leaf(22, [6, 13], 3), 22))
+  // 中：ランプの明かりがもれる廊下と、奥へのぼる石の段
+  const inside = archRows(22, '#2a1a14', 0, 44)
+  for (const [y, half, c] of [[14, 13, '#4a2a18'], [20, 14, '#6a3c1c'], [26, 14, '#8a5222']]) inside.push([22 - half, y, half * 2, 52 - y, c])
+  for (const [y, half, c, top] of [[34, 10, '#4a4152', '#8a7468'], [39, 13, '#514858', '#9a8070'], [44, 17, '#5a5062', '#aa8e78'], [49, 21, '#645a6c', '#ba9c80']]) {
+    inside.push([22 - half, y, half * 2, 52 - y, c], [22 - half, y, half * 2, 1, top])
+  }
+  save('doorway.svg', 44, 52, inside)
 }
 
 // 土台の手前に生えた草と小石（土台と地面のさかい目を隠して、地面に埋まって見せる）
@@ -115,8 +142,8 @@ save('battlement.svg', 42, 14, [[7, 0, 28, 14, '#5a6078'], [7, 0, 28, 3, '#8a91a
 {
   const r = rng(3)
   const out = []
-  for (let y = 0; y < 48; y += 8) {
-    const half = 24 + y * 0.75
+  for (let y = 0; y < 64; y += 8) {
+    const half = 24 + y * 0.55
     const n = 4
     const step = (half * 2) / n
     for (let i = -1; i <= n; i++) {
@@ -125,7 +152,7 @@ save('battlement.svg', 42, 14, [[7, 0, 28, 14, '#5a6078'], [7, 0, 28, 3, '#8a91a
       if (b > a) out.push([Math.round(a), y, Math.round(b - a), 6, pick(r, ['#4d546b', '#565d75', '#454b61'])])
     }
   }
-  save('path.svg', 120, 48, out)
+  save('path.svg', 120, 64, out)
 }
 
 // 遠くの山（480でくり返す）

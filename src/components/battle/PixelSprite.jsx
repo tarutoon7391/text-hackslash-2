@@ -3,16 +3,17 @@
 // 色違い（上位種・レア個体）は、絵のデータはそのままで、ここで色・まわりの光・きらめきを足す
 import { ELEMENT_COLORS } from '../../data/colorPalette.js'
 import {
-  ENEMY_SPRITES, buildSparkles, buildSpritePalette, buildSpriteRuns, getIdleFrame, getSpriteAccent, getSpriteSize, getVariantGlow, resolveSpriteKey,
+  ENEMY_SPRITES, buildSparkles, getBackSprite, buildSpritePalette, buildSpriteRuns, getIdleFrame, getSpriteAccent, getSpriteSize, getVariantGlow, resolveSpriteKey,
 } from '../../data/enemySprites.js'
 
 // きらめきを出す最小の表示サイズ（小さいアイコンでは出さない。白い点がごみに見えるため）
 const SPARKLE_MIN_SIZE = 48
 
+// back：後ろ姿の絵を出す（塔の前に立つ仲間）
 // idle：待機アニメを動かすか（戦闘画面の敵だけ true）。2コマ目がある絵（今はボス）は、2コマを交互に出す
-export default function PixelSprite({ enemyDef, element, size = 128, variant = null, idle = false }) {
+export default function PixelSprite({ enemyDef, element, size = 128, variant = null, idle = false, back = false }) {
   const spriteKey = resolveSpriteKey(enemyDef)
-  const rows = ENEMY_SPRITES[spriteKey]
+  const rows = back ? getBackSprite(spriteKey) : ENEMY_SPRITES[spriteKey]
   const grid = getSpriteSize(rows)
   const variantId = variant || enemyDef?.variant || null
   const palette = buildSpritePalette(ELEMENT_COLORS[element] || ELEMENT_COLORS.none, {

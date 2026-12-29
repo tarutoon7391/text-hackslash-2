@@ -240,6 +240,7 @@ export default function App() {
             onSelectJob={selectJob}
             account={account}
             onOpenAccount={() => setScreen('account')}
+            partner={monsterBox.partyMonster}
           />
         )}
         {/* ランキング：入口（ダンジョンタブのボタン）はいったん外してある。また足す時は setScreen('ranking') を呼ぶボタンを置く */}

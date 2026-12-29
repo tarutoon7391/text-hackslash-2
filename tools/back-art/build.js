@@ -1,0 +1,62 @@
+// 塔の前に立たせる後ろ姿を作る：node tools/back-art/build.js
+//   仲間モンスター → src/data/species/backs.js ／ 職業 → src/data/jobBacks.js
+// 正面の絵を描き直した時・種族を足した時は、もう一度これを動かす
+import fs from 'node:fs'
+import { ALL_SPECIES } from '../../src/data/enemySpecies.js'
+import { ENEMY_SPRITES } from '../../src/data/enemySprites.js'
+import { makeBack } from './auto.js'
+import { HAND, OPS } from './draw.js'
+import { JOB_BACKS, JOB_COLORS } from './jobs.js'
+
+// 絵のまわりに輪郭（o）を付ける
+function outline(g) {
+  const body = g.map((r) => r.map((c) => c !== '.' && c !== 'o'))
+  return g.map((r, y) => r.map((c, x) => (c === '.' && (body[y - 1]?.[x] || body[y + 1]?.[x] || body[y][x - 1] || body[y][x + 1]) ? 'o' : c)).join(''))
+}
+
+function fromHand(half) {
+  const g = Array.from({ length: 16 }, () => Array(16).fill('.'))
+  half.forEach((row, i) => {
+    const r = row === '' ? '.'.repeat(16) : row.length === 8 ? row + [...row].reverse().join('') : row
+    if (r.length !== 16) throw new Error(`行の長さ：${row}`)
+    g[i + 1] = [...r]
+  })
+  return outline(g)
+}
+
+function fromFront(rows, { paint = [], ...opts } = {}) {
+  const g = makeBack(rows, opts).map((r) => [...r])
+  for (const [x, y, x2, y2, ch] of paint) {
+    for (let b = y; b <= y2; b++) for (let a = x; a <= x2; a++) if (ch === '.' || !'.o'.includes(g[b][a])) g[b][a] = ch
+  }
+  return g.map((r) => r.join(''))
+}
+
+const out = {}
+for (const { id, tier } of ALL_SPECIES) {
+  if (tier === 'boss') continue // ボスは仲間にならない
+  out[id] = HAND[id] ? fromHand(HAND[id]) : fromFront(ENEMY_SPRITES[id], OPS[id])
+}
+// 種族が決まる前からいる汎用の絵（古いセーブの仲間が使っている）
+for (const [id, rows] of Object.entries(ENEMY_SPRITES)) if (!out[id] && rows.length < 24) out[id] = fromFront(rows, OPS[id])
+
+const list = (o) => Object.entries(o).map(([id, rows]) => `  ${id}: [\n${rows.map((r) => `    '${r}',`).join('\n')}\n  ],`).join('\n')
+fs.writeFileSync(new URL('../../src/data/species/backs.js', import.meta.url), `// 仲間モンスターの後ろ姿（塔の前に立つ時の絵）。tools/back-art/build.js が作るので、ここは直接直さない
+export const BACK_SPRITES = {
+${list(out)}
+}
+`)
+
+const jobs = Object.fromEntries(Object.entries(JOB_BACKS).map(([id, rects]) => {
+  const g = Array.from({ length: 24 }, () => Array(24).fill('.'))
+  for (const [x, y, w, h, c] of rects) for (let b = y; b < y + h; b++) for (let a = x; a < x + w; a++) g[b][a] = c
+  return [id, outline(g)]
+}))
+fs.writeFileSync(new URL('../../src/data/jobBacks.js', import.meta.url), `// 職業の後ろ姿（塔の前に立つ時の絵）。tools/back-art/build.js が作るので、ここは直接直さない（もとは tools/back-art/jobs.js）
+export const JOB_BACK_COLORS = ${JSON.stringify(JOB_COLORS)}
+
+export const JOB_BACK_SPRITES = {
+${list(jobs)}
+}
+`)
+console.log(`モンスター ${Object.keys(out).length}・職業 ${Object.keys(jobs).length}`)

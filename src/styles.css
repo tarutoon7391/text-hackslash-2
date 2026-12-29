@@ -1808,8 +1808,66 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   background: url('./assets/tower/tufts.svg') center / 336px 14px no-repeat;
 }
 
+/* 扉（左右2枚）。開くと、ランプのともった廊下が見える */
+.tower-door {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 44px;
+  height: 52px;
+  margin-left: -22px;
+  background: url('./assets/tower/doorway.svg') center / 44px 52px no-repeat;
+}
+.tower-door i { position: absolute; top: 0; width: 22px; height: 52px; }
+.tower-door-left { left: 0; background: url('./assets/tower/door-left.svg') center / 22px 52px no-repeat; transform-origin: left; }
+.tower-door-right { right: 0; background: url('./assets/tower/door-right.svg') center / 22px 52px no-repeat; transform-origin: right; }
+
+/* 塔の前に立つ後ろ姿（職業と仲間）。足もとが道の上に来る */
+.lobby-party { position: absolute; top: -8px; left: 50%; width: 0; height: 48px; pointer-events: none; }
+.lobby-member { position: absolute; top: 0; left: -24px; width: 48px; height: 48px; line-height: 0; }
+.lobby-member::before { /* 足もとの影 */
+  content: '';
+  position: absolute;
+  inset: auto 6px -3px;
+  height: 10px;
+  background: radial-gradient(ellipse at center, #050c12cc 45%, transparent 72%);
+}
+.lobby-member svg { position: relative; filter: none; }
+.lobby-member .pixel-sprite.variant { filter: drop-shadow(0 0 4px #ffffff66); }
+.with-partner .hero { left: -54px; }
+.with-partner .partner { left: 6px; }
+.lobby-member.partner svg { animation: spriteIdle 1.6s steps(2, end) infinite; }
+.lobby-member.partner .pixel-sprite { max-height: none; }
+
+/* 出発の演出（長さは SetupScreen.jsx の DEPART_MS に合わせる）
+   扉が開く → 職業、仲間の順に中へ歩いていく → 画面が暗くなる */
+.departing .tower-door-left, .departing .tower-door-right { animation: doorOpen 0.45s steps(6, end) forwards; }
+.departing .tower-door::after { /* 中からもれる明かり */
+  content: '';
+  position: absolute;
+  inset: -14px -34px -30px;
+  background: radial-gradient(ellipse at 50% 60%, #ffb04a88, #ff9a2a33 45%, transparent 70%);
+  animation: fadeIn 0.45s steps(6, end) both;
+}
+.departing .lobby-member { animation: walkIn 0.8s linear 0.35s forwards; }
+.departing .partner { animation-delay: 0.6s; }
+.departing .hero { z-index: 1; }
+.departing .lobby-member svg { animation: walkBob 0.24s steps(2, end) 0.35s infinite; }
+.with-partner .hero { --to-door: 30px; }
+.with-partner .partner { --to-door: -30px; }
+@keyframes doorOpen { to { transform: scaleX(0.14); } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes walkIn {
+  0% { transform: none; opacity: 1; filter: none; }
+  75% { transform: translate(var(--to-door, 0), -36px) scale(0.78); opacity: 1; filter: brightness(0.8); }
+  100% { transform: translate(var(--to-door, 0), -44px) scale(0.66); opacity: 0; filter: brightness(0.2); }
+}
+@keyframes walkBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+/* 演出の間、画面全体にかぶせる幕。最後に暗くなる。タップすると飛ばせる */
+.depart-veil { position: fixed; inset: 0; z-index: 5; background: #05060a; animation: fadeIn 0.35s linear 1.35s both; }
+
 /* 地面：塔の足もとの少し上から画面の一番下まで。出発ボタンもこの上に乗る */
-.lobby-depart { position: relative; padding-top: 26px; }
+.lobby-depart { position: relative; padding-top: 48px; }
 .lobby-depart::before {
   content: '';
   position: absolute;
@@ -1823,21 +1881,21 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   top: 0;
   left: 50%;
   width: 120px;
-  height: 48px;
+  height: 64px;
   margin-left: -60px;
-  background: url('./assets/tower/path.svg') center / 120px 48px no-repeat;
+  background: url('./assets/tower/path.svg') center / 120px 64px no-repeat;
   z-index: -1;
 }
 .setup .start-btn { margin-top: 0; padding: 12px; }
 .setup .depart-note { margin-top: 6px; line-height: 1.4; color: #ffd0c0; }
 
 /* 背の低い画面で最初の職業を選ぶ時：塔のてっぺんと土台をしまって、出発ボタンまで入れる */
-@media (max-height: 660px) {
+@media (max-height: 700px) {
   .setup.first-time .tower-scene { min-height: var(--floor-height); padding-top: 0; }
   .setup.first-time .tower-top, .setup.first-time .tower-base { display: none; }
   .setup.first-time .lobby-depart { padding-top: 10px; }
   .setup.first-time .lobby-depart::before { top: 0; }
-  .setup.first-time .lobby-depart::after { display: none; }
+  .setup.first-time .lobby-depart::after, .setup.first-time .lobby-party { display: none; }
 }
 
 /* 職業のカードを5つ横1列に詰める（装備タブの上） */

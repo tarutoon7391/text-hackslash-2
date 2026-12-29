@@ -5,6 +5,7 @@
 //   書き方は docs/enemy-art/README.md、絵のルールは docs/enemy-art/RULES.md、検査は npm run check:sprites
 import { SPECIES_SPRITES, SPECIES_BY_ID } from './enemySpecies.js'
 import { BOSS_IDLE_FRAMES } from './species/bossIdle.js'
+import { BACK_SPRITES } from './species/backs.js'
 
 export const SPRITE_SIZE = 16      // 雑魚・エリートの1辺のマス数
 export const BOSS_SPRITE_SIZE = 24 // ボスの1辺のマス数
@@ -208,6 +209,11 @@ export function buildSpriteRuns(rows) {
 export function resolveSpriteKey(enemyDef) {
   if (enemyDef?.sprite && ENEMY_SPRITES[enemyDef.sprite]) return enemyDef.sprite
   return enemyDef?.isBoss ? 'guardian' : 'beast'
+}
+
+// 後ろ姿の絵（塔の前に立つ時）。まだ用意していない絵は、正面の絵をそのまま使う
+export function getBackSprite(spriteKey) {
+  return BACK_SPRITES[spriteKey] || ENEMY_SPRITES[spriteKey]
 }
 
 // ===== 待機アニメ（2コマ目） =====

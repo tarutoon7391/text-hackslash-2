@@ -477,6 +477,24 @@ try {
     return !html.includes('stat-type') && !html.includes('強さの型')
   })())
   check('アカウントの画面に絵文字は使っていない', !/\p{Extended_Pictographic}/u.test(guestHtml + inHtml + conflictHtml))
+
+  console.log('\n■ 塔の前の後ろ姿と、出発の演出')
+  const { BACK_SPRITES } = await server.ssrLoadModule('/src/data/species/backs.js')
+  const { JOB_BACK_SPRITES, JOB_BACK_COLORS } = await server.ssrLoadModule('/src/data/jobBacks.js')
+  const { ALL_SPECIES } = await server.ssrLoadModule('/src/data/enemySpecies.js')
+  const { ENEMY_SPRITES, SPRITE_KEYS } = await server.ssrLoadModule('/src/data/enemySprites.js')
+  const { JOBS } = await server.ssrLoadModule('/src/data/jobs.js')
+  const noBack = ALL_SPECIES.filter((sp) => sp.tier !== 'boss' && !BACK_SPRITES[sp.id]).map((sp) => sp.id)
+  check('仲間にできる種族の全部に後ろ姿がある（無ければ node tools/back-art/build.js）', noBack.length === 0, noBack.join(' '))
+  const badBack = Object.entries(BACK_SPRITES).filter(([id, rows]) => rows.length !== ENEMY_SPRITES[id]?.length || rows.some((r) => r.length !== rows.length || [...r].some((c) => !SPRITE_KEYS[c])))
+  check('後ろ姿の大きさと使っている文字が、正面の絵と同じ決まり', badBack.length === 0, badBack.map(([id]) => id).join(' '))
+  check('全部の職業に後ろ姿がある（24×24・決めた色だけ）',
+    Object.keys(JOBS).every((id) => JOB_BACK_SPRITES[id]?.length === 24 && JOB_BACK_SPRITES[id].every((r) => r.length === 24 && [...r].every((c) => c === '.' || JOB_BACK_COLORS[c]))))
+  const partner = { id: 'm', name: 'ヒノコ', element: 'fire', sprite: 'ember', isBoss: false, variant: null }
+  const alone = setupWith({ status: 'guest' })
+  const together = setupWith({ status: 'guest' }, { partner })
+  check('塔の前：仲間がいない時は職業だけ、いる時は2人', alone.includes('lobby-member hero') && !alone.includes('lobby-member partner') && together.includes('with-partner') && together.includes('lobby-member partner'))
+  check('出発を押すまで、演出の幕は出ていない', !together.includes('departing') && !together.includes('depart-veil'))
 } finally {
   await server.close()
 }

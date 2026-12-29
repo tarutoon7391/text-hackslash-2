@@ -64,7 +64,10 @@ export default function CheckpointSelector({ checkpoints, selected, onSelect }) 
           {more.up && <span className="tower-more up" aria-hidden="true">▲</span>}
           {more.down && <span className="tower-more down" aria-hidden="true">▼</span>}
         </div>
-        <div className="tower-base" />
+        <div className="tower-base">
+          {/* 扉。出発する時に左右へ開く（SetupScreen が .departing を付ける） */}
+          <div className="tower-door"><i className="tower-door-left" /><i className="tower-door-right" /></div>
+        </div>
       </div>
     </div>
   )
