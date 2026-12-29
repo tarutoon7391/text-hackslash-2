@@ -1,7 +1,7 @@
 // チェックポイント選択：地面から建つ塔の形で、到達済みのチェックポイントから出発階を選ぶ（初回は1階のみ）
 // 上ほど深い階。どの階も同じ大きさで、増えるほど塔が高くなる
 // 増えて画面に入りきらなくなった時だけ、塔の中が縦に動く（てっぺんと土台、画面全体は動かさない）
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ELEMENTS } from '../../data/elements.js'
 import { floorToZoneElement } from '../../systems/dungeonState.js'
 
@@ -17,7 +17,12 @@ export default function CheckpointSelector({ checkpoints, selected, onSelect }) 
     setMore((prev) => (prev.up === up && prev.down === down ? prev : { up, down }))
   }, [])
 
-  // 選んでいる階（最初は一番深い階）が枠の外にある時は、見える位置まで送っておく
+  // 画面を開いた時は、いつも塔の一番上（一番深い階）から見せる
+  useLayoutEffect(() => {
+    if (floorsRef.current) floorsRef.current.scrollTop = 0
+  }, [])
+
+  // 選んでいる階が枠の外にある時は、見える位置まで送る（端が切れている階を押した時など。開いた時は一番上が選ばれているので動かない）
   useEffect(() => {
     const el = floorsRef.current
     const btn = el?.querySelector('.tower-floor.selected')

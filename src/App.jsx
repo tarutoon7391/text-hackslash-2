@@ -51,6 +51,7 @@ export default function App() {
   const [runHp, setRunHp] = useState(null)
   // 探索中の仲間の残りHP（持ち越し）。null＝満タン、0＝倒れている（ロビーに戻るまで戦闘に出ない）
   const [runAllyHp, setRunAllyHp] = useState(null)
+  const [homeVisit, setHomeVisit] = useState(0) // ダンジョンタブを開いた回数（開き直しの合図）
   const [showDictionary, setShowDictionary] = useState(false)
   // 開いているプロフィールの人（公開ID）。拠点のどの画面からでも、これを入れれば上に重なって開く
   const [profileId, setProfileId] = useState(null)
@@ -212,6 +213,7 @@ export default function App() {
     }
     setShowDictionary(false)
     setProfileId(null)
+    if (tab === 'home') setHomeVisit((n) => n + 1)
     if (screen === 'dungeon') dungeon.leaveDungeon()
     setScreen(tab === 'home' ? 'lobby' : tab === 'monsters' ? 'monsters' : tab === 'bestiary' ? 'bestiary' : 'equipment')
   }
@@ -228,6 +230,7 @@ export default function App() {
       <div className="app-main">
         {screen === 'lobby' && (
           <SetupScreen
+            key={homeVisit} // 下の「ダンジョン」を押すたびに開き直す（辞典から戻った時も、塔の一番上・一番深い階から始まる）
             onDepart={depart}
             checkpoints={dungeon.checkpoints}
             items={inventory.items}
