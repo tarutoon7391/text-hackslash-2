@@ -74,5 +74,20 @@ if (manifest) {
   }
 }
 
+// ============================================================
+console.log('====== 4. ホーム画面から開いた時の一番上（iOS 26 以降のぼかしよけ） ======')
+{
+  const css = read('src/styles.css').toString('utf8')
+  const bar = css.match(/\.home-app #top-edge \{([^}]*)\}/)?.[1] || ''
+  const scan = Number(css.match(/body::after \{[^}]*z-index: (\d+)/)?.[1])
+  check('ステータスバーを透けさせる指定（black-translucent）を使っていない', !/content="black-translucent"/.test(html))
+  check('帯は最初からHTMLにあり、#root の外にある', /<div id="top-edge"[^>]*><\/div>\s*<div id="root">/.test(html))
+  check('帯は固定・横いっぱい・不透明', /position: fixed/.test(bar) && /top: 0/.test(bar) && /left: 0/.test(bar) && /right: 0/.test(bar) && /background-color: #[0-9a-f]{6};/.test(bar) && !/gradient|backdrop|opacity/.test(bar))
+  check('帯の高さは10pxより大きい', Number(css.match(/--top-edge: max\(env\(safe-area-inset-top\), (\d+)px\)/)?.[1]) > 10)
+  check('帯は走査線より手前', Number(bar.match(/z-index: (\d+)/)?.[1]) > scan)
+  check('中身は帯のぶん下げる', /\.home-app #root \{ padding-top: var\(--top-edge\); \}/.test(css))
+  check('ふだん（ブラウザ・Android）は帯を出さない', /#top-edge \{ display: none; \}/.test(css) && html.includes('navigator.standalone === true'))
+}
+
 console.log(`\n結果: ${passCount} 件成功 / ${failCount} 件失敗`)
 if (failCount > 0) process.exit(1)

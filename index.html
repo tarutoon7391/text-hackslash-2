@@ -9,9 +9,15 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="apple-mobile-web-app-title" content="ハクスラ2" />
+    <!-- iPhone のホーム画面から開いた時だけ印を付ける（navigator.standalone は iPhone/iPad だけにある）。
+         一番上にかかる iOS 26 以降のぼかしを止める帯（#top-edge）を、その時だけ出すため -->
+    <script>
+      if (window.navigator.standalone === true) document.documentElement.classList.add('home-app')
+    </script>
     <title>text-hackslash-2</title>
   </head>
   <body>
+    <div id="top-edge" aria-hidden="true"></div>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

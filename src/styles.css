@@ -58,6 +58,27 @@ html, body {
   padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
 }
 
+/* iPhone のホーム画面から開いた時の一番上の帯
+   iOS 26 以降は、ホーム画面から開いたページの上の端に、ぼかしを自動でかけてくる。
+   画面の上に「固定・横いっぱい・不透明・高さ10pxより大きい」物があると、ぼかしの代わりにその色で塗られる
+   - 透けた色やグラデーション、backdrop-filter にしない（条件から外れて、ぼかしが戻る）
+   - 走査線（body::after、z-index: 100）より上に置く（端末は一番手前の物を見るため）
+   - 中身が帯に隠れないよう、#root の上の余白も同じだけ空ける */
+#top-edge { display: none; }
+.home-app { --top-edge: max(env(safe-area-inset-top), 12px); }
+.home-app #top-edge {
+  display: block;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--top-edge);
+  background-color: #0a0a0a;
+  z-index: 110;
+  pointer-events: none;
+}
+.home-app #root { padding-top: var(--top-edge); }
+
 /* ===== アプリ全体シェル（メイン領域＋フッターナビの縦2段） ===== */
 .app-shell {
   height: 100%;

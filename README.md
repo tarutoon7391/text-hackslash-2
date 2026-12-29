@@ -93,6 +93,7 @@
 - 指定は `index.html`（アイコン・短い名前）と `public/manifest.webmanifest`。開き方（display）は指定していない
 - 作り直す時：`node tools/home-icon/export.mjs > /tmp/home-icon.json && python3 tools/home-icon/make.py /tmp/home-icon.json public`（Python の Pillow が要る）。絵と色はゲームのデータから取る
 - 端末は追加した時の絵を覚えているので、変えたあとはホーム画面に追加し直すと新しい絵になる
+- iPhone のホーム画面から開いた時だけ、一番上に不透明な帯（`index.html` の `#top-edge`）を出す。iOS 26 以降が上の端に自動でかけるぼかしを止めるため。条件は `src/styles.css` のコメント
 - テスト：`npm run smoke:home-icon`
 
 ## アイコンについて
