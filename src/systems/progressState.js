@@ -26,6 +26,13 @@ export function applyJobExp({ level, exp }, amount) {
   return { level: lv, exp: rest }
 }
 
+// 次のレベルまでの進み具合（ゲージ用）。percent は 0〜99 の整数（切り捨て。上がる前に 100% と出さない）、上限レベルは 100
+export function expProgress({ level, exp }) {
+  if (level >= PROGRESSION_CONFIG.level.max) return { percent: 100, isMax: true }
+  const ratio = exp / expToNextLevel(level)
+  return { percent: Math.min(99, Math.max(0, Math.floor(ratio * 100))), isMax: false }
+}
+
 // 敵を倒した時の経験値（階層が深いほど多い）
 // grade：敵の格（'grunt' | 'elite' | 'boss'）。省略した時は boss（true/false）で雑魚かボスかを決める
 export function enemyExpFor({ floor, boss = false, grade = null, variant = null }) {

@@ -234,16 +234,12 @@ export default function App() {
             equipment={equipment}
             jobId={jobId}
             jobLevels={progress.jobLevels}
-            partyMonster={monsterBox.partyMonster}
-            onOpenMonsters={() => setScreen('monsters')}
             onSelectJob={selectJob}
-            onOpenEquipment={() => setScreen('equipment')}
             account={account}
             onOpenAccount={() => setScreen('account')}
-            onOpenRanking={() => setScreen('ranking')}
-            profileIcon={profile.icon}
           />
         )}
+        {/* ランキング：入口（ダンジョンタブのボタン）はいったん外してある。また足す時は setScreen('ranking') を呼ぶボタンを置く */}
         {screen === 'ranking' && (
           <RankingScreen
             account={account}

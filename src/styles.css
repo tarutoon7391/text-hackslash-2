@@ -137,8 +137,6 @@ button:disabled { opacity: 0.4; cursor: default; }
   padding: 8px 12px 10px;
 }
 .setup > * { flex-shrink: 0; }
-.setup-title { font-size: 18px; text-align: center; margin-top: 2px; }
-.setup-sub { text-align: center; color: var(--muted); font-size: 11px; margin: 2px 0 0; }
 .section-label { font-size: 13px; color: var(--accent); margin: 12px 0 6px; }
 
 .job-grid, .enemy-grid {
@@ -1001,11 +999,7 @@ body::after {
   );
 }
 
-/* タイトル・見出しは字間を空けて発光 */
-.setup-title {
-  letter-spacing: 4px;
-  text-shadow: 0 0 10px var(--glow);
-}
+/* 見出しは字間を空けて発光 */
 .section-label,
 .gloss-title,
 .modal-sheet h3,
@@ -1648,32 +1642,29 @@ select.account-input { appearance: none; -webkit-appearance: none; }
 }
 
 /* ===== ダンジョンタブを1画面に収める（スクロールなし） =====
-   上から：見出し（右上にアカウントのアイコン）→ 出発の準備（2行）→ チェックポイント → 出発ボタン
+   上から：プレイヤーの帯（名前・職業・レベル・経験値）→ チェックポイント → 出発ボタン
    チェックポイントの枠があまった高さを全部使い、出発ボタンはいつも一番下に見えている */
-.setup-head { position: relative; padding: 0 46px; min-height: 44px; }
-.setup .setup-title { font-size: clamp(13px, 4.4vw, 18px); letter-spacing: clamp(1px, 0.9vw, 4px); white-space: nowrap; }
+.player-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 10px 9px;
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  box-shadow: 0 0 8px #00ccff44;
+  text-align: left;
+}
+.player-bar-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.player-bar-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; font-weight: bold; color: var(--accent); }
+.player-bar-warning { flex-shrink: 0; font-size: 10px; color: var(--danger); }
+.player-bar-job { flex-shrink: 0; margin-left: auto; font-size: 13px; }
+.player-bar-exp-label { flex-shrink: 0; font-size: 10px; color: var(--special); }
+.player-bar-gauge { flex: 1; height: 10px; background: #111; border: 1px solid var(--line); overflow: hidden; }
+.player-bar-fill { display: block; height: 100%; background: var(--special); }
+.player-bar-percent { flex-shrink: 0; min-width: 30px; font-size: 11px; text-align: right; color: var(--special); }
 .setup .section-label { margin: 10px 0 5px; }
 .lobby-first-hint { padding: 6px 2px 0; }
-
-/* 出発の準備：今の職業・武器・ステータスの行と、連れていく仲間の行。タップでそれぞれのタブへ */
-.lobby-ready { display: flex; flex-direction: column; gap: 6px; }
-.lobby-ready-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  min-height: 48px;
-  padding: 6px 10px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  text-align: left;
-  font-size: 13px;
-}
-.lobby-ready-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.lobby-ready-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: bold; }
-.lobby-ready-weapon { margin-left: 10px; font-weight: normal; }
-.lobby-ready-row .party-sub { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lobby-ready-go { flex-shrink: 0; color: var(--accent); font-size: 11px; }
 
 /* チェックポイント：あまった高さを使う。入りきらない時だけ、この枠の中が縦に動く */
 .setup .cp-grid {
@@ -1698,32 +1689,6 @@ select.account-input { appearance: none; -webkit-appearance: none; }
 .job-weapons-inline { color: var(--muted); font-weight: normal; }
 
 /* ===== アカウントのアイコン ===== */
-/* 拠点の右上のボタン（押しやすいよう44px角。中の丸は40px） */
-.account-icon-btn {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-/* 保存できていない・セーブを選んでいない時の赤い印 */
-.account-icon-badge {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 16px;
-  height: 16px;
-  border-radius: 50% !important;
-  background: var(--danger);
-  color: #fff;
-  font-size: 11px;
-  font-weight: bold;
-  line-height: 16px;
-  text-align: center;
-}
 /* 丸い枠。文字＝シアン／モンスター＝属性の色（色は ProfileIcon.jsx が枠に付ける） */
 .profile-icon {
   display: inline-flex;

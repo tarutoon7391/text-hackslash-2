@@ -40,7 +40,7 @@ try {
   const { default: App } = await server.ssrLoadModule('/src/App.jsx')
   // SSRではuseEffectが動かないため初期装備は未付与＝インベントリ空・未装備の状態が描画される
   const lobbyHtml = render(React.createElement(App))
-  check('ロビーが描画できる', lobbyHtml.includes('拠点ロビー'))
+  check('ロビーが描画できる', lobbyHtml.includes('player-bar'))
   check('フッターナビが表示される',
     ['ダンジョン', '装備', '仲間', '図鑑', '辞典'].every((label) => lobbyHtml.includes(label)))
   // ダンジョンタブは出発に関わる最低限だけ（職業の一覧と装備スロットは装備タブへ移した）
@@ -322,26 +322,25 @@ try {
   })
   const setupWith = (account, over = {}) => render(React.createElement(SetupScreen, setupProps({ account, ...over })))
   const guestSetup = setupWith(acct({}))
-  check('ロビー：右上にアカウントのアイコンが出る（ゲストは「ゲ」）',
-    guestSetup.includes('account-icon-btn') && /class="profile-icon letter"[^>]*>ゲ</.test(guestSetup) && guestSetup.includes('登録・ログインはここから'))
-  check('ロビー：「アカウント：〜」の行はもう出ない', !guestSetup.includes('account-row') && !guestSetup.includes('>アカウント：'))
-  const inSetup = setupWith(acct({ status: 'loggedIn', name: 'トーン', sync: 'saved' }))
-  check('ロビー：ログイン中は名前の最初の1文字が出る', /class="profile-icon letter"[^>]*>ト</.test(inSetup) && inSetup.includes('aria-label="アカウント：トーン"') && !inSetup.includes('account-icon-badge'))
-  check('ロビー：英字の名前は大文字の1文字', /class="profile-icon letter"[^>]*>T</.test(setupWith(acct({ status: 'loggedIn', name: 'taruto', sync: 'saved' }))))
-  check('ロビー：保存できていない時・セーブを選んでいない時は、アイコンに赤い印が付く',
-    setupWith(acct({ status: 'loggedIn', name: 'トーン', sync: 'error', error: 'network' })).includes('account-icon-badge')
-    && setupWith(acct({ status: 'loggedIn', name: 'トーン', sync: 'conflict' })).includes('account-icon-badge'))
-  check('ロビー：準備中・確認中は入口を出さない', !setupWith(acct({ status: 'unavailable' })).includes('account-icon-btn') && !setupWith(acct({ status: 'checking' })).includes('account-icon-btn') && !setupWith(null).includes('account-icon-btn'))
+  check('ロビー：ゲストは「ゲスト」と出て、帯を押すとアカウントへ行ける', /<button class="player-bar"[^>]*アカウントを開く"/.test(guestSetup) && guestSetup.includes('>ゲスト<'))
+  const inSetup = setupWith(acct({ status: 'loggedIn', name: 'トーン', sync: 'saved' }), { jobLevels: { swordsman: { level: 1, exp: 0 } } })
+  check('ロビー：ログイン中はユーザー名・職業・レベルが出る', inSetup.includes('>トーン<') && inSetup.includes('剣士') && inSetup.includes('<b>Lv1</b>') && !inSetup.includes('player-bar-warning'))
+  check('ロビー：タイトル・ランキング・アカウントのアイコン・出発の準備は出さない',
+    [guestSetup, inSetup].every((h) => !['text-hackslash-2', '拠点ロビー', 'ranking-btn', 'profile-icon', '出発の準備', '連れていく仲間'].some((t) => h.includes(t))))
+  check('ロビー：保存できていない時・セーブを選んでいない時は、名前の横で知らせる',
+    setupWith(acct({ status: 'loggedIn', name: 'トーン', sync: 'error', error: 'network' })).includes('>保存できていない<')
+    && setupWith(acct({ status: 'loggedIn', name: 'トーン', sync: 'conflict' })).includes('>セーブを選んでいない<'))
+  check('ロビー：準備中・確認中は帯を押せない（表示だけ）',
+    [acct({ status: 'unavailable' }), acct({ status: 'checking' }), null].every((ac) => /<div class="player-bar"/.test(setupWith(ac))) && setupWith(acct({ status: 'unavailable' })).includes('>オフライン<'))
+  const { expProgress, expToNextLevel: needExp } = await server.ssrLoadModule('/src/systems/progressState.js')
+  const gaugeAt = (level, exp) => setupWith(acct({}), { jobLevels: { swordsman: { level, exp } } })
+  check('経験値のゲージ：0・半分・上がる直前・最大レベル',
+    expProgress({ level: 5, exp: 0 }).percent === 0 && Math.abs(expProgress({ level: 20, exp: needExp(20) / 2 }).percent - 50) <= 1
+    && expProgress({ level: 20, exp: needExp(20) - 1 }).percent === 99 && expProgress({ level: 99, exp: 0 }).isMax)
+  check('経験値のゲージ：割合が幅と数字で出る。最大レベルは MAX',
+    gaugeAt(20, Math.ceil(needExp(20) * 0.4)).includes('width:40%') && gaugeAt(20, Math.ceil(needExp(20) * 0.4)).includes('>40%<') && gaugeAt(99, 0).includes('>MAX<') && gaugeAt(99, 0).includes('width:100%'))
   const { SPECIES_BY_ID: ICON_SPECIES } = await server.ssrLoadModule('/src/data/enemySpecies.js')
   const iconOf = (variant) => ({ sprite: 'ember', element: ICON_SPECIES.ember.element, variant, isBoss: false, name: ICON_SPECIES.ember.name })
-  const monSetup = setupWith(acct({ status: 'loggedIn', name: 'トーン', sync: 'saved' }), { profileIcon: iconOf(null) })
-  check('ロビー：モンスターをアイコンにすると、文字の代わりにドット絵が出る', monSetup.includes('profile-icon monster') && !monSetup.includes('profile-icon letter') && /class="profile-icon monster"[^>]*><svg class="pixel-sprite/.test(monSetup))
-  check('ロビー：色違いのアイコンは、その色で出る（レア個体＝金・上位種＝暗い色）',
-    setupWith(acct({}), { profileIcon: iconOf('rare') }).includes('profile-icon monster variant-rare') && setupWith(acct({}), { profileIcon: iconOf('rare') }).includes('#ffc21a')
-    && setupWith(acct({}), { profileIcon: iconOf('elder') }).includes('profile-icon monster variant-elder') && !setupWith(acct({}), { profileIcon: iconOf('elder') }).includes('#ffc21a'))
-
-  check('ロビー：左上にランキングの入口が出る（準備中・確認中は出さない）',
-    /class="ranking-btn"[^>]*aria-label="ランキング"[^>]*>🏆</.test(guestSetup) && inSetup.includes('ranking-btn') && !setupWith(acct({ status: 'unavailable' })).includes('ranking-btn') && !setupWith(null).includes('ranking-btn'))
 
   // ランキング画面
   const { RankingView } = await server.ssrLoadModule('/src/pages/RankingScreen.jsx')
@@ -404,22 +403,20 @@ try {
   check('アカウント：ゲストには自己紹介の欄を出さない', !render(React.createElement(AccountScreen, { account: acct({}), onBack: noop, comment: '', onSaveComment: noop })).includes('profile-comment') && !commentHtml.includes('profile-comment'))
   check('アカウント：登録の説明に、ほかの人にも見えるものが書いてある', guestHtml.includes('自己紹介は、ランキングからほかの人にも見える'))
 
-  // ダンジョンタブ（2回目以降）：出発の準備は2行だけ
+  // ダンジョンタブ（2回目以降）：帯・チェックポイント・出発ボタンだけ
   const { createStarterEquipment: starterForLobby } = await server.ssrLoadModule('/src/data/starterEquipment.js')
   const lobbyItems = starterForLobby()
   const lobbyWeapon = lobbyItems.find((it) => it.slot === 'weapon' && it.weaponType === 'sword')
   const readySetup = setupWith(acct({}), {
     items: lobbyItems, equipment: { slots: { ...emptySlots, weapon: lobbyWeapon.id }, hasEquippedBefore: true }, jobLevels: { swordsman: { level: 4, exp: 0 } },
-    partyMonster: { id: 'm1', name: 'ヒノコ', level: 3, sprite: 'ember', element: 'fire', variant: null, isBoss: false },
   })
-  check('ダンジョンタブ：出発の準備に、今の職業・武器・ステータスと連れていく仲間が出る',
-    readySetup.includes('出発の準備') && readySetup.includes('剣士 Lv4') && readySetup.includes(lobbyWeapon.name) && readySetup.includes('ATK') && readySetup.includes('ヒノコ Lv3') && readySetup.includes('職業・装備') && readySetup.includes('出発！'))
+  check('ダンジョンタブ：帯に今の職業とレベル、その下にチェックポイントと出発ボタンだけが出る',
+    readySetup.includes('剣士') && readySetup.includes('<b>Lv4</b>') && (readySetup.match(/class="section-label"/g) || []).length === 1 && readySetup.includes('出発チェックポイント') && readySetup.includes('出発！') && !readySetup.includes('出発の準備'))
   check('ダンジョンタブ：2回目以降は、職業の一覧・装備スロット・説明文を出さない',
     !readySetup.includes('job-card') && !readySetup.includes('最初の職業') && !readySetup.includes('現在の装備') && !readySetup.includes('自動で攻撃'))
-  check('ダンジョンタブ：仲間を連れていない時は「なし」', setupWith(acct({}), { items: lobbyItems, equipment: { slots: { ...emptySlots, weapon: lobbyWeapon.id }, hasEquippedBefore: true } }).includes('連れていく仲間：なし'))
   check('ダンジョンタブ：武器を外したままだと出発できず、装備タブへ案内する', (() => {
     const html = setupWith(acct({}), { items: lobbyItems, equipment: { slots: emptySlots, hasEquippedBefore: true } })
-    return /<button class="start-btn" disabled/.test(html) && html.includes('武器が未装備')
+    return /<button class="start-btn" disabled/.test(html) && html.includes('武器が未装備') && html.includes('下の「装備」タブ')
   })())
 
   // 装備タブ：職業を選ぶ欄

@@ -430,7 +430,7 @@ function IconSection({ name, icon, options, onSelect }) {
         <ProfileIcon icon={icon} name={name} size={64} />
         <div className="icon-current-text">
           <div className="account-sync">{icon ? labelOf(icon) : '名前の最初の1文字'}</div>
-          <div className="account-sub">拠点の右上に出る。下から選んで変えられる</div>
+          <div className="account-sub">ランキングとプロフィールに出る。下から選んで変えられる</div>
         </div>
       </div>
       <div className="icon-grid">
