@@ -8,13 +8,13 @@ import { useEffect, useState } from 'react'
 import { createAccountApi } from '../systems/accountApi.js'
 import { JOBS, JOB_IDS } from '../data/jobs.js'
 import { RARITIES } from '../data/rarities.js'
-import { WEAPON_TYPES } from '../data/weaponTypes.js'
 import { getElementDef } from '../data/elements.js'
 import { EQUIP_SLOTS } from '../systems/equipmentState.js'
 import { buildPlayerStats, getItemStats } from '../systems/playerStats.js'
 import { cleanProfile, commentOrDefault } from '../systems/profileData.js'
 import { rankingIcon } from '../systems/rankingRecord.js'
 import EnchantChipList from '../components/common/EnchantChipList.jsx'
+import EquipIcon from '../components/equipment/EquipIcon.jsx'
 import ProfileIcon from '../components/common/ProfileIcon.jsx'
 import SkillChipList from '../components/common/SkillChipList.jsx'
 
@@ -32,7 +32,7 @@ function EquipCard({ label, item, level, onOpenDictionary }) {
     <div className="profile-equip">
       <div className="equip-slot-label">{label}</div>
       <div className="weapon-head">
-        <span>{item.slot === 'weapon' ? WEAPON_TYPES[item.weaponType].icon : item.icon} {item.name}{item.plus > 0 ? ` +${item.plus}` : ''}</span>
+        <span><EquipIcon item={item} size="1.5em" /> {item.name}{item.plus > 0 ? ` +${item.plus}` : ''}</span>
         <span className="weapon-rarity" style={{ color: rarity.color }}>{rarity.name}</span>
       </div>
       <div className="weapon-meta">{getElementDef(item.element).icon} {statLine(item, level)}</div>

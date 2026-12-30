@@ -5,6 +5,7 @@
 // - ステータスは控えない。見る時に、戦闘と同じ計算（playerStats.js）で装備とレベルから出す
 // React なしの純関数だけ
 import { ELEMENTS } from '../data/elements.js'
+import { equipIconLook } from '../data/equipIcons.js'
 import { ACCESSORY_TEMPLATE, ARMOR_TEMPLATE, ENCHANTS_BY_ID } from '../data/itemTemplates.js'
 import { JOBS, JOB_IDS } from '../data/jobs.js'
 import { COMMENT_MAX, DEFAULT_COMMENT } from '../data/profileConfig.js'
@@ -67,6 +68,7 @@ function cleanItem(raw, slot) {
   const item = {
     slot, name, weaponType, rarity, element: known(ELEMENTS, raw.element),
     plus: int(raw.plus, 0, PROGRESSION_CONFIG.plus.max),
+    look: equipIconLook(raw), // アイコンの絵が3つのうちどれか（id は控えないので、これで元の装備と同じ絵を出す）
     skills: [],
     enchants: (Array.isArray(raw.enchants) ? raw.enchants : [])
       .filter((en) => known(ENCHANTS_BY_ID, en?.enchantId))

@@ -29,7 +29,8 @@ import { FILTER_STATS, filterAndSortItems, formatStatGain } from '../systems/equ
 import SkillChipList from '../components/common/SkillChipList.jsx'
 import EnchantChipList from '../components/common/EnchantChipList.jsx'
 import FusionScreen from '../components/equipment/FusionScreen.jsx'
-import EquipCell, { displayName, itemIcon } from '../components/equipment/EquipCell.jsx'
+import EquipCell, { displayName } from '../components/equipment/EquipCell.jsx'
+import EquipIcon from '../components/equipment/EquipIcon.jsx'
 import JobPicker, { jobWeaponNames } from '../components/common/JobPicker.jsx'
 import { expToNextLevel } from '../systems/progressState.js'
 
@@ -389,7 +390,7 @@ export default function EquipmentScreen({
           <div className="loot-card" style={{ borderColor: rarity.color }}>
             <div className="loot-head">
               <span className="loot-name">
-                {itemIcon(item)} {displayName(item)}
+                <EquipIcon item={item} size="1.5em" /> {displayName(item)}
               </span>
               <span className="loot-rarity" style={{ color: rarity.color }}>{rarity.name}</span>
             </div>
@@ -822,7 +823,7 @@ export default function EquipmentScreen({
                 onClick={() => openSet(index)}
               >
                 <span className="equip-set-num">{index + 1}</span>
-                {set ? <span className="equip-set-icon">{weapon ? itemIcon(weapon) : '－'}</span> : <span className="equip-set-plus">＋</span>}
+                {set ? <span className="equip-set-icon">{weapon ? <EquipIcon item={weapon} /> : '－'}</span> : <span className="equip-set-plus">＋</span>}
               </button>
             )
           })}
