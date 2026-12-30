@@ -25,7 +25,6 @@
   --line: #3a4668;     /* 通常時の枠線 */
   --edge: #6a7cb0;     /* 押せる物・目立たせたい物の枠線 */
   --ring: #8a9ac8;     /* 丸いアイコンの枠 */
-  --head-line: #5a6280; /* 画面の一番上の帯の下線 */
   --lamp: #ffb04a;     /* ランプの明かり＝選んでいる物 */
   --lamp-bg: linear-gradient(#a0602a66, #a0602a44), #1a1a2c; /* ランプに照らされた地 */
   --acting: #ffcf6a;   /* 行動中ハイライト */
@@ -49,8 +48,6 @@
   --night: linear-gradient(#070c20b3, #0c1534b3), url('./assets/tower/stars.svg'), linear-gradient(#060a1c, #14204a);
   /* ダンジョンタブの空 */
   --sky: url('./assets/tower/stars.svg'), linear-gradient(#060a1c, #1c2c5c);
-  /* 石の壁（暗いめ） */
-  --stone: linear-gradient(#0a1026b3, #0a1026d9), var(--img-wall) 0 0 / 120px 64px;
   --floor-shade: linear-gradient(90deg, #04081877, transparent 26%, transparent 74%, #04081888); /* 塔の階の左右の影 */
   --floor-text: #c4cad6;
   --floor-gap: #2c3248;
@@ -96,7 +93,6 @@ html[data-sky='day'] {
   --line: #5486bc;
   --edge: #a0ccf2;
   --ring: #d2e8fa;
-  --head-line: #dfe3ea;
   --lamp: #ffd84a;
   --lamp-bg: linear-gradient(#d8902a80, #d8902a59), #2a4a78;
   --acting: #ffe07a;
@@ -117,7 +113,6 @@ html[data-sky='day'] {
   --img-hills: url('./assets/tower/hills-day.svg');
   --night: linear-gradient(#2563a4d9, #2d6cacd9), url('./assets/tower/clouds.svg'), linear-gradient(#2f74b8, #5aa4dc);
   --sky: url('./assets/tower/sun.svg') calc(100% - 18px) 104px / 48px 48px no-repeat, url('./assets/tower/clouds.svg') 0 96px, linear-gradient(#2f74b8, #6cb4e8 60%, #b4e0f8);
-  --stone: linear-gradient(#1430588c, #143058b3), var(--img-wall) 0 0 / 120px 64px;
   --floor-shade: linear-gradient(90deg, #1a305066, transparent 22%, transparent 78%, #1a305077);
   --floor-text: #ffffff;
   --floor-gap: #6a7088;
@@ -875,9 +870,9 @@ button:disabled { opacity: 0.4; cursor: default; }
   z-index: 3;
   margin: 10px -12px 0;
   padding: 8px 12px;
-  background: var(--stone);
-  border-top: 1px solid var(--head-line);
-  border-bottom: 2px solid var(--head-line);
+  background: var(--bg); /* 上に残っている時に、下を通る中身が透けないように無地で塗る */
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 .equip-slot-label { font-size: 10px; color: var(--accent); }
 .equip-stat-row { margin-top: 6px; }
@@ -1112,12 +1107,11 @@ button:disabled { opacity: 0.4; cursor: default; }
 /* 重ねて開く画面のうしろも同じ夜空 */
 .dict-screen, .equip-detail, .profile-view { background: var(--night); }
 
-/* 画面の一番上の帯は石の壁 */
+/* 画面の一番上の帯は無地（一番上のすきま #top-edge と同じ色で続ける） */
 .dict-header, .equip-header {
   min-height: 48px;
-  background: var(--stone);
-  border-bottom: 2px solid var(--head-line);
-  box-shadow: 0 2px 0 #04081899;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
 }
 .dict-title { color: #fff; text-shadow: 0 2px 0 #0a0c12; }
 .dict-back { border-color: var(--edge); }
@@ -2228,7 +2222,7 @@ html[data-sky='day'] .enemy-hud { background: #143058b3; box-shadow: 0 0 0 6px #
   .equip-home > .equip-side:last-child { padding-top: 12px; }
   .equip-side > .section-label:first-child, .equip-side > .account-card:first-child, .equip-side > .equip-tabs:first-child { margin-top: 0; }
   .equip-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .equip-pinned { margin: 10px 0 0; padding: 8px 0; box-shadow: -8px 0 0 var(--panel), 8px 0 0 var(--panel); } /* 左の列の中で上に残る */
+  .equip-pinned { margin: 10px 0 0; padding: 8px 0; } /* 左の列の中で上に残る */
   .equip-pop.compare { max-width: 560px; }
 
   .equip-detail .equip-header, .equip-detail-body { padding-left: max(16px, calc(50% - 380px)); padding-right: max(16px, calc(50% - 380px)); }
