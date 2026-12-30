@@ -4,7 +4,7 @@
 // - 属性は文字で書かず、名前と見出しの色で表す（絞り込みのボタンも属性のアイコンだけ）
 // - 載る種族と総数は種族データから自動で決まる（systems/bestiaryState.js）
 // 一覧性が必要な画面なのでスクロール可（スクロール最小主義の例外）
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ELEMENTS, ELEMENT_IDS } from '../data/elements.js'
 import { ELEMENT_COLORS } from '../data/colorPalette.js'
 import { SPECIES_FAMILIES, SPECIES_TIERS } from '../data/enemySpecies.js'
@@ -93,6 +93,12 @@ function SpeciesDetail({ species, entry, onClose }) {
 export default function BestiaryScreen({ entries = {} }) {
   const [filter, setFilter] = useState('all') // 'all' か属性ID
   const [openId, setOpenId] = useState(null)   // 詳細を開いている種族ID
+  const bodyRef = useRef(null)
+  // 絞り込みを変えたら、一覧は一番上から見せる
+  const changeFilter = (next) => {
+    setFilter(next)
+    if (bodyRef.current) bodyRef.current.scrollTop = 0
+  }
   const total = summarizeBestiary(entries)
   const blocks = BESTIARY_BLOCKS.filter((b) => filter === 'all' || b.zone === filter)
   const open = openId ? BESTIARY_SPECIES.find((sp) => sp.id === openId) : null
@@ -100,10 +106,8 @@ export default function BestiaryScreen({ entries = {} }) {
 
   return (
     <div className="equip-screen">
-      <div className="equip-header">
-        <span className="dict-title">📕 図鑑（{total.defeated}/{total.total}）</span>
-      </div>
-      <div className="equip-body">
+      {/* 画面の一番上の帯：見出しの代わりに、集めた数と属性の絞り込みを置く（下の一覧だけがスクロールする） */}
+      <div className="bestiary-header" role="group" aria-label="図鑑">
         <div className="bestiary-summary">
           <div className="bestiary-bar"><div className="bestiary-bar-fill" style={{ width: `${percent}%` }} /></div>
           <div className="bestiary-summary-row">
@@ -115,7 +119,7 @@ export default function BestiaryScreen({ entries = {} }) {
 
         {/* 絞り込み：全部／属性ごと（属性はアイコンと色だけで表す） */}
         <div className="bestiary-filters">
-          <button className={`bestiary-filter ${filter === 'all' ? 'selected' : ''}`} onClick={() => setFilter('all')}>
+          <button className={`bestiary-filter ${filter === 'all' ? 'selected' : ''}`} onClick={() => changeFilter('all')}>
             全部
           </button>
           {ELEMENT_IDS.map((id) => {
@@ -125,7 +129,7 @@ export default function BestiaryScreen({ entries = {} }) {
                 key={id}
                 className={`bestiary-filter ${filter === id ? 'selected' : ''}`}
                 style={{ '--elem-color': ELEMENT_COLORS[id] }}
-                onClick={() => setFilter(id)}
+                onClick={() => changeFilter(id)}
               >
                 <span className="bestiary-filter-icon">{ELEMENTS[id].icon}</span>
                 <span className="bestiary-filter-count">{sum.defeated}/{sum.total}</span>
@@ -133,7 +137,9 @@ export default function BestiaryScreen({ entries = {} }) {
             )
           })}
         </div>
+      </div>
 
+      <div className="equip-body bestiary-body" ref={bodyRef}>
         {blocks.map((block) => {
           const sum = summarizeBestiary(entries, block.species)
           const color = ELEMENT_COLORS[block.zone]

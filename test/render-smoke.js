@@ -223,7 +223,7 @@ try {
   console.log('\n====== 5. 図鑑 ======')
   const { default: BestiaryScreen } = await server.ssrLoadModule('/src/pages/BestiaryScreen.jsx')
   const emptyBook = render(React.createElement(BestiaryScreen, { entries: {}, onBack: () => {} }))
-  check('図鑑：記録が無くても描画できる（総数は144）', emptyBook.includes('図鑑（0/144）') && emptyBook.includes('1〜5階') && emptyBook.includes('86〜90階'))
+  check('図鑑：記録が無くても描画できる（総数は144）', emptyBook.includes('倒した <b>0</b>/144') && emptyBook.includes('1〜5階') && emptyBook.includes('86〜90階'))
   check('図鑑：出会っていない種族は名前を出さない', !emptyBook.includes('ヒノコ') && (emptyBook.match(/？？？/g) || []).length === 144)
   check('図鑑：出会っていない種族は影で描く（属性色の絵は出さない）',
     (emptyBook.match(/bestiary-silhouette/g) || []).length === 144 && (emptyBook.match(/class="pixel-sprite"/g) || []).length === 0)
@@ -231,7 +231,8 @@ try {
     entries: { ember: { seen: 3, defeated: 2, recruited: 1 }, fireBat: { seen: 1, defeated: 0, recruited: 0 } }, onBack: () => {},
   }))
   check('図鑑：出会った種族は名前と絵が出る', someBook.includes('ヒノコ') && someBook.includes('フレイムバット') && (someBook.match(/？？？/g) || []).length === 142)
-  check('図鑑：集計が出る', someBook.includes('図鑑（1/144）') && someBook.includes('仲間 <b>1</b>/126'))
+  check('図鑑：集計が出る', someBook.includes('倒した <b>1</b>/144') && someBook.includes('仲間 <b>1</b>/126'))
+  check('図鑑：一番上の帯は見出しの代わりに集計と絞り込み。一覧はその下', !someBook.includes('dict-title') && someBook.indexOf('bestiary-header') < someBook.indexOf('bestiary-summary') && someBook.indexOf('bestiary-filters') < someBook.indexOf('bestiary-body'))
   check('図鑑：属性は文字で書かない', !/[火水雷土光闇]属性/.test(someBook))
   check('勝った時のテキスト：図鑑に登録は、初めて倒した時だけ出る', !texts({}).some((x) => x.includes('図鑑に登録')) && texts({ bestiaryNew: { name: 'ヒノコ' } }).some((x) => x.includes('ヒノコ を図鑑に登録')))
 
@@ -478,7 +479,7 @@ try {
   const { default: Dictionary } = await server.ssrLoadModule('/src/pages/GlossaryDictionary.jsx')
   const tabScreens = [equipJobHtml, render(React.createElement(MonstersNoBack, { monsters: [], onToggleParty: noop, onRelease: noop })),
     render(React.createElement(BestiaryNoBack, { entries: {} })), render(React.createElement(Dictionary))]
-  check('装備・仲間・図鑑・辞典：見出しはあって、戻るボタンは無い', tabScreens.every((h) => h.includes('dict-title') && !h.includes('dict-back') && !h.includes('←')))
+  check('装備・仲間・図鑑・辞典：上の帯はあって、戻るボタンは無い', tabScreens.every((h) => (h.includes('dict-title') || h.includes('bestiary-header')) && !h.includes('dict-back') && !h.includes('←')))
   check('戦闘中の辞典：戻るボタンがある', render(React.createElement(Dictionary, { onBack: noop })).includes('← もどる'))
 
   // アカウント画面：アイコンを選ぶ欄
