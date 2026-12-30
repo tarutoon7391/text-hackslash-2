@@ -864,33 +864,22 @@ button:disabled { opacity: 0.4; cursor: default; }
   padding: 12px 12px 20px;
 }
 
-/* 現在の4スロット（2×2グリッド） */
-.equip-slots {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-.equip-slot {
-  background: var(--panel);
-  border: 2px solid var(--line);
-  border-radius: 10px;
-  padding: 6px 8px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  text-align: left;
+.equip-home { padding-top: 0; }
+.equip-home .equip-job-label { padding-top: 12px; }
+.equip-side { display: contents; }
+/* 今の装備の4つ：ステータスの下に置き、スクロールすると画面の上で止まる（職業とステータスだけが引っ込む）
+   止まる基準がずれないように、スクロールする枠（.equip-body）の上の余白は無くしてある */
+.equip-pinned {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  margin: 10px -12px 0;
+  padding: 8px 12px;
+  background: var(--stone);
+  border-top: 1px solid var(--head-line);
+  border-bottom: 2px solid var(--head-line);
 }
 .equip-slot-label { font-size: 10px; color: var(--accent); }
-.equip-slot-item {
-  font-size: 11px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 100%;
-}
-.equip-slot:not(.filled) .equip-slot-item { color: var(--muted); }
-
 .equip-stat-row { margin-top: 6px; }
 .equip-stat-owner { display: block; color: var(--text); font-weight: bold; margin-bottom: 2px; }
 
@@ -949,18 +938,8 @@ button:disabled { opacity: 0.4; cursor: default; }
   background: var(--lamp);
 }
 .equip-cell-plus { position: absolute; top: 3px; right: 4px; font-size: 10px; font-weight: bold; color: var(--special); }
-/* マスをタップした時に一覧の下へ出る情報のパネル（一覧の枠が縮むだけで、マスは隠さない） */
-.equip-info {
-  flex: 0 0 auto;
-  max-height: 55%;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  padding: 10px 12px;
-  background: var(--panel);
-  border-top: 2px solid var(--line);
-}
-.equip-info-side { display: flex; align-items: center; gap: 4px; flex-shrink: 0; margin-left: 8px; }
-.equip-info-close { width: 40px; height: 36px; margin: -8px -8px -8px 0; background: none; border: 0; font-size: 18px; color: var(--muted); }
+/* 何も付けていない枠 */
+.equip-cell.empty { border: 1px dashed var(--edge); font-size: 11px; font-weight: bold; color: var(--muted); }
 .equip-badge {
   font-size: 9px;
   color: #1a1500;
@@ -992,22 +971,69 @@ button:disabled { opacity: 0.4; cursor: default; }
   gap: 8px;
 }
 
-/* 付け替えの全画面一覧（詳細の上）。見出しと絞り込みは止まったまま、一覧の中だけが動く */
-.equip-picker { z-index: 9; }
-.equip-detail.over-picker { z-index: 10; }
-.equip-picker-count { margin-left: auto; font-size: 11px; color: var(--muted); }
-.equip-picker-filter { padding: 0 12px 8px; border-bottom: 1px solid var(--line); }
-.equip-picker-list {
-  flex: 1;
-  min-height: 0;
+/* 装備の詳細・比較のポップアップ：画面を切り替えず、中央からふくらんで出る。外をタッチすると閉じる
+   （外をタッチできるように、まわりには必ずすきまを残す） */
+.equip-pop-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 18;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px 20px;
+  background: var(--veil);
+  animation: popVeil 0.16s ease-out;
+}
+.equip-pop {
+  width: 100%;
+  max-width: 420px;
+  max-height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 10px 12px 20px;
   display: flex;
   flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: var(--panel);
+  border: 2px solid var(--edge);
+  box-shadow: 0 6px 24px #000000aa;
+  animation: popGrow 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.15);
 }
-.equip-picker-list > * { flex-shrink: 0; }
-.equip-picker-empty { margin: auto 0; text-align: center; font-size: 14px; }
+.equip-pop > * { flex-shrink: 0; }
+.equip-pop .loot-card { border: 0; padding: 0; }
+.equip-pop .equip-actions { margin-top: 0; }
+.equip-pop-overlay ~ .equip-pop-overlay { background: #04081880; } /* 重ねた時に、うしろが真っ暗にならないように */
+@keyframes popVeil { from { opacity: 0; } }
+@keyframes popGrow { from { transform: scale(0.1); opacity: 0.4; } }
+@media (prefers-reduced-motion: reduce) { .equip-pop-overlay, .equip-pop { animation: none; } }
+
+/* 今と変更後の比較：上半分は止まったまま、下半分の一覧だけが動く */
+.equip-pop.compare { height: 100%; max-height: 640px; overflow: hidden; }
+.compare-title { font-size: 13px; font-weight: bold; letter-spacing: 2px; color: var(--accent); text-align: center; }
+.compare-items { display: flex; align-items: flex-start; }
+.compare-side { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; text-align: center; }
+.compare-side .equip-cell { flex-shrink: 0; width: 78px; margin-bottom: 3px; }
+.compare-name { max-width: 100%; font-size: 12px; font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.compare-meta { font-size: 10px; line-height: 1.4; color: var(--muted); }
+.compare-arrow { flex: 0 0 28px; height: 66px; line-height: 66px; text-align: center; font-size: 24px; font-weight: bold; color: var(--lamp); }
+.compare-table { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 12px; padding: 6px 8px; background: var(--inset); font-size: 12px; }
+.compare-row { display: grid; grid-template-columns: 30px 1fr 14px 1fr 1.1fr; align-items: baseline; text-align: right; white-space: nowrap; }
+.compare-label { text-align: left; font-size: 10px; color: var(--accent); }
+.compare-to { text-align: center; font-size: 10px; color: var(--muted); }
+.compare-none { color: var(--muted); }
+.compare-diff { font-size: 11px; font-weight: bold; color: var(--muted); }
+.compare-diff.up { color: #8fe0b0; }
+.compare-diff.down { color: var(--danger); }
+.compare-actions { display: flex; gap: 6px; }
+.compare-actions .equip-action-btn { flex: 1 1 0; width: auto; height: 44px; padding: 0 12px; }
+.compare-actions .compare-remove { flex: 0 0 84px; }
+.compare-hint { font-size: 10px; color: var(--muted); text-align: center; margin: -3px 0; }
+.equip-pop .equip-filter { margin-top: 0; }
+.equip-pop .equip-filter-stats { flex-wrap: nowrap; gap: 4px; }
+.equip-pop .filter-chip { flex: 1 1 0; min-width: 0; min-height: 36px; padding: 0; font-size: 11px; white-space: nowrap; }
+.equip-pop > .compare-list { flex: 1 1 0; min-height: 72px; overflow-y: auto; overscroll-behavior: contain; }
+/* 長押しで文字の選択や画像のメニューが出ないようにする */
+.equip-cell { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
 
 /* 装備・抽出・移植のアクションボタン */
 .equip-actions, .frame-actions { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
@@ -1116,7 +1142,6 @@ button:disabled { opacity: 0.4; cursor: default; }
 .panel,
 .stat-row,
 .job-card, .enemy-card,
-.equip-slot,
 .weapon-card, .loot-card,
 .equip-tab,
 .dungeon-zone {
@@ -1125,7 +1150,6 @@ button:disabled { opacity: 0.4; cursor: default; }
   border-style: solid;
 }
 .panel, .stat-row { border-color: var(--line); }
-.equip-slot.filled { border-color: var(--edge); }
 
 /* 選択中：ランプに照らされる */
 .job-card.selected, .enemy-card.selected,
@@ -2184,7 +2208,7 @@ html[data-sky='day'] .enemy-hud { background: #143058b3; box-shadow: 0 0 0 6px #
   /* 中身の幅。--side は、まん中に寄せるための左右の余白 */
   .app-shell { --content: 1080px; --side: max(16px, calc(50% - var(--content) / 2)); }
   .dict-header, .equip-header { padding-left: var(--side); padding-right: var(--side); }
-  .equip-body, .dict-body, .ranking-body, .equip-detail-body, .equip-info, .equip-picker-list, .equip-picker-filter { padding-left: var(--side); padding-right: var(--side); }
+  .equip-body, .dict-body, .ranking-body, .equip-detail-body { padding-left: var(--side); padding-right: var(--side); }
 
   /* 下のタブ：まん中に集める */
   .footer-nav { justify-content: center; }
@@ -2200,9 +2224,12 @@ html[data-sky='day'] .enemy-hud { background: #143058b3; box-shadow: 0 0 0 6px #
 
   /* 装備・アカウント：2つのまとまりを左右に */
   .equip-body:has(> .equip-side) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; align-content: start; }
+  .equip-side { display: block; }
+  .equip-home > .equip-side:last-child { padding-top: 12px; }
   .equip-side > .section-label:first-child, .equip-side > .account-card:first-child, .equip-side > .equip-tabs:first-child { margin-top: 0; }
   .equip-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .equip-picker-list .equip-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .equip-pinned { margin: 10px 0 0; padding: 8px 0; box-shadow: -8px 0 0 var(--panel), 8px 0 0 var(--panel); } /* 左の列の中で上に残る */
+  .equip-pop.compare { max-width: 560px; }
 
   .equip-detail .equip-header, .equip-detail-body { padding-left: max(16px, calc(50% - 380px)); padding-right: max(16px, calc(50% - 380px)); }
 

@@ -282,6 +282,7 @@ export default function App() {
             onRemoveItems={inventory.removeItems}
             onUpdateItem={inventory.updateItem}
             onOpenDictionary={() => setShowDictionary(true)}
+            dictionaryOpen={showDictionary}
           />
         )}
         {screen === 'monsters' && (
