@@ -264,7 +264,8 @@ button:disabled { opacity: 0.4; cursor: default; }
   overflow: hidden;
   padding: 8px 12px 10px;
 }
-.setup > * { flex-shrink: 0; }
+.setup > *, .setup-side > * { flex-shrink: 0; }
+.setup-side { display: contents; }
 .section-label { font-size: 13px; color: var(--accent); margin: 12px 0 6px; }
 
 .job-grid, .enemy-grid {
@@ -1982,7 +1983,7 @@ select.account-input { appearance: none; -webkit-appearance: none; }
 .setup .depart-note { margin-top: 6px; line-height: 1.4; color: var(--note); }
 
 /* 背の低い画面で最初の職業を選ぶ時：塔のてっぺんと土台をしまって、出発ボタンまで入れる */
-@media (max-height: 700px) {
+@media (max-height: 700px) and (max-width: 899px) {
   .setup.first-time .tower-scene { min-height: var(--floor-height); padding-top: 0; }
   .setup.first-time .tower-top, .setup.first-time .tower-base { display: none; }
   .setup.first-time .lobby-depart { padding-top: 10px; }
@@ -2169,3 +2170,76 @@ select.account-input { appearance: none; -webkit-appearance: none; }
 html[data-sky='day'] .bestiary-block-title { background: var(--panel); padding-top: 4px; padding-bottom: 4px; padding-right: 8px; }
 html[data-sky='day'] .lobby-first-hint { position: relative; background: var(--panel); box-shadow: 0 0 0 3px var(--panel); } /* 高さは変えない（出発ボタンが画面からはみ出さないように） */
 html[data-sky='day'] .enemy-hud { background: #143058b3; box-shadow: 0 0 0 6px #143058b3; } /* 敵の名前とHP（明るい石の壁の上） */
+
+/* =====================================================================
+   PC（横に広い画面）：スマホと同じ並びのまま、横幅を使う
+   - 幅900px以上で、高さも560px以上の時だけ（スマホの横向きには使わない）
+   - 背景（空・地面・石の壁）は画面いっぱい。中身は読みやすい幅でまん中に置く
+   - 文字やドット絵は、画面が大きいほど全体を拡大する（--zoom）
+   ===================================================================== */
+@media (min-width: 900px) and (min-height: 560px) {
+  :root { --zoom: 1; }
+  #root { max-width: none; height: auto; bottom: 0; zoom: var(--zoom); }
+
+  /* 中身の幅。--side は、まん中に寄せるための左右の余白 */
+  .app-shell { --content: 1080px; --side: max(16px, calc(50% - var(--content) / 2)); }
+  .dict-header, .equip-header { padding-left: var(--side); padding-right: var(--side); }
+  .equip-body, .dict-body, .ranking-body, .equip-detail-body, .equip-info, .equip-picker-list, .equip-picker-filter { padding-left: var(--side); padding-right: var(--side); }
+
+  /* 下のタブ：まん中に集める */
+  .footer-nav { justify-content: center; }
+  .footer-tab { flex: 0 1 150px; }
+
+  /* ダンジョンタブ：帯は左上、塔と出発ボタンはまん中。塔は画面の高さをいっぱいに使う */
+  .setup { padding: 12px 16px 14px; }
+  .setup-side { display: block; position: absolute; top: 12px; left: 16px; z-index: 2; width: calc(50% - 170px); max-width: 400px; } /* 170px＝塔の幅の半分と、すきま */
+  .setup > .tower-scene { margin: 0 -16px; padding-top: 6px; }
+  .setup-side .lobby-first-hint { margin-top: 8px; }
+  .lobby-depart::before { inset: -30px -16px -14px; }
+  .lobby-depart .start-btn { width: 480px; max-width: 100%; margin: 0 auto; }
+
+  /* 装備・アカウント：2つのまとまりを左右に */
+  .equip-body:has(> .equip-side) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; align-content: start; }
+  .equip-side > .section-label:first-child, .equip-side > .account-card:first-child, .equip-side > .equip-tabs:first-child { margin-top: 0; }
+  .equip-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .equip-picker-list .equip-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+
+  .equip-detail .equip-header, .equip-detail-body { padding-left: max(16px, calc(50% - 380px)); padding-right: max(16px, calc(50% - 380px)); }
+
+  /* 仲間は横に2体、図鑑は1段に8種（5階ぶんがちょうど1段）、辞典は横に3つ */
+  .monster-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .monster-list > .monster-card { margin: 0; }
+  .bestiary-grid { grid-template-columns: repeat(8, 1fr); }
+  .dict-section { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .dict-section .dict-category { grid-column: 1 / span 3; margin-bottom: 0; }
+  .dict-section .gloss-item { margin-bottom: 0; }
+
+  /* ダンジョンの中：まん中に */
+  .dungeon > * { width: 100%; max-width: 520px; margin-left: auto; margin-right: auto; }
+
+  /* 戦闘：上は敵、下は左にテキスト・右に自分たちとコマンド */
+  .battle {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr);
+    grid-auto-rows: auto;
+    gap: 0 12px;
+    padding: 12px var(--side) 14px;
+  }
+  .battle > * { grid-column: 2; margin-top: 8px; }
+  .battle > .enemy-panel { grid-column: 1 / span 2; grid-row: 1; margin-top: 0; }
+  .battle > .log-recent, .battle > .log-recent.won { grid-column: 1; grid-row: 2 / span 6; height: auto; min-height: 150px; max-height: 260px; font-size: 12px; }
+  .enemy-sprite .pixel-sprite { width: clamp(128px, calc(26vh / var(--zoom)), 192px); height: clamp(128px, calc(26vh / var(--zoom)), 192px); }
+  .enemy-sprite.boss .pixel-sprite { width: clamp(168px, calc(30vh / var(--zoom)), 240px); height: clamp(168px, calc(30vh / var(--zoom)), 240px); }
+  .battle:has(> .skill-area) .enemy-sprite:not(.boss) .pixel-sprite { width: clamp(96px, calc(100vh / var(--zoom) - 456px), 192px); height: clamp(96px, calc(100vh / var(--zoom) - 456px), 192px); } /* スキル一覧を開いて敵の場所が低い時 */
+  .battle > .popup-overlay, .battle > .gloss-overlay, .battle > .modal-overlay, .battle > .dict-screen { margin-top: 0; }
+
+  /* 下から出るシートも、幅を広げてまん中に */
+  .modal-sheet { max-width: 640px; max-height: calc(75dvh / var(--zoom)); }
+  .gloss-list { max-height: calc(55dvh / var(--zoom)); }
+  .skill-area { max-height: calc(30dvh / var(--zoom)); }
+  .skill-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 1200px) and (min-height: 700px) { :root { --zoom: 1.2; } }
+@media (min-width: 1700px) and (min-height: 900px) { :root { --zoom: 1.4; } }
+@media (min-width: 2400px) and (min-height: 1250px) { :root { --zoom: 1.8; } }

@@ -28,7 +28,7 @@ export default function MonsterScreen({ monsters, partyId = null, onToggleParty,
         {monsters.length === 0 ? (
           <div className="equip-hint">まだ仲間がいない</div>
         ) : (
-          <div className="equip-list">
+          <div className="equip-list monster-list">
             {monsters.map((m) => {
               const elem = getElementDef(m.element)
               const color = ELEMENT_COLORS[m.element] || ELEMENT_COLORS.none

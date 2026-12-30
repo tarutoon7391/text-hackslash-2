@@ -54,15 +54,18 @@ export default function SetupScreen({ onDepart, checkpoints, items, equipment, j
 
   return (
     <div className={`setup${firstTime ? ' first-time' : ''}${departing ? ' departing' : ''}`}>
-      <PlayerBar account={account} icon={profileIcon} jobId={jobId} jobProgress={jobProgress} onOpenAccount={onOpenAccount} />
+      {/* スマホでは上から順に並ぶだけ。PCでは、このまとまりが塔の左上に重なる */}
+      <div className="setup-side">
+        <PlayerBar account={account} icon={profileIcon} jobId={jobId} jobProgress={jobProgress} onOpenAccount={onOpenAccount} />
 
-      {firstTime && (
-        <>
-          <h2 className="section-label">最初の職業を選ぼう</h2>
-          <JobPicker jobId={jobId} jobLevels={jobLevels} onSelectJob={onSelectJob} />
-          <div className="equip-hint lobby-first-hint">選ぶと初期装備が自動で装備される。職業はあとから「装備」タブでいつでも変えられる</div>
-        </>
-      )}
+        {firstTime && (
+          <>
+            <h2 className="section-label">最初の職業を選ぼう</h2>
+            <JobPicker jobId={jobId} jobLevels={jobLevels} onSelectJob={onSelectJob} />
+            <div className="equip-hint lobby-first-hint">選ぶと初期装備が自動で装備される。職業はあとから「装備」タブでいつでも変えられる</div>
+          </>
+        )}
+      </div>
 
       <CheckpointSelector checkpoints={checkpoints} selected={startFloor} onSelect={setStartFloor} />
 

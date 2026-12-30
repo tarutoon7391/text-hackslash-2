@@ -557,6 +557,8 @@ export default function EquipmentScreen({
       </div>
 
       <div className="equip-body" ref={bodyRef}>
+        {/* PCの広い画面では、この下の2つのまとまりを左右に並べる（スマホでは上から順に続く） */}
+        <div className="equip-side">
         {/* 職業を選ぶ（転職しても防具・アクセはそのまま。今の武器がその職業で使えない時だけ、武器が外れる） */}
         {jobLevels && onSelectJob && (
           <>
@@ -601,6 +603,8 @@ export default function EquipmentScreen({
           HP{totalStats.hp}／MP{totalStats.mp}／ATK{totalStats.atk}／DEF{totalStats.def}／SPD{totalStats.spd}／会心{totalStats.crit}%
         </div>
 
+        </div>
+        <div className="equip-side">
         {/* 合成素材（欠片）の所持数 */}
         <h2 className="section-label">合成素材</h2>
         {Object.keys(shards).length === 0 ? (
@@ -660,6 +664,7 @@ export default function EquipmentScreen({
             </div>
           </>
         )}
+        </div>
       </div>
 
       {/* 下の一覧でタップしたマスの情報 */}

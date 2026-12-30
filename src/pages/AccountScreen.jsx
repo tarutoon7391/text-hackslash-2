@@ -502,10 +502,14 @@ export default function AccountScreen({ account, onBack, profileIcon = null, ico
         <span className="dict-title">アカウント</span>
       </div>
       <div className="equip-body">
+        {/* PCの広い画面では、アイコン・自己紹介（左）と、登録・ログイン（右）を並べる */}
+        <div className="equip-side">
         {canPickIcon && (
           <IconSection name={account.status === 'loggedIn' ? account.name : null} icon={profileIcon} options={iconOptions} onSelect={onSelectIcon} />
         )}
         {account.status === 'loggedIn' && onSaveComment && <CommentSection comment={comment} onSave={onSaveComment} />}
+        </div>
+        <div className="equip-side">
         {account.status === 'loggedIn' && <LoggedIn account={account} />}
         {account.status === 'guest' && <EntryForm account={account} />}
         {account.status === 'checking' && <div className="equip-hint">確認中…</div>}
@@ -515,6 +519,7 @@ export default function AccountScreen({ account, onBack, profileIcon = null, ico
             セーブはこの端末に保存されているので、そのまま遊べる。
           </div>
         )}
+        </div>
       </div>
     </div>
   )
