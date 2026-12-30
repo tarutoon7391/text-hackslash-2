@@ -1,4 +1,5 @@
-// 合成画面（装備管理画面の上に重ねる全画面オーバーレイ）
+// 合成（ポップアップの中身）。装備の変更と同じ形：上半分に「今 → 合成後」、下半分に素材の一覧
+// 上半分と合成のボタンは止まったままで、下半分だけがスクロールする
 // ベース装備に素材を合成して+値を上げる。素材は2種類：
 //   - 強化の欠片（敵が落とす。深い階のものほど経験値が多い）
 //   - 他の装備（＝親。同じ部位のみ）。親が持つスキル／エンチャントはベースの枠に入る範囲で
@@ -17,20 +18,15 @@ import {
   skillPlusChance, countSkillDuplicates,
 } from '../../systems/fusionSystem.js'
 import { getItemStats } from '../../systems/playerStats.js'
+import EquipCell, { displayName } from './EquipCell.jsx'
 
-const itemIcon = (item) => (item.slot === 'weapon' ? WEAPON_TYPES[item.weaponType].icon : item.icon)
-const plusLabel = (item) => (item.plus > 0 ? ` +${item.plus}` : '')
+const STATS = [['atk', 'ATK'], ['def', 'DEF'], ['hp', 'HP'], ['mp', 'MP']]
 
-// 装備の基礎ステータスを「ATK+12」のような短い文字列にする（+値の効果込み）
-function statText(item, jobLevel) {
-  const st = getItemStats(item, jobLevel)
-  return [['atk', 'ATK'], ['def', 'DEF'], ['hp', 'HP'], ['mp', 'MP']]
-    .filter(([key]) => (item[key] || 0) > 0)
-    .map(([key, label]) => `${label}+${st[key]}`)
-    .join('・')
-}
-
-export default function FusionScreen({ base, candidates, shards, jobLevel, onConfirm, onCancel }) {
+// onOpenDetail：装備の中身を見る。longPress(長押し, 短く押した)：マスに付ける操作（渡さなければ短く押すだけ）
+export default function FusionScreen({
+  base, candidates, shards, jobLevel, onConfirm, onOpenDetail = () => {},
+  longPress = (onLong, onShort) => ({ onClick: onShort }),
+}) {
   const [parentIds, setParentIds] = useState([])
   const [shardUse, setShardUse] = useState({})            // {ランク: 使う個数}
   const [keepSkills, setKeepSkills] = useState(() => buildSkillPool(base, []).map((e) => e.key))
@@ -58,6 +54,7 @@ export default function FusionScreen({ base, candidates, shards, jobLevel, onCon
   const after = addPlusExp(base, gainedExp)
   const overCap = after.plus > jobLevel
   const hasMaterial = gainedExp > 0 || parents.length > 0
+  const droppedCount = skillPool.length - selectedSkills.length + enchantPool.length - selectedEnchants.length // 残さずに消えるスキル・エンチャント
 
   // ===== 親装備の選択 =====
   const toggleParent = (item) => {
@@ -111,48 +108,90 @@ export default function FusionScreen({ base, candidates, shards, jobLevel, onCon
   }
 
   const tiers = Object.keys(shards).map(Number).filter((t) => shards[t] > 0).sort((a, b) => a - b)
-  const rarity = RARITIES[base.rarity]
+  const beforePlus = base.plus || 0
+  const afterItem = { ...base, ...after }
+  const beforeStats = getItemStats(base, jobLevel)
+  const afterStats = getItemStats(afterItem, jobLevel)
+  // 比べる数字：+値と、その装備が持っているステータス
+  const rows = [
+    { label: '+値', from: beforePlus, to: after.plus },
+    ...STATS.filter(([key]) => (base[key] || 0) > 0).map(([key, label]) => ({ label, from: beforeStats[key], to: afterStats[key] })),
+  ]
+  const mainStat = (stats) => { const [key, label] = STATS.find(([k]) => (base[k] || 0) > 0) || STATS[0]; return `${label}${stats[key]}` }
+  const color = RARITIES[base.rarity].color
 
   return (
-    <div className="equip-detail fusion-screen">
-      <div className="equip-header">
-        <button className="dict-back" onClick={onCancel}>← もどる</button>
-        <span className="dict-title">⚒ 合成</span>
-      </div>
-      <div className="equip-detail-body">
-        {/* ベース装備と+値の見通し */}
-        <div className="loot-card" style={{ borderColor: rarity.color }}>
-          <div className="loot-head">
-            <span className="loot-name">{itemIcon(base)} {base.name}{plusLabel(base)}</span>
-            <span className="loot-rarity" style={{ color: rarity.color }}>{rarity.name}</span>
-          </div>
-          <div className="loot-meta">{statText(base, jobLevel)}</div>
-          <div className="fusion-preview">
-            <div className="fusion-plus">
-              +{base.plus || 0}
-              {after.plus !== (base.plus || 0) && <span className="fusion-plus-after"> → +{after.plus}</span>}
-            </div>
-            <div className="bar-bg">
-              <div
-                className="bar-fill fusion-bar"
-                style={{ width: `${Math.min(100, (after.plusExp / expToNextPlus(after.plus)) * 100)}%` }}
-              />
-            </div>
-            <div className="fusion-exp-line">
-              <span>今回の合成経験値 +{gainedExp}</span>
-              <span>次の+1まで {expToNextPlus(after.plus) - after.plusExp}</span>
-            </div>
-            {after.plus !== (base.plus || 0) && (
-              <div className="fusion-exp-line">合成後：{statText({ ...base, ...after }, jobLevel)}</div>
-            )}
-            {overCap && (
-              <div className="depart-note fusion-cap-note">
-                ⚠️ 効果が出るのは今の職業レベル（Lv{jobLevel}）ぶんの +{jobLevel} まで。+値は残るので、レベルが上がれば効いてくる
-              </div>
-            )}
-          </div>
+    <>
+      <div className="compare-title">⚒ 合成</div>
+      <div className="compare-items">
+        <div className="compare-side">
+          <EquipCell item={base} stat={mainStat(beforeStats)} label="今：" handlers={{ onClick: () => onOpenDetail(base.id) }} />
+          <span className="compare-name" style={{ color }}>{displayName(base)}</span>
         </div>
+        <span className="compare-arrow" aria-label="から">→</span>
+        <div className="compare-side">
+          {hasMaterial ? (
+            <>
+              <EquipCell item={afterItem} stat={mainStat(afterStats)} label="合成後：" />
+              <span className="compare-name" style={{ color }}>{displayName(afterItem)}</span>
+            </>
+          ) : (
+            <>
+              <div className="equip-cell empty" />
+              <span className="compare-meta">下から素材を選ぶ</span>
+            </>
+          )}
+        </div>
+      </div>
+      <div className="compare-table">
+        {rows.map(({ label, from, to }) => (
+          <div key={label} className="compare-row">
+            <span className="compare-label">{label}</span>
+            <span>{from}</span>
+            <span className="compare-to">→</span>
+            {hasMaterial ? <b>{to}</b> : <span className="compare-none">－</span>}
+            <span className={`compare-diff${to > from ? ' up' : ''}`}>{!hasMaterial ? '' : to > from ? `+${to - from}` : '±0'}</span>
+          </div>
+        ))}
+      </div>
+      <div className="fusion-exp">
+        <div className="bar-bg">
+          <div className="bar-fill fusion-bar" style={{ width: `${Math.min(100, (after.plusExp / expToNextPlus(after.plus)) * 100)}%` }} />
+        </div>
+        <div className="fusion-exp-line">
+          <span>合成経験値 +{gainedExp}</span>
+          <span>次の+1まで {expToNextPlus(after.plus) - after.plusExp}</span>
+        </div>
+        {overCap && (
+          <div className="fusion-cap-note">⚠️ 効果が出るのは、今の職業レベルと同じ +{jobLevel} まで。+値は残る</div>
+        )}
+      </div>
 
+      {/* 実行（押し間違い防止に2段階） */}
+      {confirming && (
+        <div className="depart-note">
+          {[parents.length > 0 && `親の装備${parents.length}個`, usedShardCount > 0 && `欠片${usedShardCount}個`].filter(Boolean).join('と')}は消える。
+          {droppedCount > 0 && `残さないスキル・エンチャント${droppedCount}個も消える。`}元に戻せない
+        </div>
+      )}
+      <div className="compare-actions">
+        {!confirming ? (
+          <button className="equip-action-btn change" disabled={!hasMaterial} onClick={() => setConfirming(true)}>合成する</button>
+        ) : (
+          <>
+            <button
+              className="equip-action-btn fusion-run"
+              onClick={() => onConfirm({ parents, shardsUsed: shardUse, keepSkillKeys: keepSkills, keepEnchantKeys: keepEnchants })}
+            >
+              合成を実行
+            </button>
+            <button className="equip-action-btn compare-remove" onClick={() => setConfirming(false)}>やめる</button>
+          </>
+        )}
+      </div>
+      {notice && <div className="depart-note">{notice}</div>}
+
+      <div className="compare-list">
         {/* 素材1：欠片 */}
         <h2 className="section-label">{PROGRESSION_CONFIG.material.shardName}を使う</h2>
         {tiers.length === 0 ? (
@@ -182,35 +221,24 @@ export default function FusionScreen({ base, candidates, shards, jobLevel, onCon
         {candidates.length === 0 ? (
           <div className="equip-hint">親にできる装備がない（同じ部位で、装備中でないもの）</div>
         ) : (
-          <div className="equip-list">
+          <>
+          <div className="compare-hint fusion-hint">数字は合成経験値。短く押すと選ぶ、長押しで詳細</div>
+          <div className="equip-grid">
             {candidates.map((c) => {
               const picked = parentIds.includes(c.id)
-              const r = RARITIES[c.rarity]
-              const skillNames = (c.skills || [])
-                .map((ref) => ALL_SKILLS_BY_ID[ref.skillId])
-                .filter(Boolean)
-                .map((sk) => (skillInheritBlockReason(base, sk.id) ? `${sk.name}（引継不可）` : sk.name))
-              const enchantNames = (c.enchants || []).map((en) => `${en.name.replace('%', '')}${en.value}%`)
               return (
-                <button
+                <EquipCell
                   key={c.id}
-                  className={`parent-card ${picked ? 'selected' : ''}`}
-                  onClick={() => toggleParent(c)}
-                >
-                  <span className="parent-head">
-                    <span>{picked ? '☑' : '☐'} {itemIcon(c)} {c.name}{plusLabel(c)}</span>
-                    <span style={{ color: r.color }}>{r.name}</span>
-                  </span>
-                  <span className="parent-meta">
-                    {statText(c, Infinity)} ／ 合成経験値 +{equipMaterialExp(c)}
-                  </span>
-                  {(skillNames.length > 0 || enchantNames.length > 0) && (
-                    <span className="parent-meta">{[...skillNames, ...enchantNames].join('、')}</span>
-                  )}
-                </button>
+                  item={c}
+                  stat={`+${equipMaterialExp(c)}`}
+                  mark={picked ? '親' : null}
+                  picked={picked}
+                  handlers={longPress(() => onOpenDetail(c.id), () => toggleParent(c))}
+                />
               )
             })}
           </div>
+          </>
         )}
 
         {/* 引き継ぎ：ベースと親が持っているものから、枠に入るだけ選ぶ */}
@@ -262,34 +290,11 @@ export default function FusionScreen({ base, candidates, shards, jobLevel, onCon
             )
           })}
         </div>
-        {notice && <div className="depart-note">{notice}</div>}
         <div className="equip-hint">
           チェックを付けたものが合成後に残る。外したものは消える
           {base.slot === 'weapon' && `。スキルは同じ武器種（${WEAPON_TYPES[base.weaponType].name}）用と属性スキルだけ引き継げる。残すスキルと同じスキルを親も持っていると、たまにそのスキルに+値が付く（+値が高いほど付きにくい）`}
         </div>
-
-        {/* 実行（押し間違い防止に2段階） */}
-        {!confirming ? (
-          <button className="start-btn" disabled={!hasMaterial} onClick={() => setConfirming(true)}>
-            ⚒ 合成する
-          </button>
-        ) : (
-          <div className="fusion-confirm">
-            <div className="depart-note">
-              {parents.length > 0 && `親にした装備${parents.length}個は消える。`}
-              {usedShardCount > 0 && `欠片${usedShardCount}個も消える。`}
-              チェックを外したスキル・エンチャントも消える。元に戻せない
-            </div>
-            <button
-              className="use-btn danger"
-              onClick={() => onConfirm({ parents, shardsUsed: shardUse, keepSkillKeys: keepSkills, keepEnchantKeys: keepEnchants })}
-            >
-              この内容で合成を実行
-            </button>
-            <button className="back-btn" onClick={() => setConfirming(false)}>やめる</button>
-          </div>
-        )}
       </div>
-    </div>
+    </>
   )
 }

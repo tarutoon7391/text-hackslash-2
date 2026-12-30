@@ -243,10 +243,10 @@ html, body {
 }
 .home-app[data-sky='day'] #top-edge { background-color: #2f74b8; }
 /* 背景のちがうタブでは、帯もその背景の一番上の色にする（--camp-top・--case-top・--shelf-top と同じ。辞典はほかの画面に重なるので最後） */
-.home-app:has(.scene-camp):not(:has(.equip-detail)) #top-edge { background-color: #152743; }
+.home-app:has(.scene-camp) #top-edge { background-color: #152743; }
 .home-app:has(.scene-case) #top-edge { background-color: #241a18; }
 .home-app:has(.scene-shelf):has(.dict-screen) #top-edge { background-color: #1d1412; }
-.home-app[data-sky='day']:has(.scene-camp):not(:has(.equip-detail)) #top-edge { background-color: #2a5872; }
+.home-app[data-sky='day']:has(.scene-camp) #top-edge { background-color: #2a5872; }
 .home-app[data-sky='day']:has(.scene-case) #top-edge { background-color: #5c3a22; }
 .home-app[data-sky='day']:has(.scene-shelf):has(.dict-screen) #top-edge { background-color: #4a2c18; }
 .home-app #root { padding-top: var(--top-edge); }
@@ -1001,27 +1001,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 }
 .equip-hint { font-size: 11px; color: var(--muted); padding: 8px 2px; line-height: 1.6; }
 
-/* アイテム詳細（メイン領域内オーバーレイ。チップ詳細ポップアップz:20や移植シートz:10より下。
-   app-main基準のabsoluteなのでフッターナビは隠さない） */
-.equip-detail {
-  position: absolute;
-  inset: 0;
-  background: var(--bg);
-  z-index: 8;
-  display: flex;
-  flex-direction: column;
-}
-.equip-detail-body {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto; /* 枠が多い装備でもはみ出さないようスクロール可 */
-  padding: 12px 12px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-/* 装備の詳細・比較のポップアップ：画面を切り替えず、中央からふくらんで出る。外をタッチすると閉じる
+/* 装備の詳細・比較・合成のポップアップ：画面を切り替えず、中央からふくらんで出る。外をタッチすると閉じる
    （外をタッチできるように、まわりには必ずすきまを残す） */
 .equip-pop-overlay {
   position: fixed;
@@ -1160,7 +1140,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 *, *::before, *::after { border-radius: 0 !important; }
 
 /* 重ねて開く画面のうしろも同じ夜空 */
-.dict-screen, .equip-detail, .profile-view { background: var(--night); }
+.dict-screen, .profile-view { background: var(--night); }
 
 /* 画面の一番上の帯は無地（一番上のすきま #top-edge と同じ色で続ける） */
 .dict-header, .equip-header {
@@ -1477,14 +1457,18 @@ button:disabled { opacity: 0.4; cursor: default; }
 .quick-equip-btn.fusion { flex: 0 0 76px; }
 .quick-equip-btn.detail { flex: 0 0 56px; border-color: var(--line); }
 
-/* 合成画面 */
-.fusion-screen { z-index: 12; }
-.fusion-preview { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
-.fusion-plus { font-size: 22px; font-weight: bold; }
-.fusion-plus-after { color: var(--special); }
+/* 合成のポップアップ：形は比較と同じ（.equip-pop.compare）。親に選んだ物は消えるので、赤でかこむ */
+.fusion-exp { display: flex; flex-direction: column; gap: 4px; }
 .fusion-bar { background: var(--special); }
 .fusion-exp-line { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
-.fusion-cap-note { text-align: left; margin-top: 4px; }
+.fusion-cap-note { text-align: left; font-size: 11px; line-height: 1.5; color: var(--special); }
+.compare-actions .fusion-run { background: #4a2530; border-color: var(--danger); color: #ffd0c8; }
+.equip-pop.fusion .compare-list > .section-label:first-child { margin-top: 0; }
+.fusion-hint { margin: 0 0 6px; }
+.fusion .shard-name small { display: block; }
+.fusion .shard-row { margin-bottom: 4px; }
+.fusion .equip-grid .equip-cell.picked { border-color: var(--danger); box-shadow: inset 0 0 0 2px var(--danger); }
+.fusion .equip-grid .equip-cell-mark { background: var(--danger); }
 
 .shard-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
 .shard-name { flex: 1; font-size: 12px; }
@@ -1500,26 +1484,11 @@ button:disabled { opacity: 0.4; cursor: default; }
 }
 .shard-btn.shard-all { font-size: 11px; padding: 0 8px; border-color: var(--accent); color: var(--accent); }
 
-.parent-card {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  width: 100%;
-  text-align: left;
-  padding: 8px 10px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-}
-.parent-card.selected { border-color: var(--danger); background: #2a1524; }
-.parent-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: bold; }
-.parent-meta { font-size: 10px; color: var(--muted); }
-
 .keep-chip { min-height: 36px; }
 .keep-chip.off { opacity: 0.45; }
 .keep-chip.selected { outline: 1px solid var(--lamp); }
 .keep-chip small { color: var(--special); }
 
-.fusion-confirm { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
 .keep-chip.blocked { opacity: 0.35; border-left-color: var(--danger); text-decoration: line-through; }
 .keep-chip.blocked small { color: var(--danger); text-decoration: none; }
 
@@ -2324,7 +2293,7 @@ html[data-sky='day'] .enemy-hud { background: #143058b3; box-shadow: 0 0 0 6px #
   /* 中身の幅。--side は、まん中に寄せるための左右の余白 */
   .app-shell { --content: 1080px; --side: max(16px, calc(50% - var(--content) / 2)); }
   .dict-header, .equip-header, .bestiary-header { padding-left: var(--side); padding-right: var(--side); }
-  .equip-body, .dict-body, .ranking-body, .equip-detail-body { padding-left: var(--side); padding-right: var(--side); }
+  .equip-body, .dict-body, .ranking-body { padding-left: var(--side); padding-right: var(--side); }
 
   /* 下のタブ：まん中に集める */
   .footer-nav { justify-content: center; }
@@ -2347,7 +2316,6 @@ html[data-sky='day'] .enemy-hud { background: #143058b3; box-shadow: 0 0 0 6px #
   .equip-pinned { margin: 10px 0 0; padding: 8px 0; } /* 左の列の中で上に残る */
   .equip-pop.compare { max-width: 560px; }
 
-  .equip-detail .equip-header, .equip-detail-body { padding-left: max(16px, calc(50% - 380px)); padding-right: max(16px, calc(50% - 380px)); }
 
   /* 仲間は草むらに横5体ずつ、図鑑は1段に8種（5階ぶんがちょうど1段）、辞典は横に3つ */
   .equip-body.meadow { padding-left: 0; padding-right: 0; } /* 草むらは画面のはしまで */

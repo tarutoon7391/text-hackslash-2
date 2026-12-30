@@ -26,6 +26,7 @@ import { FILTER_STATS, filterAndSortItems, formatStatGain } from '../systems/equ
 import SkillChipList from '../components/common/SkillChipList.jsx'
 import EnchantChipList from '../components/common/EnchantChipList.jsx'
 import FusionScreen from '../components/equipment/FusionScreen.jsx'
+import EquipCell, { displayName, itemIcon } from '../components/equipment/EquipCell.jsx'
 import JobPicker, { jobWeaponNames } from '../components/common/JobPicker.jsx'
 import { expToNextLevel } from '../systems/progressState.js'
 
@@ -69,6 +70,8 @@ export default function EquipmentScreen({
   const [tab, setTab] = useState(initialTab) // 開いている一覧の種別（null=閉じている）
   // 開いているポップアップ（後ろにあるほど手前に重なる。閉じる時は一番手前の1枚だけ）
   //   { type: 'detail', itemId, slotKey }  装備の詳細。slotKey は比較から開いた時の、付け替え先のスロット
+  //                                        view を付けると見るだけ（合成から開いた時。付け替えなどのボタンを出さない）
+  //   { type: 'fusion', itemId }           itemId をベースにした合成
   //   { type: 'compare', slotKey, nextId } 今の装備と変更後の比較。nextId は右に入れた装備
   const [popups, setPopups] = useState(initialPopups)
   const tabsRef = useRef(null)
@@ -77,7 +80,6 @@ export default function EquipmentScreen({
   const [sortOrder, setSortOrder] = useState('desc')  // 'desc'=大きい順 | 'asc'=小さい順
   const [compareFilter, setCompareFilter] = useState(null)     // 比較の一覧のほうの絞り込み・並び（下の一覧とは別に持つ）
   const [compareOrder, setCompareOrder] = useState('desc')
-  const [fusionBaseId, setFusionBaseId] = useState(null)       // 合成画面を開いているベース装備のID
   const [replacingBook, setReplacingBook] = useState(null)     // 入れ替える枠を選んでいる途中のスキルの書（スキルID）
   const [toast, setToast] = useState(null)                     // {msg, isError}
   const toastTimer = useRef(null)
@@ -91,7 +93,6 @@ export default function EquipmentScreen({
   const tabItems = items.filter((it) => it.slot === tab)
   // 絞り込み・並べ替え：上がるステータスを選ぶと、そのステータスが上がる装備だけを上がり幅順に並べる
   const visibleItems = filterAndSortItems(tabItems, { statKey: filterStat, order: sortOrder })
-  const fusionBase = fusionBaseId ? itemsById[fusionBaseId] : null
 
   const showToast = (msg, isError = false) => {
     setToast({ msg, isError })
@@ -115,9 +116,13 @@ export default function EquipmentScreen({
 
   // ===== ポップアップの開閉 =====
 
-  const openDetail = (itemId, slotKey = null) => {
+  const openDetail = (itemId, slotKey = null, view = false) => {
     setReplacingBook(null)
-    setPopups((list) => [...list, { type: 'detail', itemId, slotKey }])
+    setPopups((list) => [...list, { type: 'detail', itemId, slotKey, view }])
+  }
+  const openFusion = (itemId) => {
+    setReplacingBook(null)
+    setPopups((list) => [...list, { type: 'fusion', itemId }])
   }
   const openCompare = (slotKey) => {
     setCompareFilter(null)
@@ -132,14 +137,14 @@ export default function EquipmentScreen({
 
   // PCのキーボード：Escでも一番手前の1枚を閉じる
   useEffect(() => {
-    if (popups.length === 0 || fusionBaseId || dictionaryOpen) return undefined
+    if (popups.length === 0 || dictionaryOpen) return undefined
     const onKey = (ev) => {
       // スキルの説明などが上に出ている間は、そちらを先に閉じてもらう
       if (ev.key === 'Escape' && !document.querySelector('.equip-pop .popup-overlay, .equip-pop .gloss-overlay')) closeTop()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [popups.length, fusionBaseId, dictionaryOpen])
+  }, [popups.length, dictionaryOpen])
 
   useEffect(() => () => clearTimeout(press.current.timer), [])
 
@@ -216,12 +221,11 @@ export default function EquipmentScreen({
 
   // ===== 合成 =====
   // 親にできるのは「同じ部位・ベース以外・装備中でない」装備
-  const fusionCandidates = fusionBase
-    ? items.filter((it) => it.slot === fusionBase.slot && it.id !== fusionBase.id && !equipment.equippedSlotOf(it.id))
-    : []
+  const fusionCandidatesOf = (base) =>
+    items.filter((it) => it.slot === base.slot && it.id !== base.id && !equipment.equippedSlotOf(it.id))
 
-  const doFusion = ({ parents, shardsUsed, keepSkillKeys, keepEnchantKeys }) => {
-    const result = fuse({ base: fusionBase, parents, shardsUsed, keepSkillKeys, keepEnchantKeys })
+  const doFusion = (base, { parents, shardsUsed, keepSkillKeys, keepEnchantKeys }) => {
+    const result = fuse({ base, parents, shardsUsed, keepSkillKeys, keepEnchantKeys })
     if (result.error) {
       showToast(`🚫 ${result.error}`, true)
       return
@@ -229,8 +233,9 @@ export default function EquipmentScreen({
     onUpdateItem(result.item)
     if (result.removedIds.length > 0) onRemoveItems(result.removedIds)
     onSpendShards(shardsUsed)
-    setFusionBaseId(null)
-    const before = fusionBase.plus || 0
+    // 合成のポップアップを閉じる（素材にして無くなった装備の詳細も）
+    setPopups((list) => list.filter((pop) => pop.type !== 'fusion' && !result.removedIds.includes(pop.itemId)))
+    const before = base.plus || 0
     // スキルの+値が上がっていたら一緒に知らせる（おまけ要素）
     const skillUpText = result.skillUps
       .map((up) => `✨ ${ALL_SKILLS_BY_ID[up.skillId]?.name || 'スキル'} +${up.from}→+${up.to}`)
@@ -241,16 +246,13 @@ export default function EquipmentScreen({
     showToast(skillUpText ? `${mainText} ／ ${skillUpText}` : mainText)
   }
 
-  // +値つきの表示名／+値の効果込みのステータス文字列
-  const displayName = (item) => `${item.name}${item.plus > 0 ? ` +${item.plus}` : ''}`
+  // +値の効果込みのステータス文字列
   const statLine = (item) => {
     const st = getItemStats(item, jobLevel)
     if (item.slot === 'weapon') return `${WEAPON_TYPES[item.weaponType].name} ／ ATK+${st.atk}`
     if (item.slot === 'armor') return `DEF+${st.def}・HP+${st.hp}`
     return `HP+${st.hp}・MP+${st.mp}`
   }
-
-  const itemIcon = (item) => (item.slot === 'weapon' ? WEAPON_TYPES[item.weaponType].icon : item.icon)
 
   // ===== 描画部品 =====
 
@@ -267,21 +269,18 @@ export default function EquipmentScreen({
   // 装備のマス。枠の色＝レア度、数字の色＝属性、E＝装備中、薄い＝今の職業では装備できない
   const renderCell = (item, { statKey = null, picked = false, label = '', handlers }) => {
     const equipped = Boolean(equipment.equippedSlotOf(item.id))
-    const blocked = item.slot === 'weapon' && !job.equipableWeaponTypes.includes(item.weaponType)
     return (
-      <button
+      <EquipCell
         key={item.id}
-        className={`equip-cell elem-${item.element || 'none'}${picked ? ' picked' : ''}${blocked ? ' blocked' : ''}`}
-        style={{ '--rarity': RARITIES[item.rarity].color }}
-        aria-label={`${label}${displayName(item)}（${RARITIES[item.rarity].name}${equipped ? '・装備中' : ''}）`}
-        aria-pressed={picked || undefined}
-        {...handlers}
-      >
-        {equipped && <span className="equip-cell-mark">E</span>}
-        {item.plus > 0 && <span className="equip-cell-plus">+{item.plus}</span>}
-        <span className="equip-cell-icon">{itemIcon(item)}</span>
-        <span className="equip-cell-stat">{cellStat(item, statKey)}</span>
-      </button>
+        item={item}
+        stat={cellStat(item, statKey)}
+        mark={equipped ? 'E' : null}
+        equipped={equipped}
+        picked={picked}
+        blocked={item.slot === 'weapon' && !job.equipableWeaponTypes.includes(item.weaponType)}
+        label={label}
+        handlers={handlers}
+      />
     )
   }
 
@@ -331,8 +330,8 @@ export default function EquipmentScreen({
   }
 
   // 装備の詳細（ポップアップの中身）：装備の中身の確認・付け替え・合成への入口
-  // pickSlot：比較から開いた時の、付け替え先のスロット
-  const renderDetail = (item, pickSlot = null) => {
+  // pickSlot：比較から開いた時の、付け替え先のスロット。view：見るだけ
+  const renderDetail = (item, pickSlot = null, view = false) => {
     const rarity = RARITIES[item.rarity]
     const elem = getElementDef(item.element) // 初期装備はelement=null（無属性）
     const plus = item.plus || 0
@@ -343,7 +342,7 @@ export default function EquipmentScreen({
           <div className="loot-card" style={{ borderColor: rarity.color }}>
             <div className="loot-head">
               <span className="loot-name">
-                {item.slot === 'weapon' ? WEAPON_TYPES[item.weaponType].icon : item.icon} {displayName(item)}
+                {itemIcon(item)} {displayName(item)}
               </span>
               <span className="loot-rarity" style={{ color: rarity.color }}>{rarity.name}</span>
             </div>
@@ -361,19 +360,23 @@ export default function EquipmentScreen({
             )}
           </div>
 
-          {renderEquipButtons(item, pickSlot)}
-          <button className="equip-action-btn fusion" onClick={() => setFusionBaseId(item.id)}>
-            ⚒ この装備をベースに合成する
-          </button>
+          {!view && (
+            <>
+              {renderEquipButtons(item, pickSlot)}
+              <button className="equip-action-btn fusion" onClick={() => openFusion(item.id)}>
+                ⚒ この装備をベースに合成する
+              </button>
+            </>
+          )}
 
           {item.slot === 'weapon' && (
             <>
               <h2 className="section-label">スキル（{(item.skills || []).length}/{skillSlotCount(item)}枠）</h2>
-              <SkillChipList skills={item.skills} onOpenDictionary={onOpenDictionary} />
+              <SkillChipList skills={item.skills} onOpenDictionary={view ? null : onOpenDictionary} />
 
               {/* スキルの書を使う：同じスキルなら+値チャンス／空き枠があれば覚える／埋まっていれば入れ替え */}
-              <h2 className="section-label">スキルの書を使う</h2>
-              {bookList.length === 0 ? (
+              {!view && <h2 className="section-label">スキルの書を使う</h2>}
+              {view ? null : bookList.length === 0 ? (
                 <div className="equip-hint">スキルの書を持っていない。敵がたまに落とす（その敵の属性のスキル）</div>
               ) : (
                 bookList.map(({ skill, count }) => {
@@ -399,7 +402,7 @@ export default function EquipmentScreen({
                   )
                 })
               )}
-              {replacingBook && ALL_SKILLS_BY_ID[replacingBook] && (
+              {!view && replacingBook && ALL_SKILLS_BY_ID[replacingBook] && (
                 <div className="book-replace">
                   <div className="depart-note">
                     「{ALL_SKILLS_BY_ID[replacingBook].name}」と入れ替えるスキルを選ぶ（選んだスキルは消える）
@@ -420,9 +423,11 @@ export default function EquipmentScreen({
           ) : (
             <EnchantChipList enchants={item.enchants} />
           )}
-          <div className="equip-hint">
-            スキル・エンチャントは合成で他の装備から引き継げる（{PROGRESSION_CONFIG.material.shardName}だけの合成なら+値だけ上がる）
-          </div>
+          {!view && (
+            <div className="equip-hint">
+              スキル・エンチャントは合成で他の装備から引き継げる（{PROGRESSION_CONFIG.material.shardName}だけの合成なら+値だけ上がる）
+            </div>
+          )}
       </>
     )
   }
@@ -567,8 +572,9 @@ export default function EquipmentScreen({
   // ポップアップ1枚。中央からふくらんで出て、外をタッチするとその1枚だけ閉じる
   // （外を押し始めて外で離した時だけ。長押しで開いた直後に指を離しても閉じない）
   const renderPopup = (pop, index) => {
-    const item = pop.type === 'detail' ? itemsById[pop.itemId] : null
-    if (pop.type === 'detail' && !item) return null // 合成の材料にして無くなった装備
+    const item = pop.itemId ? itemsById[pop.itemId] : null
+    if (pop.type !== 'compare' && !item) return null // もう持っていない装備
+    const name = { detail: () => `${displayName(item)}の詳細`, fusion: () => `${displayName(item)}の合成`, compare: () => `${EQUIP_SLOTS_BY_KEY[pop.slotKey].name}の変更` }[pop.type]()
     return (
       <div
         key={index}
@@ -580,13 +586,25 @@ export default function EquipmentScreen({
         }}
       >
         <div
-          className={`equip-pop ${pop.type}`}
+          className={`equip-pop ${pop.type}${pop.type === 'fusion' ? ' compare' : ''}`}
           role="dialog"
           aria-modal="true"
-          aria-label={item ? `${displayName(item)}の詳細` : `${EQUIP_SLOTS_BY_KEY[pop.slotKey].name}の変更`}
+          aria-label={name}
           style={item ? { borderColor: RARITIES[item.rarity].color } : undefined}
         >
-          {item ? renderDetail(item, pop.slotKey ? EQUIP_SLOTS_BY_KEY[pop.slotKey] : null) : renderCompare(pop)}
+          {pop.type === 'detail' && renderDetail(item, pop.slotKey ? EQUIP_SLOTS_BY_KEY[pop.slotKey] : null, pop.view)}
+          {pop.type === 'compare' && renderCompare(pop)}
+          {pop.type === 'fusion' && (
+            <FusionScreen
+              base={item}
+              candidates={fusionCandidatesOf(item)}
+              shards={shards}
+              jobLevel={jobLevel}
+              onConfirm={(choice) => doFusion(item, choice)}
+              onOpenDetail={(id) => openDetail(id, null, true)}
+              longPress={longPress}
+            />
+          )}
         </div>
       </div>
     )
@@ -706,21 +724,8 @@ export default function EquipmentScreen({
         </div>
       </div>
 
-      {/* 装備の詳細・比較のポップアップ（合成画面・用語辞典を開いている間はしまっておき、戻ると続きが出る） */}
-      {!fusionBase && !dictionaryOpen && popups.map(renderPopup)}
-
-      {/* 合成画面（全画面オーバーレイ） */}
-      {fusionBase && (
-        <FusionScreen
-          key={fusionBase.id}
-          base={fusionBase}
-          candidates={fusionCandidates}
-          shards={shards}
-          jobLevel={jobLevel}
-          onConfirm={doFusion}
-          onCancel={() => setFusionBaseId(null)}
-        />
-      )}
+      {/* 装備の詳細・比較・合成のポップアップ（用語辞典を開いている間はしまっておき、戻ると続きが出る） */}
+      {!dictionaryOpen && popups.map(renderPopup)}
 
       {toast && (
         <div className={`toast ${toast.isError ? 'toast-error' : ''}`}>{toast.msg}</div>

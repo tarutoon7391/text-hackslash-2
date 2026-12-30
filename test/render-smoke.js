@@ -147,9 +147,10 @@ try {
   }))
   check('合成画面が描画できる', fusionHtml.includes('⚒ 合成') && fusionHtml.includes('親にする装備（消える）'))
   check('ベースの+値が表示される', fusionHtml.includes('+2'))
+  check('素材の装備は小さいマスで並ぶ', (fusionHtml.match(/<button[^>]*equip-cell/g) || []).length === weapons.length)
   check('欠片の行が表示される', fusionHtml.includes('ランク1') && fusionHtml.includes('0/5'))
   check('残すスキルの枠が表示される', fusionHtml.includes('残すスキル'))
-  check('素材未選択では合成ボタンが押せない', /<button class="start-btn" disabled="">/.test(fusionHtml))
+  check('素材未選択では合成ボタンが押せない', /disabled="">合成する</.test(fusionHtml))
 
   const armorBase = items.find((it) => it.slot === 'armor')
   const armorFusion = render(React.createElement(FusionScreen, {
