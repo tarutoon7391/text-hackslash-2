@@ -117,7 +117,8 @@ try {
   check('セットの番号5つが、今の装備と合成素材の間に並ぶ（最初は全部空き）',
     ['equip-pinned', 'equip-sets', '合成素材'].map((t) => closedHtml.indexOf(t)).every((n, i, a) => n > 0 && (i === 0 || n > a[i - 1]))
     && (closedHtml.match(/class="equip-set-chip"/g) || []).length === 5 && (closedHtml.match(/aria-label="セット\d：空き"/g) || []).length === 5)
-  check('職業の欄に、装備は職業ごとに覚えていると出る', closedHtml.includes('装備は職業ごとに覚えていて') && !closedHtml.includes('防具とアクセはそのまま'))
+  const jobHtml = render(React.createElement(EquipmentWrapper, { jobLevels: { swordsman: { level: 3, exp: 0 } }, onSelectJob: () => {} }))
+  check('職業の欄に、装備は職業ごとに覚えていると出る', jobHtml.includes('装備は職業ごとに覚えていて') && !jobHtml.includes('防具とアクセはそのまま'))
   const { findItemUsage } = await server.ssrLoadModule('/src/systems/equipmentState.js')
   const staff = items.find((it) => it.name === '木の杖').id
   const greatsword = items.find((it) => it.name === '木の大剣').id
