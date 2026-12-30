@@ -188,7 +188,7 @@ html, body {
    iOS 26 以降は、ホーム画面から開いたページの上の端に、ぼかしを自動でかけてくる。
    画面の上に「固定・横いっぱい・不透明・高さ10pxより大きい」物があると、ぼかしの代わりにその色で塗られる
    - 透けた色やグラデーション、backdrop-filter にしない（条件から外れて、ぼかしが戻る）
-   - 走査線（body::after、z-index: 100）より上に置く（端末は一番手前の物を見るため）
+   - ほかの何よりも手前に置く（端末は一番手前の物を見るため）
    - 中身が帯に隠れないよう、#root の上の余白も同じだけ空ける */
 #top-edge { display: none; }
 .home-app { --top-edge: max(env(safe-area-inset-top), 12px); }
@@ -1081,21 +1081,6 @@ button:disabled { opacity: 0.4; cursor: default; }
 
 /* 角丸を全廃（HPバー等も含めて直線的に） */
 *, *::before, *::after { border-radius: 0 !important; }
-
-/* 画面全体にうっすら走査線。操作は透過 */
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 100;
-  background: repeating-linear-gradient(
-    to bottom,
-    rgba(0, 0, 0, 0) 0,
-    rgba(0, 0, 0, 0) 2px,
-    rgba(0, 0, 0, 0.18) 3px
-  );
-}
 
 /* 重ねて開く画面のうしろも同じ夜空 */
 .dict-screen, .equip-detail, .profile-view { background: var(--night); }
