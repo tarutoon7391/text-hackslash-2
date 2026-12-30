@@ -732,7 +732,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .floor-scene.next .floor-scene-floor { font-size: 30px; }
 .floor-scene.next .floor-scene-zone { font-size: 12px; margin-bottom: 0; }
 .floor-scene-floor small { font-size: 0.4em; margin-left: 4px; }
-.floor-scene-boss { font-size: 14px; color: #ffd94a; }
+.floor-scene-boss { font-size: 14px; color: #ff7a6a; }
 @keyframes sceneLabel { from { opacity: 0; transform: translateY(8px); } }
 /* 演出の間は敵を見せず、終わったらふわっと出す */
 .enemy-stage.play > * { opacity: 0; }

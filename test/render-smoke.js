@@ -281,16 +281,18 @@ try {
   check('階の演出：次の階へ進む時は敵の枠の中だけ。属性は変わる階だけ、ボス階は知らせる',
     sceneHtml('next', 12).includes('floor-scene next') && !sceneHtml('next', 12).includes('属性ゾーン') && sceneHtml('next', 16).includes('属性ゾーン') && sceneHtml('next', 15).includes('ボス階') && !sceneHtml('next', 12).includes('ボス階'))
   check('階の演出：演出なしなら、すぐ戦える', !sceneHtml(null).includes('floor-scene') && sceneHtml(null).includes('が現れた') && !/<button[^>]*disabled/.test(sceneHtml(null)))
-  const { FLOOR_SCENES, FLOOR_SCENE_PICK, buildSceneParty, drawFloorScene } = await server.ssrLoadModule('/src/systems/floorScenes.js')
+  const { FLOOR_SCENE_MS, buildSceneParty, drawFloorScene } = await server.ssrLoadModule('/src/systems/floorScenes.js')
   const sceneProblems = []
-  for (const name of Object.keys(FLOOR_SCENES)) for (const [w, h] of [[130, 266], [123, 100], [400, 260]]) for (const enter of [true, false]) for (const day of [true, false]) for (const floor of [1, 3, 11, 120]) for (const t of [0, 0.3, 0.5, 0.8, 1]) {
-    const bad = (...v) => { if (!v.every(Number.isFinite)) sceneProblems.push(`${name} ${w}x${h} t${t} 数字でない`) }
-    drawFloorScene(name, {
-      rect(x, y, rw, rh, color, alpha = 1) { bad(x, y, rw, rh, alpha); if (!/^#[0-9a-f]{6}$/i.test(color)) sceneProblems.push(`${name} 色 ${color}`) },
-      clear: bad,
+  const reds = {}
+  for (const [w, h] of [[130, 266], [123, 100], [400, 260]]) for (const enter of [true, false]) for (const day of [true, false]) for (const floor of [1, 3, 4, 11, 12, 120]) for (const t of [0, 0.3, 0.5, 0.8, 1]) {
+    const bad = (...v) => { if (!v.every(Number.isFinite)) sceneProblems.push(`${w}x${h} t${t} 数字でない`) }
+    drawFloorScene({
+      rect(x, y, rw, rh, color, alpha = 1) { bad(x, y, rw, rh, alpha); if (!/^#[0-9a-f]{6}$/i.test(color)) sceneProblems.push(`色 ${color}`); if (['#cc4038', '#a02c30', '#8e2c34', '#5c1a24'].includes(color)) reds[floor] = true },
     }, { t, w, h, enter, floor, day, color: '#ffd94a', ...buildSceneParty({ jobId: 'mage', partner: floor === 3 ? null : mon }) })
   }
-  check('階の演出：どの演出も、大きさ・昼夜・階・仲間のありなしで正しく描ける', sceneProblems.length === 0 && FLOOR_SCENES[FLOOR_SCENE_PICK.enter] && FLOOR_SCENES[FLOOR_SCENE_PICK.next], sceneProblems.slice(0, 3).join(' / '))
+  check('階の演出：大きさ・昼夜・階・仲間のありなしで正しく描ける', sceneProblems.length === 0 && FLOOR_SCENE_MS.enter > 0 && FLOOR_SCENE_MS.next > 0, sceneProblems.slice(0, 3).join(' / '))
+
+  check('階の演出：ボスの階（5階ごと）の部屋は赤い', reds[4] && reds[11] && reds[120])
 
   // ============================================================
   console.log('\n====== 5. 図鑑 ======')
