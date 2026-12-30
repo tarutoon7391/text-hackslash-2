@@ -78,14 +78,7 @@
   --shelf-top: #1d1412;
   --shelf-head: #1d14128c;
   --shelf: radial-gradient(circle at 50% 60px, #ffb86838 90px, #ffb86826 90px, #ffb86826 170px, #ffb86812 170px, #ffb86812 260px, transparent 260px), url('./assets/tabs/shelf.svg') 50% -8px;
-  /* 塔の中（ダンジョン・戦闘）：石の壁にランプが2つ */
-  --hall:
-    url('./assets/tower/torch.svg') 28px 36px / 21px 45px no-repeat,
-    url('./assets/tower/torch.svg') calc(100% - 28px) 36px / 21px 45px no-repeat,
-    radial-gradient(circle at 38px 50px, #ffb04a99 0, #ff9a2a3d 52px, transparent 130px),
-    radial-gradient(circle at calc(100% - 38px) 50px, #ffb04a99 0, #ff9a2a3d 52px, transparent 130px),
-    linear-gradient(#0a102680, #060a1ce6 75%),
-    var(--img-wall) center top / 120px 64px;
+  /* 塔の中（戦闘）：石の壁にランプが2つ */
   --arena:
     url('./assets/tower/torch.svg') 16px 28px / 14px 30px no-repeat,
     url('./assets/tower/torch.svg') calc(100% - 16px) 28px / 14px 30px no-repeat,
@@ -165,13 +158,6 @@ html[data-sky='day'] {
   --shelf-head: #4a2c188c;
   --shelf: url('./assets/tabs/shelf-day.svg') 50% -8px;
   /* 昼は、ランプのかわりに窓から日の光がさす */
-  --hall:
-    url('./assets/tower/window.svg') 26px 28px / 42px 66px no-repeat,
-    url('./assets/tower/window.svg') calc(100% - 26px) 28px / 42px 66px no-repeat,
-    radial-gradient(circle at 47px 62px, #fff3b8aa 0, #ffe89a44 60px, transparent 150px),
-    radial-gradient(circle at calc(100% - 47px) 62px, #fff3b8aa 0, #ffe89a44 60px, transparent 150px),
-    linear-gradient(#24487a66, #1a3d6cb3 75%),
-    var(--img-wall) center top / 120px 64px;
   --arena:
     url('./assets/tower/window.svg') 14px 16px / 28px 44px no-repeat,
     url('./assets/tower/window.svg') calc(100% - 14px) 16px / 28px 44px no-repeat,
@@ -723,37 +709,42 @@ button:disabled { opacity: 0.4; cursor: default; }
 .se-popup-stat b { font-size: 14px; }
 .se-popup-desc { font-size: 12px; line-height: 1.6; }
 
-/* ===== ダンジョン画面（1画面完結・スクロールなし） =====
-   フッターナビ分を除いたメイン領域内に収める（下セーフエリアはフッターが持つ） */
-.dungeon {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  overflow: hidden;
-  padding: 16px;
-  gap: 14px;
-  justify-content: center;
-}
-.dungeon-zone {
-  background: var(--panel);
-  border: 2px solid var(--line);
-  border-radius: 16px;
-  padding: 24px;
+/* ===== 階の演出（FloorScene）：ダンジョンに入った時は画面いっぱい、次の階へ進む時は敵がいる枠の中だけ ===== */
+.battle { position: relative; }
+.battle > .enemy-panel { position: relative; overflow: hidden; }
+.floor-scene { position: absolute; inset: 0; z-index: 20; cursor: pointer; }
+.battle > .floor-scene.enter { z-index: 60; margin: 0; grid-area: auto; }
+.floor-scene canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.floor-scene-label {
+  position: absolute;
+  top: 7%;
+  left: 0;
+  right: 0;
   text-align: center;
+  font-weight: bold;
+  line-height: 1.15;
+  text-shadow: 0 2px 0 #0a0c12, 2px 0 0 #0a0c12, -2px 0 0 #0a0c12, 0 -2px 0 #0a0c12;
+  animation: sceneLabel 0.35s steps(5, end) 0.1s both;
 }
-.dungeon-zone-label { font-size: 15px; font-weight: bold; margin-bottom: 8px; }
-.dungeon-floor { font-size: 56px; font-weight: bold; line-height: 1.1; }
-.dungeon-floor small { font-size: 20px; color: var(--muted); margin-left: 4px; }
-.dungeon-progress { font-size: 12px; color: var(--muted); margin-top: 8px; }
-.dungeon-boss-label { color: #ffd94a; font-weight: bold; margin-left: 8px; }
-.dungeon-hint {
-  text-align: center;
-  font-size: 12px;
-  color: var(--muted);
-  min-height: 32px;
+.floor-scene.next .floor-scene-label { top: 8px; }
+.floor-scene-zone { font-size: 15px; margin-bottom: 6px; }
+.floor-scene-floor { font-size: 52px; }
+.floor-scene.next .floor-scene-floor { font-size: 30px; }
+.floor-scene.next .floor-scene-zone { font-size: 12px; margin-bottom: 0; }
+.floor-scene-floor small { font-size: 0.4em; margin-left: 4px; }
+.floor-scene-boss { font-size: 14px; color: #ffd94a; }
+@keyframes sceneLabel { from { opacity: 0; transform: translateY(8px); } }
+/* 演出の間は敵を見せず、終わったらふわっと出す */
+.enemy-stage.play > * { opacity: 0; }
+.enemy-stage.appear .enemy-sprite:not(.defeated):not(.hit):not(.risen) { animation: enemyAppear 0.8s ease-out both, spriteIdle 1.6s steps(2, end) 0.8s infinite; }
+.enemy-stage.appear .enemy-hud { animation: fadeIn 0.4s linear 0.35s both; }
+@keyframes enemyAppear {
+  from { opacity: 0; transform: translateY(16px) scale(0.9); filter: brightness(0.2); }
+  60% { opacity: 1; }
+  to { opacity: 1; transform: none; filter: none; }
 }
-.dungeon-actions { display: flex; flex-direction: column; gap: 8px; }
-.dungeon-actions .start-btn { margin-top: 0; }
+.battle-floor { position: absolute; bottom: 5px; right: 10px; z-index: 1; font-size: 13px; font-weight: bold; text-shadow: 0 2px 0 #0a0c12, 2px 0 0 #0a0c12, -2px 0 0 #0a0c12, 0 -2px 0 #0a0c12; }
+.enemy-panel > .battle-floor, .enemy-panel > .floor-scene { flex: none; display: block; }
 
 /* ===== 装備の詳細カード（装備・合成の画面） =====
    基本は1画面完結の中央寄せ。レジェンダリー等でカードが縦に伸びて
@@ -1214,8 +1205,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .stat-row,
 .job-card, .enemy-card,
 .weapon-card, .loot-card,
-.equip-tab,
-.dungeon-zone {
+.equip-tab {
   background: var(--panel);
   border-width: 1px;
   border-style: solid;
@@ -1281,10 +1271,6 @@ button:disabled { opacity: 0.4; cursor: default; }
 .result-banner { border: 1px solid var(--line); letter-spacing: 4px; }
 .result-banner.lose { background: #2a1524; color: var(--danger); border-color: var(--danger); }
 .extra-banner { background: var(--lamp-bg); border: 1px solid var(--lamp); color: var(--special); }
-
-/* ダンジョンの中：石の壁に、夜はランプ、昼は窓が2つ */
-.dungeon { background: var(--hall); }
-.dungeon-hint { color: var(--text); }
 
 /* ===== 戦闘：ドラクエ風の敵ステージ =====
    敵パネルが余った高さを全部使い、中央にドット絵、その真上に名前とHPバー。
@@ -1439,9 +1425,6 @@ button:disabled { opacity: 0.4; cursor: default; }
   100% { opacity: 0; transform: translate(calc(-50% + var(--pop-x, 0px)), -52px) scale(1); }
 }
 
-/* ダンジョン探索中はフッターナビが無いので、下のセーフエリアは各画面が自分で確保する */
-.dungeon { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
-
 /* ===== 装備一覧：絞り込み・並べ替え ===== */
 .equip-filter { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 .equip-filter-stats { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -1529,10 +1512,6 @@ button:disabled { opacity: 0.4; cursor: default; }
   flex-shrink: 0;
   image-rendering: pixelated;
 }
-
-/* ===== 探索中のHP持ち越し表示 ===== */
-.run-hp { border: 1px solid var(--line); background: var(--panel); padding: 8px 10px; }
-.run-hp-note { font-size: 10px; color: var(--muted); margin-top: 4px; }
 
 /* ===== ダメージ数字：属性の色・弱点/耐性の大きさ・会心の金色発光 =====
    色は攻撃した属性の色（JS側でstyleのcolorに入れる。無属性は白のまま）
@@ -1641,7 +1620,6 @@ button:disabled { opacity: 0.4; cursor: default; }
 
 /* ===== 一緒に戦う仲間 ===== */
 .ally-panel.down { opacity: 0.45; }
-.ally-hp-label { margin-top: 6px; }
 
 /* ===== 自分と仲間のパネルを左右に並べる =====
    仲間がいる時だけ2列（自分と仲間で幅は均等）。パネルが狭くなるぶんHP/MPバーも短くなる。
@@ -2360,9 +2338,6 @@ html[data-sky='day'] .enemy-hud { background: #143058b3; box-shadow: 0 0 0 6px #
   .dict-section { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .dict-section .dict-category { grid-column: 1 / span 3; margin-bottom: 0; }
   .dict-section .gloss-item { margin-bottom: 0; }
-
-  /* ダンジョンの中：まん中に */
-  .dungeon > * { width: 100%; max-width: 520px; margin-left: auto; margin-right: auto; }
 
   /* 戦闘：上は敵、下は左にテキスト・右に自分たちとコマンド */
   .battle {

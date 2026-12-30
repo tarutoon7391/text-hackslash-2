@@ -23,10 +23,11 @@ function itemSummary(item) {
 
 // 勝った時に流す行を順番に作る（「◯◯を倒した！勝利！」は戦闘エンジンが先に書いている）
 //   ally：連れている仲間の経験値結果 {name, levelBefore, levelAfter}（いなければ null）
+//   checkpoint：新しく出発できるようになった階（ボスを初めて倒した時だけ）
 //   joinOffer：起き上がって仲間になりたそうにしているモンスター（いなければ null）／boxFull：仲間が満員か
 export function buildWinLines({
   jobName, exp, levelBefore, levelAfter, ally = null, shards = null, item = null, book = null,
-  variant = null, bestiaryNew = null, joinOffer = null, boxFull = false,
+  variant = null, bestiaryNew = null, checkpoint = null, joinOffer = null, boxFull = false,
 }) {
   const lines = []
   const add = (text, kind = 'system', color) => lines.push(color ? { text, kind, color } : { text, kind })
@@ -46,6 +47,7 @@ export function buildWinLines({
     const rarity = RARITIES[item.rarity]
     add(`${icon} ${item.name}（${rarity.name}）を拾った！ ${itemSummary(item)}`, 'loot', rarity.color)
   }
+  if (checkpoint) add(`🏰 次から ${checkpoint}階 からも出発できるようになった！`, 'loot')
   if (bestiaryNew) add(`📕 ${bestiaryNew.name} を図鑑に登録した！`)
 
   if (joinOffer) {

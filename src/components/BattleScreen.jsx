@@ -2,7 +2,9 @@
 // - 行動はSPD順に1体ずつ処理し、行動中のキャラを緑の蛍光ハイライトで表示
 // - 被弾したキャラのパネルはシェイクアニメーション
 // - コマンドは「こうげき／スキル／逃げる」の3択フロー
-// - 勝ったら、もらった物をテキストで1行ずつ流す（結果画面は無い）。流し終わったら、次の階へ進むボタンが出る
+// - 始まる時は、まず階の演出（FloorScene）を流し、終わると敵がふわっと出てくる。それまではコマンドを押せない
+// - 勝ったら、もらった物をテキストで1行ずつ流す（結果画面は無い）。流し終わったら、少し待って自動で次の階へ進む
+//   （仲間にするかの返事が要る時は、返事を待ってから進む。ログや用語を開いて読んでいる間も進まない）
 //   勝ったあとの状態は battle.win に持つ：{ ready（流し終わったか）, joinOffer, joinState: 'offer'｜'joined'｜'declined'｜null }
 import { useEffect, useRef, useState } from 'react'
 import { ELEMENTS, getElementDef } from '../data/elements.js'
@@ -15,8 +17,10 @@ import {
 } from '../systems/battleEngine.js'
 import ActionMenu from './battle/ActionMenu.jsx'
 import PixelSprite from './battle/PixelSprite.jsx'
+import FloorScene from './dungeon/FloorScene.jsx'
 import AttackEffect from './battle/AttackEffect.jsx'
 import { resolveEffectKind } from '../data/attackEffects.js'
+import { floorToZoneElement } from '../systems/dungeonState.js'
 import { getSpeciesFx } from '../data/speciesTraits.js'
 import SkillDetailPopup from './battle/SkillDetailPopup.jsx'
 import TargetSelector from './battle/TargetSelector.jsx'
@@ -30,6 +34,13 @@ import { renderGlossaryText } from '../utils/glossaryText.js'
 import { joinAnswerLine } from '../systems/battleReport.js'
 
 const WIN_LINE_MS = 260 // 勝ったあと、テキストを1行ずつ流す間隔
+// 流し終わってから、次の階へ進むまでの間。良い物（レベルアップ・装備など）が出た時は、1行ごとに長くする
+const WIN_HOLD_MS = 900
+const WIN_HOLD_LOOT_MS = 500
+const WIN_HOLD_MAX_MS = 2400
+
+// 端末の設定で「動きを減らす」にしている人には、階の演出を出さない
+const reducedMotion = () => typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -88,9 +99,18 @@ function EffectIcons({ combatant, onAilmentTap }) {
 }
 
 // onWin(battle)：勝った時に1回だけ呼ぶ。ごほうびを受け取り、流すテキスト {lines, joinOffer} を返してもらう
-// onJoin(monster)：「仲間にする」を選んだ／onNext：次の階へ／onLobby：ロビーへ（勝ったあと・敗北・逃走）
-export default function BattleScreen({ battle, setBattle, floor = null, onWin, onJoin, onNext, onLobby, onOpenDictionary }) {
+// onJoin(monster)：「仲間にする」を選んだ／onNext：次の階へ（自動で呼ぶ）／onLobby：ロビーへ（敗北・逃走）
+// scene：始まる前の演出（'enter'｜'next'｜null＝演出なし）／jobId・partner：演出に出す2人／paused：用語辞典を開いているなど、進むのを待つ時
+export default function BattleScreen({ battle, setBattle, floor = null, scene = null, jobId = null, partner = null, paused = false, onWin, onJoin, onNext, onLobby, onOpenDictionary }) {
   const [showLog, setShowLog] = useState(false)
+  // 演出の進み具合：'play'＝流している（敵はまだ見せない）→ 'appear'＝敵が出てくる。演出なしなら null
+  const [intro, setIntro] = useState(() => (scene && floor != null ? (reducedMotion() ? 'appear' : 'play') : null))
+  const waiting = intro === 'play'
+  useEffect(() => {
+    if (intro !== 'appear') return undefined
+    const timer = setTimeout(() => setIntro(null), 1000)
+    return () => clearTimeout(timer)
+  }, [intro])
   const [uiMode, setUiMode] = useState('menu')          // 'menu' | 'skillList'
   const [selectedSkillId, setSelectedSkillId] = useState(null) // 白枠選択中のスキル
   const [popupEntry, setPopupEntry] = useState(null)     // スキル詳細ポップアップ
@@ -166,6 +186,17 @@ export default function BattleScreen({ battle, setBattle, floor = null, onWin, o
 
   const refresh = () => setBattle({ ...battle })
 
+  // 勝って、テキストを流し終わったら、自動で次の階へ
+  const onNextRef = useRef(onNext)
+  onNextRef.current = onNext
+  const reading = paused || showLog || Boolean(glossTerms) || Boolean(sePopup)
+  useEffect(() => {
+    if (!winReady || joinState === 'offer' || reading) return undefined
+    const loot = battle.log.slice(battle.winLogStart ?? 0).filter((l) => l.kind === 'loot').length
+    const timer = setTimeout(() => onNextRef.current?.(), Math.min(WIN_HOLD_MAX_MS, WIN_HOLD_MS + loot * WIN_HOLD_LOOT_MS))
+    return () => clearTimeout(timer)
+  }, [winReady, joinState, reading]) // eslint-disable-line react-hooks/exhaustive-deps
+
   // 勝ったあとのテキストが枠より多い時は、いつも一番新しい行が見えるように送る
   useEffect(() => {
     if (won && logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight
@@ -190,7 +221,7 @@ export default function BattleScreen({ battle, setBattle, floor = null, onWin, o
 
   // 行動を確定し、SPD順に1手ずつアニメーション付きで処理する
   const runAction = async (action) => {
-    if (busyRef.current) return
+    if (busyRef.current || waiting) return
     busyRef.current = true
     resetSelection()
     setBusy(true)
@@ -402,20 +433,25 @@ export default function BattleScreen({ battle, setBattle, floor = null, onWin, o
   const enemyTargetable = targeting && ['attack', 'skill'].includes(targeting.kind)
   const playerTargetable = targeting?.kind === 'skillAlly'
   // ふだんは直近5行。勝ったあとは、「倒した！」から後ろを全部出す
-  const recentLog = won ? battle.log.slice(battle.winLogStart ?? -5) : battle.log.slice(-5)
+  // 演出の間は、最後の行（「◯◯が現れた！」）をまだ出さない
+  const recentLog = won ? battle.log.slice(battle.winLogStart ?? -5) : (waiting ? battle.log.slice(0, -1) : battle.log).slice(-5)
   // 起き上がって仲間になりたそうにしている間（と仲間になったあと）は、倒れた敵の絵をもう一度出す
   const risen = winReady && (joinState === 'offer' || joinState === 'joined')
 
   return (
     <div className="battle">
+      {waiting && scene === 'enter' && <FloorScene mode="enter" floor={floor} jobId={jobId} partner={partner} onDone={() => setIntro('appear')} />}
       {/* 敵情報 */}
       <div
         className={`enemy-panel panel ${activeActor === 'enemy' ? 'acting' : ''} ${enemyTargetable ? 'targetable' : ''} ${shakes.enemy ? 'shake' : ''}`}
         onClick={onEnemyTap}
       >
+        {waiting && scene === 'next' && <FloorScene mode="next" floor={floor} jobId={jobId} partner={partner} onDone={() => setIntro('appear')} />}
+        {/* 今いる階（色はその階の属性） */}
+        {floor != null && <span className="battle-floor" style={{ color: ELEMENT_COLORS[floorToZoneElement(floor)] }}>{floor}階</span>}
         <StatusEffectShake color={seShakes.enemy}>
           {/* ドラクエ風の敵ステージ：敵のドット絵を中央に置き、名前とHPバーはその真上 */}
-          <div className="enemy-stage">
+          <div className={`enemy-stage ${intro || ''}`}>
             <div className="enemy-hud">
               <div className="enemy-title">
                 {/* エリートは名前の前に小さな札を出す（雑魚より強く、ドロップと経験値が多い） */}
@@ -541,12 +577,12 @@ export default function BattleScreen({ battle, setBattle, floor = null, onWin, o
         </div>
       )}
 
-      {/* コマンド（勝ったあとテキストを流している間も、押せない状態で残す。画面の高さがガタつかないように） */}
-      {(!ended || (won && !winReady)) && (
+      {/* コマンド（演出の間と、勝ったあとも、押せない状態で残す。画面の高さがガタつかないように） */}
+      {(!ended || (won && !(winReady && joinState === 'offer'))) && (
         <div className="command-area">
           {targeting && <TargetSelector onCancel={() => setTargeting(null)} />}
           <ActionMenu
-            disabled={busy || ended || Boolean(targeting)}
+            disabled={busy || ended || waiting || Boolean(targeting)}
             onAttack={() => { resetSelection(); startTargeting('attack') }}
             onSkills={() => { setUiMode(uiMode === 'skillList' ? 'menu' : 'skillList'); setSelectedSkillId(null) }}
             onEscape={onEscape}
@@ -554,20 +590,11 @@ export default function BattleScreen({ battle, setBattle, floor = null, onWin, o
         </div>
       )}
 
-      {/* 勝ったあと：起き上がった敵がいれば先に返事を選び、それから次の階へ */}
-      {winReady && (
+      {/* 勝ったあと、起き上がった敵がいる時だけ：返事を選ぶと、次の階へ進む */}
+      {winReady && joinState === 'offer' && (
         <div className="result-area win-actions">
-          {joinState === 'offer' ? (
-            <>
-              <button className="start-btn" onClick={() => answerJoin(true)}>仲間にする</button>
-              <button className="back-btn" onClick={() => answerJoin(false)}>見送る</button>
-            </>
-          ) : (
-            <>
-              <button className="start-btn" onClick={onNext}>{floor != null ? `${floor + 1}階へ進む` : '次の階へ進む'}</button>
-              <button className="back-btn" onClick={onLobby}>ロビーに戻る</button>
-            </>
-          )}
+          <button className="start-btn" onClick={() => answerJoin(true)}>仲間にする</button>
+          <button className="back-btn" onClick={() => answerJoin(false)}>見送る</button>
         </div>
       )}
 

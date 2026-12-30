@@ -1,5 +1,6 @@
 // アプリ全体の画面フロー管理
-// ロビー（ダンジョンタブ）→ ダンジョン → 戦闘 → 勝利なら（次の階 or ロビー）
+// ロビー（ダンジョンタブ）→ 階の演出 → 戦闘 → 勝ったら自動で次の階へ（階の演出 → 次の敵）
+// 途中でやめる時は戦闘中の「逃げる」。倒した分のごほうびは、倒した時に受け取り済み
 // 経験値・ドロップ・仲間になるかどうかは、戦闘画面のテキストでそのまま伝える（結果画面は無い）
 // ダンジョンタブは出発に関わる最低限だけ。職業の選択と装備は「装備」タブ、仲間は「仲間」タブ
 // 敗北・逃走は常にロビーへ戻る（GDD 14番）
@@ -12,7 +13,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import SetupScreen from './components/SetupScreen.jsx'
 import BattleScreen from './components/BattleScreen.jsx'
-import DungeonScreen from './components/dungeon/DungeonScreen.jsx'
 import GlossaryDictionary from './pages/GlossaryDictionary.jsx'
 import EquipmentScreen from './pages/EquipmentScreen.jsx'
 import MonsterScreen from './pages/MonsterScreen.jsx'
@@ -26,7 +26,7 @@ import { useDungeonState, isBossFloor } from './systems/dungeonState.js'
 import { useInventoryState } from './systems/inventoryState.js'
 import { useEquipmentState } from './systems/equipmentState.js'
 import { useProgressState, enemyExpFor } from './systems/progressState.js'
-import { useMonsterState, createMonsterFromEnemy, rollJoin, buildAllyForBattle, calcMonsterStats } from './systems/monsterState.js'
+import { useMonsterState, createMonsterFromEnemy, rollJoin, buildAllyForBattle } from './systems/monsterState.js'
 import { usePersistentState } from './systems/saveStorage.js'
 import { useAccount } from './systems/accountState.js'
 import { useBestiaryState, speciesIdOf, getBestiaryEntry } from './systems/bestiaryState.js'
@@ -40,8 +40,10 @@ import { createStarterEquipment } from './data/starterEquipment.js'
 import { JOBS } from './data/jobs.js'
 
 export default function App() {
-  const [screen, setScreen] = useState('lobby') // lobby | equipment | monsters | bestiary | account | ranking | dungeon | battle
+  const [screen, setScreen] = useState('lobby') // lobby | equipment | monsters | bestiary | account | ranking | battle
   const [battle, setBattle] = useState(null)
+  // 今の戦闘の始まり方：key（戦闘ごとに画面を作り直す目印）と scene（戦う前の演出。'enter'＝入った時／'next'＝次の階）
+  const [encounter, setEncounter] = useState({ key: 0, scene: 'enter' })
   // 職業はロビーと装備管理画面で共有する（武器スロットの装備可否チェックに使う）
   const [jobId, setJobId] = usePersistentState('jobId', 'swordsman', (saved) => (JOBS[saved] ? saved : 'swordsman'))
   // 最後にごほうびを受け取った戦闘の目印（同じ戦闘で2回受け取らないため）
@@ -77,8 +79,6 @@ export default function App() {
   const account = useAccount({ canReload: atBase })
   const itemsById = useMemo(() => Object.fromEntries(inventory.items.map((it) => [it.id, it])), [inventory.items])
   const jobLevel = progress.jobLevels[jobId]?.level || 1
-  // 今の最大HP（職業レベル・装備込み）。探索中の残りHP表示に使う
-  const currentMaxHp = buildPlayerStats({ jobId, level: jobLevel, slots: equipment.slots, itemsById }).hp
 
   // 新規プレイ（インベントリが空の状態でアプリを開いた）なら初期装備一式を配る
   // セーブがあればインベントリは空ではないので、ここは本当の初回だけ通る
@@ -106,17 +106,10 @@ export default function App() {
     setJobId(id)
   }
 
-  // ロビーから出発（武器は装備スロットのものをSetupScreen経由で受け取る）
-  const depart = ({ startFloor }) => {
-    setRunHp(null) // ロビーから出発する時は満タン
-    setRunAllyHp(null)
-    dungeon.enterDungeon(startFloor)
-    setScreen('dungeon')
-  }
-
-  // ダンジョンで「進む」→ その階の敵を生成して戦闘開始
-  const advance = () => {
-    const enemyDef = generateEnemy({ floor: dungeon.currentFloor })
+  // その階の敵を生成して戦闘を始める（先に階の演出が流れて、終わると敵が出てくる）
+  // hp・allyHp：持ち越した残りHP（null＝満タン）／carry：前の戦闘でもらった物のテキスト。次の戦闘の最初にも残しておく
+  const startFloor = ({ floor, scene, hp, allyHp, carry = [] }) => {
+    const enemyDef = generateEnemy({ floor })
     bestiary.markSeen(speciesIdOf(enemyDef)) // 図鑑：出会った
     // 戦闘のたびに「今の職業レベル＋今の装備」から実ステータスを作る
     // （探索中にレベルが上がれば、次の戦闘からすぐ反映される）
@@ -124,9 +117,20 @@ export default function App() {
     const playerStats = buildPlayerStats({ jobId, level: jobLevel, slots: equipment.slots, itemsById })
     // 連れていく仲間がいて、倒れていなければ一緒に戦う
     const partner = monsterBox.partyMonster
-    const ally = partner && runAllyHp !== 0 ? buildAllyForBattle(partner, runAllyHp) : null
-    setBattle(createBattle({ jobId, weapon, enemyDef, playerStats, startHp: runHp, ally }))
+    const ally = partner && allyHp !== 0 ? buildAllyForBattle(partner, allyHp) : null
+    const next = createBattle({ jobId, weapon, enemyDef, playerStats, startHp: hp, ally })
+    next.log = [...carry, ...next.log]
+    setBattle(next)
+    setEncounter((cur) => ({ key: cur.key + 1, scene }))
     setScreen('battle')
+  }
+
+  // ロビーから出発（武器は装備スロットのものをSetupScreen経由で受け取る）。満タンから始まる
+  const depart = ({ startFloor: floor }) => {
+    setRunHp(null)
+    setRunAllyHp(null)
+    dungeon.enterDungeon(floor)
+    startFloor({ floor, scene: 'enter', hp: null, allyHp: null })
   }
 
   // 戦闘に勝った瞬間に、戦闘画面から1回だけ呼ばれる：経験値・ドロップなどをここで全部受け取る
@@ -158,6 +162,7 @@ export default function App() {
     const exp = enemyExpFor({ floor, grade, variant })
     const { before, after } = progress.gainExp(jobId, exp)
     // ボス撃破で次ブロックの先頭階（次のチェックポイント）を解放
+    const checkpoint = boss && !dungeon.checkpoints.includes(floor + 1) ? floor + 1 : null
     if (boss) dungeon.unlockCheckpoint(floor + 1)
     // 連れている仲間にも同じだけ経験値が入る（その戦闘で倒れていても入る）
     const allyGain = partner ? monsterBox.gainExp(partner.id, exp) : null
@@ -172,7 +177,7 @@ export default function App() {
       lines: buildWinLines({
         jobName: JOBS[jobId].name, exp, levelBefore: before.level, levelAfter: after.level,
         ally: allyGain && { name: partner.name, levelBefore: allyGain.before.level, levelAfter: allyGain.after.level },
-        shards, item, book, variant, bestiaryNew: firstDefeat ? { name: defeatedEnemy.name } : null, joinOffer, boxFull,
+        shards, item, book, variant, bestiaryNew: firstDefeat ? { name: defeatedEnemy.name } : null, checkpoint, joinOffer, boxFull,
       }),
       joinOffer: boxFull ? null : joinOffer,
     }
@@ -185,29 +190,23 @@ export default function App() {
     profile.unlockFromMonster(monster) // アイコン：色違いなら、その色が選べるようになる
   }
 
-  // 勝ったあと、次の階へ
+  // 勝ったあと、次の階へ（戦闘画面が、テキストを流し終わったら自動で呼ぶ）
   const nextFloor = () => {
-    setBattle(null)
+    if (!battle || dungeon.currentFloor == null) return
+    const floor = dungeon.currentFloor + 1
+    const carry = [...battle.log.slice(battle.winLogStart ?? battle.log.length), { turn: battle.turn, text: `${floor}階へ進んだ`, kind: 'system' }]
     dungeon.advanceFloor()
-    setScreen('dungeon')
+    startFloor({ floor, scene: 'next', hp: runHp, allyHp: runAllyHp, carry })
   }
 
-  // ロビーへ帰還（勝ったあとに戻る・敗北・逃走・ダンジョン画面から戻る。特定階への自動帰還はしない）
+  // ロビーへ帰還（敗北・逃走。特定階への自動帰還はしない）
   const toLobby = () => {
     setBattle(null)
     dungeon.leaveDungeon()
     setScreen('lobby')
   }
 
-  // 連れている仲間の探索中の状態（ダンジョン画面のHP表示用）。連れていなければnull
-  const allyStatus = monsterBox.partyMonster
-    ? (() => {
-        const maxHp = calcMonsterStats(monsterBox.partyMonster).hp
-        return { name: monsterBox.partyMonster.name, hp: runAllyHp == null ? maxHp : Math.min(runAllyHp, maxHp), maxHp }
-      })()
-    : null
-
-  // フッターナビからの画面切り替え（フッターは拠点でしか出ないが、念のため探索中なら探索終了扱いにする）
+  // フッターナビからの画面切り替え（フッターは拠点でしか出ない）
   const navigate = (tab) => {
     if (tab === 'dictionary') {
       setShowDictionary(true)
@@ -216,12 +215,11 @@ export default function App() {
     setShowDictionary(false)
     setProfileId(null)
     if (tab === 'home') setHomeVisit((n) => n + 1)
-    if (screen === 'dungeon') dungeon.leaveDungeon()
     setScreen(tab === 'home' ? 'lobby' : tab === 'monsters' ? 'monsters' : tab === 'bestiary' ? 'bestiary' : 'equipment')
   }
 
   // フッターは拠点（ロビー・装備・仲間・図鑑・アカウント）にいる時だけ表示する
-  // ダンジョンに潜っている間（ダンジョン・戦闘）は出さない：
+  // ダンジョンに潜っている間（戦闘）は出さない：
   // 戦闘が終わっても下部が切り替わらず、探索中に装備タブへ飛んで探索が終わってしまう事故も防ぐ
   const showFooter = atBase
   const activeTab = showDictionary ? 'dictionary'
@@ -298,21 +296,16 @@ export default function App() {
         {screen === 'bestiary' && (
           <BestiaryScreen entries={bestiary.entries} />
         )}
-        {screen === 'dungeon' && (
-          <DungeonScreen
-            floor={dungeon.currentFloor}
-            hp={runHp ?? currentMaxHp}
-            maxHp={currentMaxHp}
-            ally={allyStatus}
-            onAdvance={advance}
-            onReturnLobby={toLobby}
-          />
-        )}
         {screen === 'battle' && battle && (
           <BattleScreen
+            key={encounter.key}
             battle={battle}
             setBattle={setBattle}
             floor={dungeon.currentFloor}
+            scene={encounter.scene}
+            jobId={jobId}
+            partner={battle.ally ? monsterBox.partyMonster : null}
+            paused={showDictionary}
             onWin={receiveWin}
             onJoin={acceptJoin}
             onNext={nextFloor}
