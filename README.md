@@ -96,6 +96,17 @@
 - iPhone のホーム画面から開いた時だけ、一番上に不透明な帯（`index.html` の `#top-edge`）を出す。iOS 26 以降が上の端に自動でかけるぼかしを止めるため。条件は `src/styles.css` のコメント
 - テスト：`npm run smoke:home-icon`
 
+## 昼と夜について
+
+全画面の色と背景が、端末の時計で昼（6時〜18時）と夜に切り替わる。
+
+- 切り替え：`index.html` のスクリプトが `<html data-sky="day|night">` を付ける（最初の表示から正しい色にするため、ゲーム本体より先に動く）。開いている間も20秒ごとに時計を見る
+- 色と絵：`src/styles.css` の先頭。`:root` が夜、`html[data-sky='day']` が昼。画面ごとの色は、ここの変数を使って書く
+- 絵：`src/assets/tower/`。`node tools/tower-art/build.js` で夜の絵と昼の絵（`-day.svg`）を両方作る。昼は同じ形で色だけ違う
+- 一番上の色（`--bg`）を変える時は、`#top-edge`・`index.html` の `TOP`・`theme-color`（夜）もそろえる
+- 見た目を確かめる時は、アドレスに `?sky=day` か `?sky=night` を付けると固定できる
+- テスト：`npm run smoke:sky`
+
 ## アイコンについて
 
 画面の絵文字は自作のドット絵アイコン（12x12）に自動で差し替わる。

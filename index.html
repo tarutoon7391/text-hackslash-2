@@ -14,6 +14,26 @@
     <script>
       if (window.navigator.standalone === true) document.documentElement.classList.add('home-app')
     </script>
+    <!-- 端末の時計で、全画面の色を昼（6時〜18時）と夜で切り替える。最初の表示から正しい色にするため、ここで印を付ける。
+         色は src/styles.css の先頭。開いている間も時計を見て、時間になったら変わる。
+         アドレスに ?sky=day か ?sky=night を付けると、その色に固定できる（見た目を確かめる用） -->
+    <script>
+      (function () {
+        var fixed = (location.search.match(/[?&]sky=(day|night)\b/) || [])[1]
+        var TOP = { day: '#2f74b8', night: '#060a1c' }
+        function paint() {
+          var hour = new Date().getHours()
+          var sky = fixed || (hour >= 6 && hour < 18 ? 'day' : 'night')
+          if (document.documentElement.getAttribute('data-sky') === sky) return
+          document.documentElement.setAttribute('data-sky', sky)
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', TOP[sky])
+        }
+        paint()
+        setInterval(paint, 20000)
+        document.addEventListener('visibilitychange', paint)
+        window.addEventListener('pageshow', paint)
+      })()
+    </script>
     <title>text-hackslash-2</title>
   </head>
   <body>

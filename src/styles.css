@@ -3,28 +3,145 @@
    - スクロール最小主義：主要画面は1画面完結、スクロールはログ履歴等のみ
    - セーフエリア対応 */
 
+/* 全画面の色は、端末の時計で「夜」と「昼」が切り替わる（印の data-sky を付けるのは index.html。6時〜18時が昼）
+   - ここの :root が夜、その下の html[data-sky='day'] が昼。画面ごとの指定は下の変数だけを使い、色を直接書かない
+     （属性・レア度・ログなど、昼も夜も同じ意味の色は別）
+   - 絵は src/assets/tower/（tools/tower-art/build.js で夜と昼の両方を作る） */
 :root {
-  /* 全画面共通の「夜の塔」の配色：夜空の紺・石のグレー・月明かりの白・ランプのオレンジ
-     （ダンジョンタブの塔の絵 tools/tower-art/build.js と同じ色どり） */
-  --bg: #060a1c;       /* 夜空の一番上 */
+  /* 夜の塔：夜空の紺・石のグレー・月明かりの白・ランプのオレンジ */
+  --bg: #060a1c;       /* 空の一番上。一番上の帯（#top-edge）と index.html の theme-color も同じ色にする */
+  --nav: #060a1c;      /* 下のタブの地 */
+  --nav-off: #7a86a8;  /* 選んでいないタブの文字 */
   --panel: #0a1026;    /* 枠の地 */
   --panel2: #1a2446;   /* 一段明るい地（ボタン・選択中） */
+  --inset: #060a1c;    /* 枠の中の、一段くぼんだ地 */
+  --well: #05060a;     /* ゲージの空の部分 */
   --text: #e8eef6;     /* 月明かりの白 */
   --muted: #a0aed0;
+  --faint: #6a769a;    /* まだ見つけていない物など */
+  --shade: #26335e;    /* 図鑑の影の絵 */
   --accent: #a8c4f0;   /* 見出し（月明かりの青） */
   --danger: #ff7a70;
   --line: #3a4668;     /* 通常時の枠線 */
   --edge: #6a7cb0;     /* 押せる物・目立たせたい物の枠線 */
+  --ring: #8a9ac8;     /* 丸いアイコンの枠 */
+  --head-line: #5a6280; /* 画面の一番上の帯の下線 */
   --lamp: #ffb04a;     /* ランプの明かり＝選んでいる物 */
   --lamp-bg: linear-gradient(#a0602a66, #a0602a44), #1a1a2c; /* ランプに照らされた地 */
   --acting: #ffcf6a;   /* 行動中ハイライト */
   --special: #ffd98a;  /* 金（合成・会心・もらった物） */
   --button: #34436c;   /* 主役のボタン */
   --button-on: #43558a;
-  /* 一覧などの画面のうしろの夜空（星は文字のじゃまにならないよう暗くする） */
+  --button-off: #262c3e;
+  --button-off-line: #3a4358;
+  --button-off-text: #8a93a8;
+  --note: #ffd0c0;     /* 出発ボタンの下の注意書き */
+  --veil: #040818cc;   /* 重ねて開く時に、うしろを暗くする幕 */
+  /* 塔まわりの絵 */
+  --img-wall: url('./assets/tower/wall.svg');
+  --img-battlement: url('./assets/tower/battlement.svg');
+  --img-base: url('./assets/tower/base.svg');
+  --img-tufts: url('./assets/tower/tufts.svg');
+  --img-ground: url('./assets/tower/ground.svg');
+  --img-path: url('./assets/tower/path.svg');
+  --img-hills: url('./assets/tower/hills.svg');
+  /* 一覧などの画面のうしろの空（星は文字のじゃまにならないよう暗くする） */
   --night: linear-gradient(#070c20b3, #0c1534b3), url('./assets/tower/stars.svg'), linear-gradient(#060a1c, #14204a);
+  /* ダンジョンタブの空 */
+  --sky: url('./assets/tower/stars.svg'), linear-gradient(#060a1c, #1c2c5c);
   /* 石の壁（暗いめ） */
-  --stone: linear-gradient(#0a1026b3, #0a1026d9), url('./assets/tower/wall.svg') 0 0 / 120px 64px;
+  --stone: linear-gradient(#0a1026b3, #0a1026d9), var(--img-wall) 0 0 / 120px 64px;
+  --floor-shade: linear-gradient(90deg, #04081877, transparent 26%, transparent 74%, #04081888); /* 塔の階の左右の影 */
+  --floor-text: #c4cad6;
+  --floor-gap: #2c3248;
+  --ground: #1c2a30;
+  --shadow: #050c12e6; /* 地面に落ちる塔の影 */
+  --shadow-foot: #050c12cc; /* 足もとの影 */
+  --ring-line: #040818; /* 丸枠の外のふち */
+  --toast: #0a1026f2;
+  /* 塔の中（ダンジョン・戦闘）：石の壁にランプが2つ */
+  --hall:
+    url('./assets/tower/torch.svg') 28px 36px / 21px 45px no-repeat,
+    url('./assets/tower/torch.svg') calc(100% - 28px) 36px / 21px 45px no-repeat,
+    radial-gradient(circle at 38px 50px, #ffb04a99 0, #ff9a2a3d 52px, transparent 130px),
+    radial-gradient(circle at calc(100% - 38px) 50px, #ffb04a99 0, #ff9a2a3d 52px, transparent 130px),
+    linear-gradient(#0a102680, #060a1ce6 75%),
+    var(--img-wall) center top / 120px 64px;
+  --arena:
+    url('./assets/tower/torch.svg') 16px 28px / 14px 30px no-repeat,
+    url('./assets/tower/torch.svg') calc(100% - 16px) 28px / 14px 30px no-repeat,
+    radial-gradient(circle at 23px 37px, #ffb04a80 0, #ff9a2a33 34px, transparent 90px),
+    radial-gradient(circle at calc(100% - 23px) 37px, #ffb04a80 0, #ff9a2a33 34px, transparent 90px),
+    linear-gradient(transparent 62%, #3a4668 62%, #3a4668 calc(62% + 2px), #1a223e calc(62% + 2px), #0a0f20),
+    linear-gradient(#0a1026a6, #0a1026d9),
+    var(--img-wall) center top / 120px 64px;
+}
+
+/* 昼の塔：青空・白い雲・明るい石・草の緑・日の光の黄色
+   文字は夜と同じ白のまま、枠の地を深い青にして読めるようにする */
+html[data-sky='day'] {
+  --bg: #2f74b8;
+  --nav: #1d5288;
+  --nav-off: #b8d2ec;
+  --panel: #143058;
+  --panel2: #24508a;
+  --inset: #0e2444;
+  --well: #0a1a34;
+  --text: #f4f9ff;
+  --muted: #d6e6f8;
+  --faint: #9ab6d8;
+  --shade: #4a78ae;
+  --accent: #d6eaff;
+  --danger: #ff9c90;
+  --line: #5486bc;
+  --edge: #a0ccf2;
+  --ring: #d2e8fa;
+  --head-line: #dfe3ea;
+  --lamp: #ffd84a;
+  --lamp-bg: linear-gradient(#d8902a80, #d8902a59), #2a4a78;
+  --acting: #ffe07a;
+  --special: #ffe28a;
+  --button: #2a68ac;
+  --button-on: #3a7cc4;
+  --button-off: #4a6486;
+  --button-off-line: #7a94b4;
+  --button-off-text: #d0dcea;
+  --note: #ffffff;
+  --veil: #0c2444b3;
+  --img-wall: url('./assets/tower/wall-day.svg');
+  --img-battlement: url('./assets/tower/battlement-day.svg');
+  --img-base: url('./assets/tower/base-day.svg');
+  --img-tufts: url('./assets/tower/tufts-day.svg');
+  --img-ground: url('./assets/tower/ground-day.svg');
+  --img-path: url('./assets/tower/path-day.svg');
+  --img-hills: url('./assets/tower/hills-day.svg');
+  --night: linear-gradient(#2563a4d9, #2d6cacd9), url('./assets/tower/clouds.svg'), linear-gradient(#2f74b8, #5aa4dc);
+  --sky: url('./assets/tower/sun.svg') calc(100% - 18px) 104px / 48px 48px no-repeat, url('./assets/tower/clouds.svg') 0 96px, linear-gradient(#2f74b8, #6cb4e8 60%, #b4e0f8);
+  --stone: linear-gradient(#1430588c, #143058b3), var(--img-wall) 0 0 / 120px 64px;
+  --floor-shade: linear-gradient(90deg, #1a305066, transparent 22%, transparent 78%, #1a305077);
+  --floor-text: #ffffff;
+  --floor-gap: #6a7088;
+  --ground: #8a6a44;
+  --shadow: #1c3a2099;
+  --shadow-foot: #1c2a2099;
+  --ring-line: #143058;
+  --toast: #13305af2;
+  /* 昼は、ランプのかわりに窓から日の光がさす */
+  --hall:
+    url('./assets/tower/window.svg') 26px 28px / 42px 66px no-repeat,
+    url('./assets/tower/window.svg') calc(100% - 26px) 28px / 42px 66px no-repeat,
+    radial-gradient(circle at 47px 62px, #fff3b8aa 0, #ffe89a44 60px, transparent 150px),
+    radial-gradient(circle at calc(100% - 47px) 62px, #fff3b8aa 0, #ffe89a44 60px, transparent 150px),
+    linear-gradient(#24487a66, #1a3d6cb3 75%),
+    var(--img-wall) center top / 120px 64px;
+  --arena:
+    url('./assets/tower/window.svg') 14px 16px / 28px 44px no-repeat,
+    url('./assets/tower/window.svg') calc(100% - 14px) 16px / 28px 44px no-repeat,
+    radial-gradient(circle at 28px 38px, #fff3b899 0, #ffe89a3d 40px, transparent 104px),
+    radial-gradient(circle at calc(100% - 28px) 38px, #fff3b899 0, #ffe89a3d 40px, transparent 104px),
+    linear-gradient(transparent 62%, #b8bcc8 62%, #b8bcc8 calc(62% + 2px), #5c6480 calc(62% + 2px), #444c68),
+    linear-gradient(#24487a80, #24487a99),
+    var(--img-wall) center top / 120px 64px;
 }
 
 /* 属性カラー（スキルの色分けに使用） */
@@ -82,10 +199,11 @@ html, body {
   left: 0;
   right: 0;
   height: var(--top-edge);
-  background-color: #060a1c; /* --bg と同じ。index.html の theme-color とも合わせる */
+  background-color: #060a1c; /* --bg と同じ（変数にせず、色をそのまま書く） */
   z-index: 110;
   pointer-events: none;
 }
+.home-app[data-sky='day'] #top-edge { background-color: #2f74b8; }
 .home-app #root { padding-top: var(--top-edge); }
 
 /* ===== アプリ全体シェル（メイン領域＋フッターナビの縦2段） ===== */
@@ -107,7 +225,7 @@ html, body {
 .footer-nav {
   flex-shrink: 0;
   display: flex;
-  background: var(--bg);
+  background: var(--nav);
   border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom);
 }
@@ -119,7 +237,7 @@ html, body {
   align-items: center;
   justify-content: center;
   gap: 2px;
-  color: #7a86a8;
+  color: var(--nav-off);
   font-size: 10px;
   font-weight: bold;
 }
@@ -676,7 +794,7 @@ button:disabled { opacity: 0.4; cursor: default; }
   bottom: 110px;
   left: 50%;
   transform: translateX(-50%);
-  background: #0a1026f2;
+  background: var(--toast);
   border: 1px solid var(--edge);
   border-radius: 10px;
   padding: 10px 14px;
@@ -985,7 +1103,7 @@ body::after {
 /* 画面の一番上の帯は石の壁 */
 .dict-header, .equip-header {
   background: var(--stone);
-  border-bottom: 2px solid #5a6280;
+  border-bottom: 2px solid var(--head-line);
   box-shadow: 0 2px 0 #04081899;
 }
 .dict-title { color: #fff; text-shadow: 0 2px 0 #0a0c12; }
@@ -1047,7 +1165,7 @@ body::after {
 .log-line.log-system { color: var(--accent); }
 
 /* HP/MPバー */
-.bar-bg { background: #05060a; border: 1px solid var(--line); }
+.bar-bg { background: var(--well); border: 1px solid var(--line); }
 
 /* 主役のボタン */
 .start-btn, .use-btn {
@@ -1059,7 +1177,7 @@ body::after {
 }
 .start-btn:hover:not(:disabled), .use-btn:hover:not(:disabled),
 .start-btn:active:not(:disabled), .use-btn:active:not(:disabled) { background: var(--button-on); }
-.start-btn:disabled, .use-btn:disabled { background: #262c3e; border-color: #3a4358; color: #8a93a8; opacity: 1; }
+.start-btn:disabled, .use-btn:disabled { background: var(--button-off); border-color: var(--button-off-line); color: var(--button-off-text); opacity: 1; }
 .use-btn.danger { background: #4a2530; color: #ffd0c8; border-color: var(--danger); }
 .use-btn.danger:hover:not(:disabled), .use-btn.danger:active:not(:disabled) { background: #64303c; }
 
@@ -1068,7 +1186,7 @@ body::after {
 .skill-chip.selected, .skill-btn.selected, .skill-chip.frame-empty.selected { outline-color: var(--lamp); }
 
 /* ポップアップ・シート */
-.popup-overlay, .gloss-overlay, .modal-overlay { background: #040818cc; }
+.popup-overlay, .gloss-overlay, .modal-overlay { background: var(--veil); }
 .skill-popup, .gloss-popup, .modal-sheet {
   border-left: 1px solid var(--edge);
   border-right: 1px solid var(--edge);
@@ -1082,16 +1200,8 @@ body::after {
 .result-banner.lose { background: #2a1524; color: var(--danger); border-color: var(--danger); }
 .extra-banner { background: var(--lamp-bg); border: 1px solid var(--lamp); color: var(--special); }
 
-/* ダンジョンの中：石の壁にランプが2つ */
-.dungeon {
-  background:
-    url('./assets/tower/torch.svg') 28px 36px / 21px 45px no-repeat,
-    url('./assets/tower/torch.svg') calc(100% - 28px) 36px / 21px 45px no-repeat,
-    radial-gradient(circle at 38px 50px, #ffb04a99 0, #ff9a2a3d 52px, transparent 130px),
-    radial-gradient(circle at calc(100% - 38px) 50px, #ffb04a99 0, #ff9a2a3d 52px, transparent 130px),
-    linear-gradient(#0a102680, #060a1ce6 75%),
-    url('./assets/tower/wall.svg') center top / 120px 64px;
-}
+/* ダンジョンの中：石の壁に、夜はランプ、昼は窓が2つ */
+.dungeon { background: var(--hall); }
 .dungeon-hint { color: var(--text); }
 
 /* ===== 戦闘：ドラクエ風の敵ステージ =====
@@ -1102,15 +1212,7 @@ body::after {
   min-height: 150px;
   display: flex;
   flex-direction: column;
-  /* 塔の中：石の壁・両わきのランプ・暗い床 */
-  background:
-    url('./assets/tower/torch.svg') 16px 28px / 14px 30px no-repeat,
-    url('./assets/tower/torch.svg') calc(100% - 16px) 28px / 14px 30px no-repeat,
-    radial-gradient(circle at 23px 37px, #ffb04a80 0, #ff9a2a33 34px, transparent 90px),
-    radial-gradient(circle at calc(100% - 23px) 37px, #ffb04a80 0, #ff9a2a33 34px, transparent 90px),
-    linear-gradient(transparent 62%, #3a4668 62%, #3a4668 calc(62% + 2px), #1a223e calc(62% + 2px), #0a0f20),
-    linear-gradient(#0a1026a6, #0a1026d9),
-    url('./assets/tower/wall.svg') center top / 120px 64px;
+  background: var(--arena); /* 塔の中：石の壁・両わきの明かり・床 */
 }
 .enemy-panel > * { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .enemy-stage {
@@ -1467,7 +1569,7 @@ body::after {
 
 /* ===== 図鑑 ===== */
 .bestiary-summary { border: 1px solid var(--line); background: var(--panel); padding: 8px 10px; }
-.bestiary-bar { height: 6px; background: #05060a; border: 1px solid var(--line); }
+.bestiary-bar { height: 6px; background: var(--well); border: 1px solid var(--line); }
 .bestiary-bar-fill { height: 100%; background: linear-gradient(90deg, #a8c0e8, #ffffff); }
 .bestiary-summary-row { display: flex; justify-content: space-between; gap: 6px; margin-top: 6px; font-size: 11px; color: var(--muted); }
 .bestiary-summary-row b { color: var(--text); font-size: 13px; }
@@ -1524,11 +1626,11 @@ body::after {
   border: 1px solid var(--line);
   color: var(--elem-color);
 }
-.bestiary-cell.unseen { color: #6a769a; border-style: dashed; }
+.bestiary-cell.unseen { color: var(--faint); border-style: dashed; }
 .bestiary-cell.defeated, .bestiary-cell.recruited { border-color: var(--elem-color); }
 .bestiary-cell.recruited { box-shadow: inset 0 0 8px #ff66cc55; }
 .bestiary-cell-no { position: absolute; top: 2px; left: 3px; font-size: 8px; color: var(--muted); }
-.bestiary-cell.unseen .bestiary-cell-no { color: #6a769a; }
+.bestiary-cell.unseen .bestiary-cell-no { color: var(--faint); }
 .bestiary-cell-tier { position: absolute; top: 2px; right: 3px; font-size: 8px; color: #ffd94a; }
 .bestiary-cell.unseen .bestiary-cell-tier { color: #8a7a30; }
 .bestiary-cell-sprite { line-height: 0; }
@@ -1543,12 +1645,12 @@ body::after {
   word-break: break-all;
 }
 .bestiary-cell-marks { display: flex; gap: 3px; min-height: 11px; font-size: 10px; line-height: 1; }
-.bestiary-silhouette { fill: #26335e; filter: none; }
+.bestiary-silhouette { fill: var(--shade); filter: none; }
 
 /* 詳細ポップアップ */
 .bestiary-popup { gap: 10px; }
 .bestiary-popup-head { display: flex; align-items: center; gap: 12px; }
-.bestiary-popup-sprite { line-height: 0; flex-shrink: 0; border: 1px solid var(--line); background: var(--bg); padding: 4px; }
+.bestiary-popup-sprite { line-height: 0; flex-shrink: 0; border: 1px solid var(--line); background: var(--inset); padding: 4px; }
 .bestiary-popup-title { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .bestiary-no { font-size: 10px; color: var(--muted); }
 .bestiary-tags { min-height: 16px; }
@@ -1613,7 +1715,7 @@ body::after {
 
 /* 「どっちのセーブ？」 */
 .account-conflict { gap: 8px; max-height: 90dvh; overflow-y: auto; }
-.account-save-card { border: 1px solid var(--line); background: var(--bg); padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.account-save-card { border: 1px solid var(--line); background: var(--inset); padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
 .account-save-title { font-size: 13px; color: var(--accent); font-weight: bold; }
 
 /* パスワードを忘れた時・秘密の質問・運営の再設定コード */
@@ -1632,7 +1734,7 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   padding: 6px 0;
 }
 
-/* ===== ダンジョンタブ：夜空の下、地面から建つ塔（スクロールなし） =====
+/* ===== ダンジョンタブ：空の下、地面から建つ塔（スクロールなし） =====
    上から：プレイヤーの帯 → 塔 → 出発ボタン。塔は下（地面）にくっつけて置き、階が増えるほど上へ高くなる
    - どの階も同じ大きさ（高さ64px）。先細りにしない（階が増えても読めるように）
    - 入りきらなくなったら、塔の中（.tower-floors）だけが縦に動く。てっぺんと土台はいつも見えている
@@ -1640,7 +1742,7 @@ select.account-input { appearance: none; -webkit-appearance: none; }
 .setup {
   position: relative;
   isolation: isolate;
-  background-image: url('./assets/tower/stars.svg'), linear-gradient(var(--bg), #1c2c5c); /* 一番上は #top-edge の帯と同じ色から始めて、つなぎ目を見せない */
+  background: var(--sky); /* 一番上は #top-edge の帯と同じ色から始めて、つなぎ目を見せない */
   --tower-width: 270px;
   --floor-height: 64px;
 }
@@ -1661,8 +1763,8 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   content: '';
   position: absolute;
   inset: 3px 0 3px 38px;
-  background: #0a1026;
-  border: 1px solid #3a4668;
+  background: var(--panel);
+  border: 1px solid var(--line);
   z-index: -1;
 }
 .player-ring {
@@ -1674,19 +1776,19 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   height: 74px;
   padding-top: 9px;
   border-radius: 50% !important; /* 角は丸めない決まりより強くして、ここだけ丸くする */
-  background: #1a2446;
-  border: 3px solid #8a9ac8;
-  box-shadow: 0 0 0 2px #040818;
+  background: var(--panel2);
+  border: 3px solid var(--ring);
+  box-shadow: 0 0 0 2px var(--ring-line);
 }
-.job-silhouette { width: 46px; height: 46px; font-size: 34px; color: #e8eef6; }
+.job-silhouette { width: 46px; height: 46px; font-size: 34px; color: var(--text); }
 .player-ring-level {
   position: absolute;
   bottom: -5px;
   left: 50%;
   transform: translateX(-50%);
   padding: 1px 7px;
-  background: #1a2446;
-  border: 1px solid #8a9ac8;
+  background: var(--panel2);
+  border: 1px solid var(--ring);
   font-size: 13px;
   font-weight: bold;
   line-height: 16px;
@@ -1697,7 +1799,7 @@ select.account-input { appearance: none; -webkit-appearance: none; }
 .player-bar-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 17px; font-weight: bold; }
 .player-bar-warning { flex-shrink: 0; font-size: 10px; color: #ff8a8a; }
 .player-bar-job { flex-shrink: 0; margin-left: auto; font-size: 14px; }
-.player-bar-gauge { display: block; height: 10px; background: #05060a; border: 1px solid #3a4668; overflow: hidden; }
+.player-bar-gauge { display: block; height: 10px; background: var(--well); border: 1px solid var(--line); overflow: hidden; }
 .player-bar-fill { display: block; height: 100%; background: linear-gradient(90deg, #a8c0e8, #ffffff); }
 .player-bar-exp-label { flex-shrink: 0; font-size: 11px; color: #a8b4d4; }
 .player-bar-exp { margin-left: auto; font-size: 14px; font-weight: bold; white-space: nowrap; }
@@ -1722,7 +1824,7 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   position: absolute;
   inset: auto 0 0;
   height: 128px;
-  background: url('./assets/tower/hills.svg') center top / 480px 100px repeat-x;
+  background: var(--img-hills) center top / 480px 100px repeat-x;
   z-index: -3;
 }
 .tower { width: var(--tower-width); max-height: 100%; min-height: 0; display: flex; flex-direction: column; }
@@ -1730,7 +1832,7 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   flex-shrink: 0;
   height: 14px;
   margin: 0 -7px;
-  background: url('./assets/tower/battlement.svg') center bottom / 40.57px 14px repeat-x;
+  background: var(--img-battlement) center bottom / 40.57px 14px repeat-x;
 }
 .tower-window { flex: 0 1 auto; min-height: 0; display: flex; position: relative; }
 .tower-floors {
@@ -1739,7 +1841,7 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  background: #2c3248;
+  background: var(--floor-gap);
 }
 .tower-floors::-webkit-scrollbar { display: none; }
 .tower-floor {
@@ -1750,8 +1852,8 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   width: 100%;
   height: var(--floor-height);
   padding: 0 0 0 84px;
-  background: linear-gradient(90deg, #04081877, transparent 26%, transparent 74%, #04081888), url('./assets/tower/wall.svg') 0 0 / 120px 64px;
-  color: #c4cad6;
+  background: var(--floor-shade), var(--img-wall) 0 0 / 120px 64px;
+  color: var(--floor-text);
   font-size: 24px;
   font-weight: bold;
   text-shadow: 0 2px 0 #0a0c12, 2px 0 0 #0a0c12, -2px 0 0 #0a0c12, 0 -2px 0 #0a0c12;
@@ -1766,7 +1868,7 @@ select.account-input { appearance: none; -webkit-appearance: none; }
     radial-gradient(circle at 25px 26px, #ffb04add 0, #ff9a2a55 28px, transparent 64px),
     radial-gradient(circle at calc(100% - 25px) 26px, #ffb04add 0, #ff9a2a55 28px, transparent 64px),
     linear-gradient(#a0602a77, #a0602a77),
-    url('./assets/tower/wall.svg') 0 0 / 120px 64px;
+    var(--img-wall) 0 0 / 120px 64px;
 }
 /* 塔の中がまだ上下に続いている印 */
 .tower-more {
@@ -1790,14 +1892,14 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   position: relative;
   height: 64px;
   margin: 0 -21px;
-  background: url('./assets/tower/base.svg') center / 312px 64px no-repeat;
+  background: var(--img-base) center / 312px 64px no-repeat;
 }
 .tower-base::before { /* 地面に落ちる影 */
   content: '';
   position: absolute;
   inset: auto -26px -12px;
   height: 34px;
-  background: radial-gradient(ellipse at center, #050c12e6 50%, transparent 71%);
+  background: radial-gradient(ellipse at center, var(--shadow) 50%, transparent 71%);
   z-index: -1;
 }
 .tower-base::after { /* 手前の草と小石 */
@@ -1805,7 +1907,7 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   position: absolute;
   inset: auto -12px -4px;
   height: 14px;
-  background: url('./assets/tower/tufts.svg') center / 336px 14px no-repeat;
+  background: var(--img-tufts) center / 336px 14px no-repeat;
 }
 
 /* 扉（左右2枚）。開くと、ランプのともった廊下が見える */
@@ -1830,7 +1932,7 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   position: absolute;
   inset: auto 6px -3px;
   height: 10px;
-  background: radial-gradient(ellipse at center, #050c12cc 45%, transparent 72%);
+  background: radial-gradient(ellipse at center, var(--shadow-foot) 45%, transparent 72%);
 }
 .lobby-member svg { position: relative; filter: none; }
 .lobby-member .pixel-sprite.variant { filter: drop-shadow(0 0 4px #ffffff66); }
@@ -1872,7 +1974,7 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   content: '';
   position: absolute;
   inset: -30px -12px -10px;
-  background: #1c2a30 url('./assets/tower/ground.svg') center top / 240px 120px repeat-x;
+  background: var(--ground) var(--img-ground) center top / 240px 120px repeat-x;
   z-index: -2; /* 塔の影と道（-1）より奥 */
 }
 .lobby-depart::after { /* 扉からボタンへ続く道 */
@@ -1883,11 +1985,11 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   width: 120px;
   height: 64px;
   margin-left: -60px;
-  background: url('./assets/tower/path.svg') center / 120px 64px no-repeat;
+  background: var(--img-path) center / 120px 64px no-repeat;
   z-index: -1;
 }
 .setup .start-btn { margin-top: 0; padding: 12px; }
-.setup .depart-note { margin-top: 6px; line-height: 1.4; color: #ffd0c0; }
+.setup .depart-note { margin-top: 6px; line-height: 1.4; color: var(--note); }
 
 /* 背の低い画面で最初の職業を選ぶ時：塔のてっぺんと土台をしまって、出発ボタンまで入れる */
 @media (max-height: 700px) {
@@ -1915,13 +2017,13 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   flex-shrink: 0;
   /* 画面全体の「角は丸めない」決まり（* { border-radius: 0 !important }）より強くして、アイコンだけは丸くする */
   border-radius: 50% !important;
-  border: 1px solid #8a9ac8;
+  border: 1px solid var(--ring);
   background: var(--panel2);
   overflow: hidden;
   line-height: 1;
 }
 .profile-icon.letter { color: var(--text); font-weight: bold; }
-.profile-icon.monster { background: #05060a; box-shadow: none; }
+.profile-icon.monster { background: var(--well); box-shadow: none; }
 .profile-icon.variant-rare { box-shadow: 0 0 8px #ffd94a99; }
 .profile-icon.variant-elder { box-shadow: 0 0 8px #c0304a99; }
 
@@ -2072,3 +2174,8 @@ select.account-input { appearance: none; -webkit-appearance: none; }
 /* 自己紹介の文字数 */
 .comment-count { text-align: right; font-size: 11px; color: var(--muted); }
 .comment-count.over { color: var(--danger); font-weight: bold; }
+
+/* ===== 昼だけの調整：明るい空の上に直接のる文字に、枠と同じ地を敷いて読めるようにする ===== */
+html[data-sky='day'] .bestiary-block-title { background: var(--panel); padding-top: 4px; padding-bottom: 4px; padding-right: 8px; }
+html[data-sky='day'] .lobby-first-hint { position: relative; background: var(--panel); box-shadow: 0 0 0 3px var(--panel); } /* 高さは変えない（出発ボタンが画面からはみ出さないように） */
+html[data-sky='day'] .enemy-hud { background: #143058b3; box-shadow: 0 0 0 6px #143058b3; } /* 敵の名前とHP（明るい石の壁の上） */

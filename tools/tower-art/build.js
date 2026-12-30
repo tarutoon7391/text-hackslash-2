@@ -14,9 +14,27 @@ function rng(seed) {
     return s / 2147483648
   }
 }
+// 昼の色（夜の色 → 昼の色）。形は同じで色だけかえて、名前に -day が付いた絵を作る
+const DAY = {
+  // 石の壁・土台・道
+  '#3d4359': '#8f93a2', '#434a61': '#979baa', '#494f68': '#a0a4b2', '#3f4660': '#9296a6', '#474c60': '#9c9eac', '#171b2a': '#555b70',
+  '#5a6078': '#a9adbb', '#8a91a8': '#d6d9e2',
+  '#4b516a': '#9599a8', '#525972': '#a0a4b3', '#474d65': '#8f93a3', '#4f566e': '#9a9eae', '#7c839b': '#cfd3de',
+  '#4d546b': '#a8a69e', '#565d75': '#b6b4ab', '#454b61': '#9a988f', '#767d95': '#d0cec6',
+  // 草と土
+  '#2c5a48': '#6cba4e', '#356a54': '#7cc858', '#24493c': '#4a9238', '#4a8468': '#a2e070', '#1f4036': '#57a342', '#295244': '#5fac48', '#193229': '#4a9238',
+  '#1c2a30': '#8a6a44', '#26373e': '#9c7c54', '#141f24': '#6e5234', '#33454c': '#b09068',
+  // 遠くの山
+  '#0e1838': '#86bcd8', '#121f42': '#62a588',
+}
+
 const pick = (r, list) => list[Math.floor(r() * list.length)]
 
-function save(name, w, h, rects) {
+function save(name, w, h, rects, day = false) {
+  if (day) save(name.replace('.svg', '-day.svg'), w, h, rects.map(([x, y, rw, rh, c]) => {
+    if (!DAY[c] && c !== '#1a0f0a') throw new Error(`昼の色が決まっていない: ${name} ${c}`)
+    return [x, y, rw, rh, DAY[c] || c]
+  }))
   // 同じ色の四角は1つの path にまとめる（ファイルを小さくする）
   const byColor = new Map()
   for (const [x, y, rw, rh, c] of rects) {
@@ -48,10 +66,10 @@ function bricks(w, h, ch, bw, seed, colors = STONE, x0 = 0, y0 = 0) {
 }
 
 // 壁（1階ぶん＝高さ64。横は120でくり返す）
-save('wall.svg', 120, 64, bricks(120, 64, 16, 30, 7))
+save('wall.svg', 120, 64, bricks(120, 64, 16, 30, 7), true)
 
 // てっぺんのでこぼこ（42でくり返す）
-save('battlement.svg', 42, 14, [[7, 0, 28, 14, '#5a6078'], [7, 0, 28, 3, '#8a91a8'], [0, 10, 42, 4, '#5a6078']])
+save('battlement.svg', 42, 14, [[7, 0, 28, 14, '#5a6078'], [7, 0, 28, 3, '#8a91a8'], [0, 10, 42, 4, '#5a6078']], true)
 
 // 土台：塔より横に張り出した大きな石の段と、入口の扉。一番下の段ほど広い
 {
@@ -74,7 +92,7 @@ save('battlement.svg', 42, 14, [[7, 0, 28, 14, '#5a6078'], [7, 0, 28, 3, '#8a91a
   }
   arch(30, 4, '#7c839b')
   arch(24, 10, '#1a0f0a')
-  save('base.svg', W, 64, out)
+  save('base.svg', W, 64, out, true)
 }
 
 // 扉（出発する時に開く。左右2枚と、開いた時に見える中）。土台の入口にぴったり重なる 44×52
@@ -121,7 +139,7 @@ save('battlement.svg', 42, 14, [[7, 0, 28, 14, '#5a6078'], [7, 0, 28, 3, '#8a91a
   for (const [x, w, h] of [[4, 18, 8], [22, 10, 5], [306, 20, 9], [294, 10, 5], [112, 12, 5], [212, 14, 6]]) {
     out.push([x, 14 - h, w, h, '#4d546b'], [x + 2, 14 - h, w - 4, 2, '#767d95'])
   }
-  save('tufts.svg', W, 14, out)
+  save('tufts.svg', W, 14, out, true)
 }
 
 // 地面：上が草、下が土（240でくり返す）
@@ -135,7 +153,7 @@ save('battlement.svg', 42, 14, [[7, 0, 28, 14, '#5a6078'], [7, 0, 28, 3, '#8a91a
   }
   for (let i = 0; i < 46; i++) out.push([Math.floor(r() * 39) * 6, 10 + Math.floor(r() * 13) * 2, 6, 2, pick(r, ['#2c5a48', '#295244', '#193229'])])
   for (let i = 0; i < 26; i++) out.push([Math.floor(r() * 38) * 6, 54 + Math.floor(r() * 30) * 2, pick(r, [6, 8, 12]), pick(r, [2, 4]), pick(r, ['#26373e', '#141f24', '#33454c'])])
-  save('ground.svg', W, 120, out)
+  save('ground.svg', W, 120, out, true)
 }
 
 // 扉から出発ボタンへ続く石の道（下ほど広い）
@@ -152,7 +170,7 @@ save('battlement.svg', 42, 14, [[7, 0, 28, 14, '#5a6078'], [7, 0, 28, 3, '#8a91a
       if (b > a) out.push([Math.round(a), y, Math.round(b - a), 6, pick(r, ['#4d546b', '#565d75', '#454b61'])])
     }
   }
-  save('path.svg', 120, 64, out)
+  save('path.svg', 120, 64, out, true)
 }
 
 // 遠くの山（480でくり返す）
@@ -167,7 +185,7 @@ save('battlement.svg', 42, 14, [[7, 0, 28, 14, '#5a6078'], [7, 0, 28, 3, '#8a91a
       out.push([x, 100 - h, 6, h, c])
     }
   }
-  save('hills.svg', 480, 100, out)
+  save('hills.svg', 480, 100, out, true)
 }
 
 // 星（240でくり返す）
@@ -177,6 +195,31 @@ save('battlement.svg', 42, 14, [[7, 0, 28, 14, '#5a6078'], [7, 0, 28, 3, '#8a91a
     const z = pick(r, [1, 1, 2, 2])
     return [Math.floor(r() * 236), Math.floor(r() * 236), z, z, pick(r, ['#ffffff', '#c8d8ff', '#8a9ac8'])]
   }))
+}
+
+// 昼の空の雲（240でくり返す）。1つの雲は、横長の四角を3段重ねた形
+{
+  const cloud = (x, y, k) => [
+    [x + 4 * k, y, 6 * k, 2 * k, '#ffffff'], [x + 2 * k, y + 2 * k, 13 * k, 2 * k, '#ffffff'], [x, y + 4 * k, 18 * k, 2 * k, '#f2f9ff'], [x + 2 * k, y + 6 * k, 14 * k, k, '#cfe6f6'],
+  ]
+  save('clouds.svg', 240, 240, [...cloud(18, 34, 4), ...cloud(142, 104, 3), ...cloud(56, 178, 3), ...cloud(168, 206, 2)])
+}
+
+// 太陽
+{
+  const out = []
+  const disc = (r, c) => { for (let y = -r; y < r; y += 2) { const half = Math.floor(Math.sqrt(r * r - (y + 1) ** 2) / 2) * 2; out.push([24 - half, 24 + y, half * 2, 2, c]) } }
+  disc(22, '#ffe27a'); disc(18, '#fff3b8'); disc(12, '#fffbe6')
+  save('sun.svg', 48, 48, out)
+}
+
+// 塔の中の窓（昼。外の空が見える。夜はここがランプになる）
+{
+  const out = []
+  const arch = (x, y, w, h, c) => { for (const [i, cut] of [[0, 6], [2, 4], [4, 2]]) out.push([x + cut, y + i, w - cut * 2, 2, c]); out.push([x, y + 6, w, h - 6, c]) }
+  arch(0, 0, 28, 44, '#cfd3de'); arch(4, 4, 20, 36, '#8fd0f6')
+  out.push([4, 28, 20, 12, '#c8ecfc'], [6, 20, 10, 3, '#ffffff'], [4, 23, 14, 3, '#ffffff'], [13, 4, 2, 36, '#6a7088'], [4, 20, 20, 2, '#6a7088'], [0, 40, 28, 4, '#a9adbb'])
+  save('window.svg', 28, 44, out)
 }
 
 // ランプ（選んだ階の両わき）
