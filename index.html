@@ -2,7 +2,7 @@
 <html lang="ja">
   <head>
     <meta charset="UTF-8" />
-    <!-- モバイルファースト：ズーム無効化はせず、safe-area対応のviewport -->
+    <!-- safe-area対応のviewport。ブラウザで開いた時の拡大縮小は止めない（止めるのはホーム画面から開いた時だけ。下の script） -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#060a1c" />
     <!-- ホーム画面に追加した時のアイコンと名前（画像は public/。作り方は tools/home-icon/make.py） -->
@@ -12,7 +12,19 @@
     <!-- iPhone のホーム画面から開いた時だけ印を付ける（navigator.standalone は iPhone/iPad だけにある）。
          一番上にかかる iOS 26 以降のぼかしを止める帯（#top-edge）を、その時だけ出すため -->
     <script>
-      if (window.navigator.standalone === true) document.documentElement.classList.add('home-app')
+      if (window.navigator.standalone === true) {
+        document.documentElement.classList.add('home-app')
+        // ホーム画面から開いた時は、指での拡大縮小（2本指・ダブルタップ）を止める。
+        // iPhone は viewport の指定だけでは止まらないことがあるので、つまむ動きも取り消す。
+        // ダブルタップは src/styles.css の touch-action で止める
+        document.querySelector('meta[name="viewport"]').setAttribute(
+          'content',
+          'width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover'
+        )
+        ;['gesturestart', 'gesturechange', 'gestureend'].forEach(function (name) {
+          document.addEventListener(name, function (ev) { ev.preventDefault() }, { passive: false })
+        })
+      }
     </script>
     <!-- 端末の時計で、全画面の色を昼（6時〜18時）と夜で切り替える。最初の表示から正しい色にするため、ここで印を付ける。
          色は src/styles.css の先頭。開いている間も時計を見て、時間になったら変わる。

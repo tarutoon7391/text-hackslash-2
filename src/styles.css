@@ -201,6 +201,10 @@ html, body {
 .home-app[data-sky='day'] #top-edge { background-color: #2f74b8; }
 .home-app #root { padding-top: var(--top-edge); }
 
+/* ホーム画面から開いた時は、2本指とダブルタップの拡大縮小をさせない（指でのスクロールだけ残す）。
+   全部の要素に付けるのは、触った要素の指定が効くため。viewport とつまむ動きの分は index.html */
+html.home-app, html.home-app * { touch-action: pan-x pan-y; }
+
 /* ===== アプリ全体シェル（メイン領域＋フッターナビの縦2段） ===== */
 .app-shell {
   height: 100%;

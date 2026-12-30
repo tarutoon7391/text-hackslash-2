@@ -90,5 +90,35 @@ console.log('====== 4. ホーム画面から開いた時の一番上（iOS 26 �
   check('ふだん（ブラウザ・Android）は帯を出さない', /#top-edge \{ display: none; \}/.test(css) && html.includes('navigator.standalone === true'))
 }
 
+// ============================================================
+console.log('====== 5. ホーム画面から開いた時だけ、拡大縮小を止める ======')
+{
+  const css = read('src/styles.css').toString('utf8')
+  const script = html.match(/<script>\s*(if \(window\.navigator\.standalone[\s\S]*?)<\/script>/)?.[1] || ''
+  // index.html の script を、ホーム画面から開いた時とブラウザの時の両方で動かしてみる
+  const open = (standalone) => {
+    const before = html.match(/<meta name="viewport" content="([^"]*)"/)[1]
+    const page = { viewport: before, before, classes: [], handlers: {} }
+    const document = {
+      documentElement: { classList: { add: (c) => page.classes.push(c) } },
+      querySelector: (q) => (q === 'meta[name="viewport"]' ? { setAttribute: (_, v) => { page.viewport = v } } : null),
+      addEventListener: (name, fn, opt) => { page.handlers[name] = { fn, opt } },
+    }
+    new Function('window', 'document', script)({ navigator: { standalone } }, document)
+    return page
+  }
+  const home = open(true)
+  const web = open(undefined)
+  check('ホーム画面：viewport で拡大縮小を止め、safe-area の指定は残る',
+    /maximum-scale=1\.0/.test(home.viewport) && /user-scalable=no/.test(home.viewport) && /viewport-fit=cover/.test(home.viewport) && /width=device-width/.test(home.viewport))
+  check('ホーム画面：つまむ動きを取り消す', ['gesturestart', 'gesturechange', 'gestureend'].every((n) => {
+    let stopped = false
+    home.handlers[n]?.fn({ preventDefault: () => { stopped = true } })
+    return stopped && home.handlers[n].opt.passive === false
+  }))
+  check('ホーム画面：指でのスクロールは残す', /html\.home-app, html\.home-app \* \{ touch-action: pan-x pan-y; \}/.test(css))
+  check('ブラウザ：何も変えない', web.viewport === web.before && !/user-scalable|maximum-scale/.test(web.before) && web.classes.length === 0 && Object.keys(web.handlers).length === 0)
+}
+
 console.log(`\n結果: ${passCount} 件成功 / ${failCount} 件失敗`)
 if (failCount > 0) process.exit(1)
