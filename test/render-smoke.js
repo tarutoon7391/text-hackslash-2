@@ -267,14 +267,40 @@ try {
     return render(React.createElement(WinBattleScreen, { battle, setBattle() {}, floor: 3, onWin() {}, onJoin() {}, onNext() {}, onLobby() {}, onOpenDictionary() {} }))
   }
   const wonDone = wonHtml({ ready: true, joinOffer: null, joinState: null })
-  check('勝ったあと：もらった物が全部テキストに出て、次の階とロビーのボタンが出る（「けっかへ」は無い）',
-    ['勝利！', '経験値を 16', 'Lv2 に上がった', '欠片', `${fireBook.name}の書`, weapons[0].name, '図鑑に登録'].every((x) => wonDone.includes(x)) && wonDone.includes('>4階へ進む<') && wonDone.includes('>ロビーに戻る<') && !wonDone.includes('けっかへ') && !wonDone.includes('>こうげき<'))
+  check('勝ったあと：もらった物が全部テキストに出て、ボタンは出ない（自動で次の階へ進む）',
+    ['勝利！', '経験値を 16', 'Lv2 に上がった', '欠片', `${fireBook.name}の書`, weapons[0].name, '図鑑に登録'].every((x) => wonDone.includes(x)) && !wonDone.includes('階へ進む') && !wonDone.includes('ロビーに戻る') && (wonDone.match(/<button[^>]*disabled/g) || []).length === 3)
   const wonTyping = wonHtml({ ready: false, joinOffer: null, joinState: null })
-  check('勝ったあと：テキストを流している間は、次へのボタンを出さず、コマンドは押せない', !wonTyping.includes('階へ進む') && (wonTyping.match(/<button[^>]*disabled/g) || []).length === 3)
+  check('勝ったあと：テキストを流している間は、コマンドは押せない', !wonTyping.includes('階へ進む') && (wonTyping.match(/<button[^>]*disabled/g) || []).length === 3)
   const wonOffer = wonHtml({ ready: true, joinOffer: mon, joinState: 'offer' }, { joinOffer: mon })
   check('勝ったあと：起き上がった敵がいれば、先に「仲間にする／見送る」を選ぶ',
     wonOffer.includes('>仲間にする<') && wonOffer.includes('>見送る<') && !wonOffer.includes('階へ進む') && wonOffer.includes('enemy-sprite risen'))
-  check('勝ったあと：返事をしたら次の階へ進める', wonHtml({ ready: true, joinOffer: mon, joinState: 'joined' }).includes('>4階へ進む<') && wonHtml({ ready: true, joinOffer: mon, joinState: 'declined' }).includes('enemy-sprite defeated'))
+  check('勝ったあと：返事をしたら、返事のボタンは消える', !wonHtml({ ready: true, joinOffer: mon, joinState: 'joined' }).includes('>仲間にする<') && wonHtml({ ready: true, joinOffer: mon, joinState: 'declined' }).includes('enemy-sprite defeated'))
+
+  check('勝った時のテキスト：新しく出発できる階が増えたら伝える', texts({ checkpoint: 6 }).some((x) => x.includes('6階 からも出発できる')) && !texts({}).some((x) => x.includes('出発できる')))
+
+  // 階の演出：戦う前に流れる。演出の間は敵を見せず、コマンドも押せない
+  const sceneHtml = (scene, floor = 11) => {
+    const battle = createWinBattle({ jobId: 'swordsman', weapon: weapons.find((w) => w.weaponType === 'sword') || weapons[0], enemyDef: enemyForWin({ floor }), seed: 1 })
+    return render(React.createElement(WinBattleScreen, { battle, setBattle() {}, floor, scene, jobId: 'swordsman', partner: mon, onWin() {}, onJoin() {}, onNext() {}, onLobby() {}, onOpenDictionary() {} }))
+  }
+  const entering = sceneHtml('enter')
+  check('階の演出：入った時は、階と属性を出して、敵とコマンドはまだ使えない',
+    entering.includes('floor-scene enter') && entering.includes('雷属性ゾーン') && entering.includes('enemy-stage play') && !entering.includes('が現れた') && (entering.match(/<button[^>]*disabled/g) || []).length === 3)
+  check('階の演出：次の階へ進む時は敵の枠の中だけ。属性は変わる階だけ、ボス階は知らせる',
+    sceneHtml('next', 12).includes('floor-scene next') && !sceneHtml('next', 12).includes('属性ゾーン') && sceneHtml('next', 16).includes('属性ゾーン') && sceneHtml('next', 15).includes('ボス階') && !sceneHtml('next', 12).includes('ボス階'))
+  check('階の演出：演出なしなら、すぐ戦える', !sceneHtml(null).includes('floor-scene') && sceneHtml(null).includes('が現れた') && !/<button[^>]*disabled/.test(sceneHtml(null)))
+  const { FLOOR_SCENE_MS, buildSceneParty, drawFloorScene } = await server.ssrLoadModule('/src/systems/floorScenes.js')
+  const sceneProblems = []
+  const reds = {}
+  for (const [w, h] of [[130, 266], [123, 100], [400, 260]]) for (const enter of [true, false]) for (const day of [true, false]) for (const floor of [1, 3, 4, 11, 12, 120]) for (const t of [0, 0.3, 0.5, 0.8, 1]) {
+    const bad = (...v) => { if (!v.every(Number.isFinite)) sceneProblems.push(`${w}x${h} t${t} 数字でない`) }
+    drawFloorScene({
+      rect(x, y, rw, rh, color, alpha = 1) { bad(x, y, rw, rh, alpha); if (!/^#[0-9a-f]{6}$/i.test(color)) sceneProblems.push(`色 ${color}`); if (['#cc4038', '#a02c30', '#8e2c34', '#5c1a24'].includes(color)) reds[floor] = true },
+    }, { t, w, h, enter, floor, day, color: '#ffd94a', ...buildSceneParty({ jobId: 'mage', partner: floor === 3 ? null : mon }) })
+  }
+  check('階の演出：大きさ・昼夜・階・仲間のありなしで正しく描ける', sceneProblems.length === 0 && FLOOR_SCENE_MS.enter > 0 && FLOOR_SCENE_MS.next > 0, sceneProblems.slice(0, 3).join(' / '))
+
+  check('階の演出：ボスの階（5階ごと）の部屋は赤い', reds[4] && reds[11] && reds[120])
 
   // ============================================================
   console.log('\n====== 5. 図鑑 ======')
