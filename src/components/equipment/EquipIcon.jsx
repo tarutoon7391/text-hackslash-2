@@ -2,6 +2,7 @@
 // 絵が無い装備（無属性の初期装備）は今までどおり武器種・部位の絵文字アイコンを出す
 import { getEquipIcon, EQUIP_ICON_SIZE } from '../../data/equipIcons.js'
 import { WEAPON_TYPES } from '../../data/weaponTypes.js'
+import { iconizeText } from '../../pixel-jsx/iconize.js'
 
 // 絵文字アイコン（文字列）。ログなど文字で出す所と、絵が無い装備で使う
 export const itemIcon = (item) => (item.slot === 'weapon' ? WEAPON_TYPES[item.weaponType].icon : item.icon)
@@ -29,7 +30,8 @@ function getRects(icon) {
 // size：1辺の大きさ（'1em' なら文字と同じ高さ）。16マスなので 32px だと1マス=2pxで一番きれいに出る
 export default function EquipIcon({ item, size = '1em' }) {
   const icon = getEquipIcon(item)
-  if (!icon) return itemIcon(item)
+  // 絵が無い装備：今までの絵文字アイコン。部品が文字列をそのまま返すと自動の差し替え（src/pixel-jsx）を通らないので、ここで差し替える
+  if (!icon) return iconizeText(itemIcon(item))
   return (
     <svg
       className="pixel-icon"

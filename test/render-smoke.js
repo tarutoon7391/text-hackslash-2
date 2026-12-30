@@ -97,6 +97,14 @@ try {
   check('4スロットが表示される',
     ['武器', '防具', 'アクセ1', 'アクセ2'].every((label) => eqHtml.includes(label)))
   check('ステータス合計が表示される', eqHtml.includes('装備込み') && eqHtml.includes('会心'))
+  // 装備アイコン：落ちた装備は種類・属性・レア度ごとのドット絵、無属性の初期装備は今までの絵文字アイコン
+  const rawList = renderToString(React.createElement(EquipmentWrapper, { initialTab: 'weapon' })).split('class="equip-list"')[1]
+  const dropWeapons = items.filter((it) => it.slot === 'weapon' && it.element)
+  check('落ちた武器のマスは、種類・属性ごとのドット絵で出る',
+    dropWeapons.length > 0 && dropWeapons.every((it) => rawList.includes(`data-equip="${it.weaponType}-${it.element}-`))
+    && (rawList.match(/data-equip="/g) || []).length === dropWeapons.length)
+  check('ドット絵は16マスを32pxで出す', /<svg class="pixel-icon" viewBox="0 0 16 16" width="32" height="32"[^>]*data-equip="/.test(rawList))
+  check('無属性の初期装備は今までのアイコンのまま', (rawList.match(/<svg class="pixel-icon" viewBox="0 0 12 12"/g) || []).length >= 6)
   check('種別タブが表示される', eqHtml.includes('武器（') && eqHtml.includes('防具（') && eqHtml.includes('アクセ（'))
   check('合成素材（欠片）の所持数が表示される', eqHtml.includes('合成素材') && eqHtml.includes('ランク1 ×5'))
   check('装備の一覧は小さなマスで並び、職業で使えない武器は薄くなる',
