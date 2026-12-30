@@ -4,9 +4,9 @@
 //   s：{ t, w, h, enter（入る時か）, floor, color（属性の色）, day（昼か）, hero, partner（後ろ姿の四角形の並び。いなければ null） }
 // 1マス＝画面の3pxくらいの粗いドットで描く（ほかのドット絵とそろえる）
 import { ELEMENT_COLORS } from '../data/colorPalette.js'
-import { JOB_BACK_COLORS, JOB_BACK_SPRITES } from '../data/jobBacks.js'
 import { buildSpritePalette, buildSpriteRuns, getBackSprite, getSpriteAccent, resolveSpriteKey } from '../data/enemySprites.js'
 import { isBossFloor } from './dungeonState.js'
+import { buildHeroLook, cellsToRuns, HERO_SIZE } from './heroLook.js'
 
 const NIGHT = { stone: ['#494f68', '#434a61', '#3d4359'], gap: '#1c2136', dark: '#05060a', lift: '#6a4428', edge: '#6a748e', flame: '#ffb04a', sky: '#0c1434', room: '#232a44', roomLit: '#5a5668', boss: '#5c1a24', bossLit: '#a02c30', bossEdge: '#ff5a4a' }
 const DAY = { stone: ['#8790a8', '#7f88a1', '#768099'], gap: '#4c5878', dark: '#0c1c38', lift: '#9a6838', edge: '#a0abc4', flame: '#ffd06a', sky: '#5aa4dc', room: '#47587c', roomLit: '#a59c94', boss: '#8e2c34', bossLit: '#cc4038', bossEdge: '#ff8a70' }
@@ -140,9 +140,11 @@ export function drawFloorScene(paint, s) {
 }
 
 // 演出に出す2人の後ろ姿（塔の前に立つ絵と同じ物）
-export function buildSceneParty({ jobId, partner = null }) {
+// gear：付けている装備 {weapon, armor, accessory1, accessory2}。主人公の絵に映る（systems/heroLook.js）。武器やアクセは 24×24 の枠の外にはみ出す
+export function buildSceneParty({ jobId, partner = null, gear = null }) {
   const color = (runs, palette) => runs.map((r) => ({ x: r.x, y: r.y, width: r.width, color: palette[r.ch] }))
-  const hero = { size: 24, runs: color(buildSpriteRuns(JOB_BACK_SPRITES[jobId] || JOB_BACK_SPRITES.swordsman), JOB_BACK_COLORS) }
+  const look = buildHeroLook({ jobId, gear })
+  const hero = { size: HERO_SIZE, runs: cellsToRuns([...look.cells, ...look.gems]) }
   if (!partner) return { hero, partner: null }
   const key = resolveSpriteKey({ sprite: partner.sprite, isBoss: partner.isBoss })
   const rows = getBackSprite(key)

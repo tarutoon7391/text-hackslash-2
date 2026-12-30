@@ -11,6 +11,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { JOBS } from '../data/jobs.js'
 import { WEAPON_TYPES } from '../data/weaponTypes.js'
+import { equippedGear } from '../systems/heroLook.js'
 import JobPicker from './common/JobPicker.jsx'
 import PlayerBar from './common/PlayerBar.jsx'
 import CheckpointSelector from './dungeon/CheckpointSelector.jsx'
@@ -26,6 +27,8 @@ export default function SetupScreen({ onDepart, checkpoints, items, equipment, j
   const itemsById = useMemo(() => Object.fromEntries(items.map((it) => [it.id, it])), [items])
   const jobProgress = jobLevels[jobId] || { level: 1, exp: 0 }
   const weapon = itemsById[equipment.slots.weapon] || null
+  // 塔の前に立つ後ろ姿に映す、付けている装備
+  const gear = useMemo(() => equippedGear(equipment.slots, itemsById), [equipment.slots, itemsById])
   // 装備後に職業を変えて、装備中の武器が使えない組み合わせになった場合は出発を止める
   const jobBlocked = Boolean(weapon) && !job.equipableWeaponTypes.includes(weapon.weaponType)
   // 初めて遊ぶ時（まだ何も装備したことがない）は、ここで最初の職業を選んでもらう
@@ -70,7 +73,7 @@ export default function SetupScreen({ onDepart, checkpoints, items, equipment, j
       <CheckpointSelector checkpoints={checkpoints} selected={startFloor} onSelect={setStartFloor} />
 
       <div className="lobby-depart">
-        <LobbyParty jobId={jobId} partner={partner} />
+        <LobbyParty jobId={jobId} partner={partner} gear={gear} />
         <button
           className="start-btn"
           disabled={!weapon || jobBlocked}

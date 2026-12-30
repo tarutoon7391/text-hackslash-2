@@ -9,11 +9,11 @@ import { FLOOR_SCENE_MS, buildSceneParty, drawFloorScene } from '../../systems/f
 
 const DOT = 3 // 1マスの大きさ（px）
 
-export default function FloorScene({ mode, floor, jobId, partner = null, onDone }) {
+export default function FloorScene({ mode, floor, jobId, partner = null, gear = null, onDone }) {
   const canvasRef = useRef(null)
   const doneRef = useRef(onDone)
   doneRef.current = onDone
-  const party = useMemo(() => buildSceneParty({ jobId, partner }), [jobId, partner])
+  const party = useMemo(() => buildSceneParty({ jobId, partner, gear }), [jobId, partner, gear])
   const element = floorToZoneElement(floor)
   const enter = mode === 'enter'
   const boss = isBossFloor(floor)

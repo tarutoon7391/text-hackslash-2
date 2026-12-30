@@ -21,6 +21,7 @@
     "smoke:home-icon": "node test/home-icon-smoke.js",
     "smoke:profile-icon": "node test/profile-icon-smoke.js",
     "smoke:equip-icon": "node test/equip-icon-smoke.js",
+    "smoke:hero-look": "node test/hero-look-smoke.js",
     "check:sprites": "node tools/enemy-art/check.js",
     "sheet": "node tools/enemy-art/sheet.js",
     "sheet:review": "node tools/enemy-art/sheet.js --review --samples",

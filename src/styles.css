@@ -2046,6 +2046,10 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   background: radial-gradient(ellipse at center, var(--shadow-foot) 45%, transparent 72%);
 }
 .lobby-member svg { position: relative; filter: none; }
+.lobby-member .job-back { overflow: visible; } /* 付けている武器やアクセは、24×24 の枠の外にはみ出して描く */
+.job-back-gems { animation: gemFloat 1.6s steps(2, end) infinite; } /* アクセの宝石は、1マスぶん上下にふわふわ動く */
+@keyframes gemFloat { 50% { transform: translateY(-1px); } }
+@media (prefers-reduced-motion: reduce) { .job-back-gems { animation: none; } }
 .lobby-member .pixel-sprite.variant { filter: drop-shadow(0 0 4px #ffffff66); }
 .with-partner .hero { left: -54px; }
 .with-partner .partner { left: 6px; }

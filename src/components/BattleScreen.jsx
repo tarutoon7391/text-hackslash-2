@@ -100,8 +100,8 @@ function EffectIcons({ combatant, onAilmentTap }) {
 
 // onWin(battle)：勝った時に1回だけ呼ぶ。ごほうびを受け取り、流すテキスト {lines, joinOffer} を返してもらう
 // onJoin(monster)：「仲間にする」を選んだ／onNext：次の階へ（自動で呼ぶ）／onLobby：ロビーへ（敗北・逃走）
-// scene：始まる前の演出（'enter'｜'next'｜null＝演出なし）／jobId・partner：演出に出す2人／paused：用語辞典を開いているなど、進むのを待つ時
-export default function BattleScreen({ battle, setBattle, floor = null, scene = null, jobId = null, partner = null, paused = false, onWin, onJoin, onNext, onLobby, onOpenDictionary }) {
+// scene：始まる前の演出（'enter'｜'next'｜null＝演出なし）／jobId・partner：演出に出す2人／gear：主人公の絵に映す、付けている装備／paused：用語辞典を開いているなど、進むのを待つ時
+export default function BattleScreen({ battle, setBattle, floor = null, scene = null, jobId = null, partner = null, gear = null, paused = false, onWin, onJoin, onNext, onLobby, onOpenDictionary }) {
   const [showLog, setShowLog] = useState(false)
   // 演出の進み具合：'play'＝流している（敵はまだ見せない）→ 'appear'＝敵が出てくる。演出なしなら null
   const [intro, setIntro] = useState(() => (scene && floor != null ? (reducedMotion() ? 'appear' : 'play') : null))
@@ -440,13 +440,13 @@ export default function BattleScreen({ battle, setBattle, floor = null, scene = 
 
   return (
     <div className="battle">
-      {waiting && scene === 'enter' && <FloorScene mode="enter" floor={floor} jobId={jobId} partner={partner} onDone={() => setIntro('appear')} />}
+      {waiting && scene === 'enter' && <FloorScene mode="enter" floor={floor} jobId={jobId} partner={partner} gear={gear} onDone={() => setIntro('appear')} />}
       {/* 敵情報 */}
       <div
         className={`enemy-panel panel ${activeActor === 'enemy' ? 'acting' : ''} ${enemyTargetable ? 'targetable' : ''} ${shakes.enemy ? 'shake' : ''}`}
         onClick={onEnemyTap}
       >
-        {waiting && scene === 'next' && <FloorScene mode="next" floor={floor} jobId={jobId} partner={partner} onDone={() => setIntro('appear')} />}
+        {waiting && scene === 'next' && <FloorScene mode="next" floor={floor} jobId={jobId} partner={partner} gear={gear} onDone={() => setIntro('appear')} />}
         {/* 今いる階（色はその階の属性） */}
         {floor != null && <span className="battle-floor" style={{ color: ELEMENT_COLORS[floorToZoneElement(floor)] }}>{floor}階</span>}
         <StatusEffectShake color={seShakes.enemy}>

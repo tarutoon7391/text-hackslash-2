@@ -25,6 +25,7 @@ import { createBattle } from './systems/battleEngine.js'
 import { useDungeonState, isBossFloor } from './systems/dungeonState.js'
 import { useInventoryState } from './systems/inventoryState.js'
 import { useEquipmentState } from './systems/equipmentState.js'
+import { equippedGear } from './systems/heroLook.js'
 import { useProgressState, enemyExpFor } from './systems/progressState.js'
 import { useMonsterState, createMonsterFromEnemy, rollJoin, buildAllyForBattle } from './systems/monsterState.js'
 import { usePersistentState } from './systems/saveStorage.js'
@@ -78,6 +79,8 @@ export default function App() {
   // アカウント（登録・ログイン・セーブの同期）。探索中は勝手にセーブを入れ替えない
   const account = useAccount({ canReload: atBase })
   const itemsById = useMemo(() => Object.fromEntries(inventory.items.map((it) => [it.id, it])), [inventory.items])
+  // 階の演出の主人公に映す、付けている装備
+  const gear = useMemo(() => equippedGear(equipment.slots, itemsById), [equipment.slots, itemsById])
   const jobLevel = progress.jobLevels[jobId]?.level || 1
 
   // 新規プレイ（インベントリが空の状態でアプリを開いた）なら初期装備一式を配る
@@ -305,6 +308,7 @@ export default function App() {
             scene={encounter.scene}
             jobId={jobId}
             partner={battle.ally ? monsterBox.partyMonster : null}
+            gear={gear}
             paused={showDictionary}
             onWin={receiveWin}
             onJoin={acceptJoin}

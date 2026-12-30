@@ -6,7 +6,7 @@ import { ALL_SPECIES } from '../../src/data/enemySpecies.js'
 import { ENEMY_SPRITES } from '../../src/data/enemySprites.js'
 import { makeBack } from './auto.js'
 import { HAND, OPS } from './draw.js'
-import { JOB_BACKS, JOB_COLORS } from './jobs.js'
+import { JOB_BACKS, JOB_BACK_CLOTH, JOB_BACK_HANDS, JOB_BACK_WEAPON, JOB_COLORS } from './jobs.js'
 
 // 絵のまわりに輪郭（o）を付ける
 function outline(g) {
@@ -47,10 +47,18 @@ ${list(out)}
 }
 `)
 
-const jobs = Object.fromEntries(Object.entries(JOB_BACKS).map(([id, rects]) => {
+const drawJob = (rects) => {
   const g = Array.from({ length: 24 }, () => Array(24).fill('.'))
   for (const [x, y, w, h, c] of rects) for (let b = y; b < y + h; b++) for (let a = x; a < x + w; a++) g[b][a] = c
-  return [id, outline(g)]
+  return outline(g)
+}
+const jobs = Object.fromEntries(Object.entries(JOB_BACKS).map(([id, rects]) => [id, drawJob(rects)]))
+// 素手の後ろ姿：描き込みの武器（JOB_BACK_WEAPON）の四角だけ抜いて描く。付けている武器の絵を持たせる時に使う
+const same = (a, b) => a.every((v, i) => v === b[i])
+const bare = Object.fromEntries(Object.entries(JOB_BACKS).map(([id, rects]) => {
+  const weapon = JOB_BACK_WEAPON[id] || []
+  for (const w of weapon) if (!rects.some((r) => same(r, w))) throw new Error(`${id}：武器の四角 ${JSON.stringify(w)} が絵の中に無い`)
+  return [id, drawJob(rects.filter((r) => !weapon.some((w) => same(r, w))))]
 }))
 fs.writeFileSync(new URL('../../src/data/jobBacks.js', import.meta.url), `// 職業の後ろ姿（塔の前に立つ時の絵）。tools/back-art/build.js が作るので、ここは直接直さない（もとは tools/back-art/jobs.js）
 export const JOB_BACK_COLORS = ${JSON.stringify(JOB_COLORS)}
@@ -58,5 +66,16 @@ export const JOB_BACK_COLORS = ${JSON.stringify(JOB_COLORS)}
 export const JOB_BACK_SPRITES = {
 ${list(jobs)}
 }
+
+// 素手の後ろ姿（描き込みの武器を抜いた絵）。付けている武器の絵を持たせる時に使う（src/systems/heroLook.js）
+export const JOB_BACK_BARE_SPRITES = {
+${list(bare)}
+}
+
+// 武器を持つ手：x, y＝柄を合わせるマス／side＝武器が体のどちら側に出るか（1＝右、-1＝左）
+export const JOB_BACK_HANDS = ${JSON.stringify(JOB_BACK_HANDS)}
+
+// 服の色の文字 [明るい方, 影]：鎧を付けると、ここが鎧の属性の色になる
+export const JOB_BACK_CLOTH = ${JSON.stringify(JOB_BACK_CLOTH)}
 `)
 console.log(`モンスター ${Object.keys(out).length}・職業 ${Object.keys(jobs).length}`)
