@@ -44,6 +44,9 @@
   --img-ground: url('./assets/tower/ground.svg');
   --img-path: url('./assets/tower/path.svg');
   --img-hills: url('./assets/tower/hills.svg');
+  --img-meadow: url('./assets/tower/meadow.svg');
+  --img-meadow-edge: url('./assets/tower/meadow-edge.svg');
+  --img-meadow-tuft: url('./assets/tower/meadow-tuft.svg');
   /* 一覧などの画面のうしろの空（星は文字のじゃまにならないよう暗くする） */
   --night: linear-gradient(#070c20b3, #0c1534b3), url('./assets/tower/stars.svg'), linear-gradient(#060a1c, #14204a);
   /* ダンジョンタブの空 */
@@ -111,6 +114,9 @@ html[data-sky='day'] {
   --img-ground: url('./assets/tower/ground-day.svg');
   --img-path: url('./assets/tower/path-day.svg');
   --img-hills: url('./assets/tower/hills-day.svg');
+  --img-meadow: url('./assets/tower/meadow-day.svg');
+  --img-meadow-edge: url('./assets/tower/meadow-edge-day.svg');
+  --img-meadow-tuft: url('./assets/tower/meadow-tuft-day.svg');
   --night: linear-gradient(#2563a4d9, #2d6cacd9), url('./assets/tower/clouds.svg'), linear-gradient(#2f74b8, #5aa4dc);
   --sky: url('./assets/tower/sun.svg') calc(100% - 18px) 104px / 48px 48px no-repeat, url('./assets/tower/clouds.svg') 0 96px, linear-gradient(#2f74b8, #6cb4e8 60%, #b4e0f8);
   --floor-shade: linear-gradient(90deg, #1a305066, transparent 22%, transparent 78%, #1a305077);
@@ -1503,29 +1509,82 @@ button:disabled { opacity: 0.4; cursor: default; }
 
 /* ===== 仲間にする ===== */
 .cmd-sub { display: block; font-size: 9px; font-weight: normal; color: var(--muted); }
-.monster-card {
+/* 仲間の画面：上が空と遠くの山、下が草むら。仲間は草むらに並んで立つ */
+.meadow { display: flex; flex-direction: column; padding: 0; }
+.monster-full { font-size: 11px; font-weight: bold; color: var(--lamp); border: 1px solid var(--lamp); padding: 1px 6px; }
+.meadow-sky {
+  flex: 0 0 26%;
+  min-height: 92px;
   display: flex;
+  flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 10px;
-  padding: 8px 10px;
-  background: var(--panel);
-  border: 1px solid var(--line);
+  padding: 0 16px;
+  text-align: center;
+  background: var(--img-hills) 50% 100% repeat-x;
 }
-.monster-sprite { line-height: 0; flex-shrink: 0; }
-.monster-info { flex: 1; min-width: 0; }
-.monster-name { font-size: 14px; font-weight: bold; }
-.monster-release { display: flex; flex-direction: column; gap: 4px; }
-.monster-release-btn, .monster-release .quick-equip-btn { flex: 0 0 auto; padding: 0 10px; font-size: 11px; }
-.monster-release-btn { border-color: var(--line); color: var(--muted); }
-.quick-equip-btn.release-yes { border-color: var(--danger); color: var(--danger); }
+.meadow.crowded .meadow-sky { flex-basis: 104px; } /* 8体からは4列になるので、空をせまくする */
+.meadow.empty .meadow-sky { flex-basis: 48%; padding-bottom: 72px; }
+.meadow-title { font-size: 28px; font-weight: bold; line-height: 1.4; }
+.meadow-text { font-size: 19px; line-height: 1.7; }
+.meadow-field {
+  position: relative;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 10px;
+  padding: 12px 8px;
+  background: var(--img-meadow) 50% 0;
+}
+.meadow-field::before { content: ''; position: absolute; left: 0; right: 0; top: -11px; height: 12px; background: var(--img-meadow-edge) 50% 0; }
+.meadow.empty .meadow-field { justify-content: flex-start; }
+.meadow.empty .meadow-row { margin-top: -56px; }
+.meadow-row { position: relative; display: flex; justify-content: center; gap: 4px; }
+.meadow-monster {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 116px;
+  max-width: 180px;
+  padding: 0 0 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.meadow-sprite { position: relative; line-height: 0; }
+/* 足もとの影と、足もとにかかる草 */
+.meadow-sprite::before { content: ''; position: absolute; left: 18%; right: 18%; bottom: -2px; height: 7px; border-radius: 50%; background: var(--shadow-foot); }
+.meadow-sprite::after { content: ''; position: absolute; left: 50%; bottom: -4px; width: 64px; height: 12px; margin-left: -32px; background: var(--img-meadow-tuft); }
+.meadow-sprite .pixel-sprite { position: relative; animation: meadowHop 3s steps(1, end) var(--hop, 0s) infinite; }
+@keyframes meadowHop { 0%, 86%, 93%, 100% { transform: translateY(0); } 89%, 96% { transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .meadow-sprite .pixel-sprite { animation: none; } }
+.meadow-tags { position: absolute; top: -11px; left: 0; right: 0; z-index: 1; display: flex; justify-content: center; gap: 4px; }
+.meadow-tags > * { margin: 0; padding: 2px 5px; font-size: 10px; line-height: 1.2; }
+.meadow-tags > .enemy-tier-tag:not(.variant-rare) { background: var(--panel); }
+.meadow-name, .meadow-level { max-width: 100%; padding: 1px 6px; background: var(--panel); font-size: 12px; line-height: 1.4; white-space: nowrap; }
+.meadow-name { position: relative; margin-top: 5px; font-weight: bold; border-top: 2px solid var(--elem-color, var(--line)); }
+.meadow-level { color: var(--accent); font-size: 11px; padding-top: 0; }
+.meadow-monster.in-party .meadow-name, .meadow-monster.in-party .meadow-level { background: var(--lamp); color: #1a1500; }
+
+/* 仲間をタップした時の詳細 */
+.monster-pop { max-width: 340px; padding: 16px; gap: 10px; text-align: center; }
+.monster-pop-sprite { line-height: 0; }
+.monster-pop-name { font-size: 18px; font-weight: bold; }
+.monster-level { color: var(--accent); font-size: 14px; }
+.monster-pop-meta { font-size: 12px; color: var(--muted); }
+.monster-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.monster-stat { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 12px; background: var(--inset); font-size: 13px; color: var(--muted); }
+.monster-stat b { font-size: 18px; color: var(--text); }
+.monster-pop-ask { font-size: 14px; font-weight: bold; color: var(--danger); }
+.monster-pop-actions { display: flex; gap: 8px; }
+.monster-pop-actions .equip-action-btn { flex: 1 1 0; width: auto; min-height: 48px; }
+.monster-pop-actions .monster-release { flex: 0 0 88px; color: var(--muted); }
+.equip-action-btn.release-yes { border-color: var(--danger); color: var(--danger); }
 
 /* ===== 一緒に戦う仲間 ===== */
 .ally-panel.down { opacity: 0.45; }
 .ally-hp-label { margin-top: 6px; }
-.monster-actions { display: flex; flex-direction: column; gap: 4px; }
-.monster-actions .quick-equip-btn { flex: 0 0 auto; min-height: 36px; padding: 0 10px; font-size: 11px; }
-.monster-card.in-party { background: var(--lamp-bg); }
-.monster-level { color: var(--accent); font-size: 12px; }
 
 /* ===== 自分と仲間のパネルを左右に並べる =====
    仲間がいる時だけ2列（自分と仲間で幅は均等）。パネルが狭くなるぶんHP/MPバーも短くなる。
@@ -2232,9 +2291,12 @@ html[data-sky='day'] .enemy-hud { background: #143058b3; box-shadow: 0 0 0 6px #
 
   .equip-detail .equip-header, .equip-detail-body { padding-left: max(16px, calc(50% - 380px)); padding-right: max(16px, calc(50% - 380px)); }
 
-  /* 仲間は横に2体、図鑑は1段に8種（5階ぶんがちょうど1段）、辞典は横に3つ */
-  .monster-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .monster-list > .monster-card { margin: 0; }
+  /* 仲間は草むらに横5体ずつ、図鑑は1段に8種（5階ぶんがちょうど1段）、辞典は横に3つ */
+  .equip-body.meadow { padding-left: 0; padding-right: 0; } /* 草むらは画面のはしまで */
+  .meadow-field { padding-left: var(--side); padding-right: var(--side); }
+  .meadow:not(.empty) .meadow-field { flex-flow: row wrap; justify-content: center; align-content: space-evenly; align-items: flex-end; }
+  .meadow:not(.empty) .meadow-row { display: contents; }
+  .meadow:not(.empty) .meadow-monster { flex: 0 0 auto; width: 19%; max-width: none; }
   .bestiary-grid { grid-template-columns: repeat(8, 1fr); }
   .bestiary-header { flex-direction: row; align-items: center; gap: 32px; }
   .bestiary-header > * { flex: 1 1 0; min-width: 0; }

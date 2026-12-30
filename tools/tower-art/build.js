@@ -26,6 +26,8 @@ const DAY = {
   '#1c2a30': '#8a6a44', '#26373e': '#9c7c54', '#141f24': '#6e5234', '#33454c': '#b09068',
   // 遠くの山
   '#0e1838': '#86bcd8', '#121f42': '#62a588',
+  // 草むらの花
+  '#7a86a8': '#ffffff', '#8a7a4a': '#ffe28a',
 }
 
 const pick = (r, list) => list[Math.floor(r() * list.length)]
@@ -154,6 +156,41 @@ save('battlement.svg', 42, 14, [[7, 0, 28, 14, '#5a6078'], [7, 0, 28, 3, '#8a91a
   for (let i = 0; i < 46; i++) out.push([Math.floor(r() * 39) * 6, 10 + Math.floor(r() * 13) * 2, 6, 2, pick(r, ['#2c5a48', '#295244', '#193229'])])
   for (let i = 0; i < 26; i++) out.push([Math.floor(r() * 38) * 6, 54 + Math.floor(r() * 30) * 2, pick(r, [6, 8, 12]), pick(r, [2, 4]), pick(r, ['#26373e', '#141f24', '#33454c'])])
   save('ground.svg', W, 120, out, true)
+}
+
+// 仲間の画面の草むら（240×120 をたてにも横にもくり返す）と、草むらの奥のふち、足もとの草
+{
+  const r = rng(21)
+  const W = 240
+  const H = 120
+  const out = [[0, 0, W, H, '#1f4036']]
+  for (let i = 0; i < 70; i++) out.push([Math.floor(r() * 39) * 6, Math.floor(r() * 59) * 2, 6, 2, pick(r, ['#295244', '#295244', '#193229'])])
+  // 葉が3本の草。はしで切れないように、少し内がわに置く
+  for (let i = 0; i < 15; i++) {
+    const x = 4 + Math.floor(r() * 55) * 4
+    const y = 8 + Math.floor(r() * 26) * 4
+    const c = pick(r, ['#2c5a48', '#356a54'])
+    out.push([x, y, 2, 6, c], [x + 4, y - 4, 2, 10, c], [x + 8, y, 2, 6, c], [x + 4, y - 4, 2, 2, '#4a8468'])
+  }
+  for (const [x, y, c] of [[34, 26, '#7a86a8'], [168, 14, '#8a7a4a'], [98, 70, '#7a86a8'], [214, 88, '#7a86a8'], [20, 98, '#8a7a4a']]) {
+    out.push([x, y - 2, 2, 6, c], [x - 2, y, 6, 2, c], [x, y + 4, 2, 4, '#2c5a48'])
+  }
+  save('meadow.svg', W, H, out, true)
+
+  const edge = []
+  for (let x = 0; x < W; x += 4) {
+    const h = pick(r, [4, 6, 6, 8, 10])
+    edge.push([x, 12 - h, 4, h, pick(r, ['#1f4036', '#2c5a48'])])
+  }
+  save('meadow-edge.svg', W, 12, edge, true)
+
+  const tuft = []
+  for (let x = 0; x < 64; x += 4) {
+    const h = pick(r, [4, 6, 8, 10])
+    tuft.push([x, 12 - h, 4, h, pick(r, ['#2c5a48', '#356a54'])])
+    if (h > 6) tuft.push([x, 12 - h, 2, 2, '#4a8468'])
+  }
+  save('meadow-tuft.svg', 64, 12, tuft, true)
 }
 
 // 扉から出発ボタンへ続く石の道（下ほど広い）

@@ -180,13 +180,18 @@ try {
   const { default: MonsterScreen } = await server.ssrLoadModule('/src/pages/MonsterScreen.jsx')
   const { default: ActionMenu } = await server.ssrLoadModule('/src/components/battle/ActionMenu.jsx')
   const mon = { id: 'm1', name: '火の魔獣', element: 'fire', floor: 3, isBoss: false, sprite: null, stats: { hp: 73, atk: 8, def: 7, spd: 10 }, level: 1, exp: 0, recruitedAt: 1 }
-  const monHtml = render(React.createElement(MonsterScreen, { monsters: [mon], partyId: 'm1', onToggleParty: () => {}, onRelease: () => {}, onBack: () => {} }))
+  const monField = render(React.createElement(MonsterScreen, { monsters: [mon], partyId: 'm1', onToggleParty: () => {}, onRelease: () => {} }))
+  const monHtml = render(React.createElement(MonsterScreen, { monsters: [mon], partyId: 'm1', initialOpenId: 'm1', onToggleParty: () => {}, onRelease: () => {} }))
+  check('仲間は草むらに名前とレベルだけで並び、くわしい強さはタップするまで出ない', monField.includes('meadow-monster in-party') && monField.includes('火の魔獣') && monField.includes('Lv1') && monField.includes('同行中') && !monField.includes('monster-pop') && !monField.includes('HP'))
+  check('仲間がいる時は、説明の文を出さない', !monField.includes('敵を倒すと') && !monField.includes('equip-hint') && !monField.includes('まだ仲間がいない'))
   check('連れていく仲間に「同行中」と出る', monHtml.includes('同行中') && monHtml.includes('外す') && monHtml.includes('Lv1'))
   const fullHtml = render(React.createElement(MonsterScreen, { monsters: Array.from({ length: 10 }, (_, i) => ({ ...mon, id: `m${i}` })), partyId: null, onToggleParty: () => {}, onRelease: () => {}, onBack: () => {} }))
-  check('10体で満員の案内が出る', fullHtml.includes('仲間モンスター（10/10）') && fullHtml.includes('仲間が満員'))
-  check('仲間一覧が描画できる', monHtml.includes('仲間モンスター（1/10）') && monHtml.includes('火の魔獣') && monHtml.includes('3階で仲間に') && monHtml.includes('HP73'))
-  check('仲間ゼロでも描画できる',
-    render(React.createElement(MonsterScreen, { monsters: [], onRelease: () => {}, onBack: () => {} })).includes('まだ仲間がいない'))
+  check('10体で「満員」と出る。10体とも草むらに並ぶ', fullHtml.includes('仲間モンスター（10/10）') && fullHtml.includes('>満員<') && (fullHtml.match(/<button class="meadow-monster/g) || []).length === 10 && (fullHtml.match(/meadow-row/g) || []).length === 4 && !monField.includes('満員'))
+  check('仲間一覧が描画できる', monHtml.includes('仲間モンスター（1/10）') && monHtml.includes('火の魔獣') && monHtml.includes('3階で仲間に') && /<span>HP<\/span><b>73<\/b>/.test(monHtml))
+  check('仲間ゼロの時だけ、草むらに1匹と大きい説明が出る', (() => {
+    const html = render(React.createElement(MonsterScreen, { monsters: [], onRelease: () => {} }))
+    return html.includes('まだ仲間がいない') && html.includes('敵を倒すと、たまに') && (html.match(/pixel-sprite/g) || []).length === 1 && !html.includes('<button')
+  })())
   const menuHtml = render(React.createElement(ActionMenu, { disabled: false, onAttack() {}, onSkills() {}, onEscape() {} }))
   check('戦闘コマンドは3つ（仲間にするは無い）', (menuHtml.match(/<button/g) || []).length === 3 && !menuHtml.includes('仲間にする'))
   check('勝った時のテキスト：起き上がった敵の名前とステータスが出る', (() => {
