@@ -4,9 +4,10 @@
 // 3. 同じ装備はいつも同じ絵、3つの絵が全部出ること
 // 4. 古いセーブの装備（絵文字の icon を持つだけ）と、無属性の初期装備の扱い
 // 5. プロフィールに控えた装備（id なし）が、元の装備と同じ絵を出すこと
+// 6. 画面に出す名前（絵ごとの名前）。セーブに入っている名前は書き換えない
 import {
   EQUIP_ICONS, EQUIP_ICON_KINDS, EQUIP_ICON_KEYS, EQUIP_ICON_SIZE, EQUIP_ICON_LOOKS, EQUIP_ICON_RARITIES,
-  equipIconKind, equipIconLook, equipIconPalette, getEquipIcon,
+  EQUIP_ICON_NAMES, equipIconKind, equipIconLook, equipIconPalette, equipName, getEquipIcon,
 } from '../src/data/equipIcons.js'
 import { ELEMENT_IDS } from '../src/data/elements.js'
 import { RARITIES } from '../src/data/rarities.js'
@@ -16,6 +17,8 @@ import { createStarterEquipment } from '../src/data/starterEquipment.js'
 import { generateDrops } from '../src/systems/lootSystem.js'
 import { createSeededRng } from '../src/systems/weaponGenerator.js'
 import { cleanProfile } from '../src/systems/profileData.js'
+import { buildWinLines } from '../src/systems/battleReport.js'
+import { buildSkillPool } from '../src/systems/fusionSystem.js'
 
 let passCount = 0
 let failCount = 0
@@ -101,6 +104,37 @@ check('控えた装備も、元の装備と同じ絵を出す', shown && getEqui
 const again = cleanProfile(JSON.parse(JSON.stringify(profile))).equipment?.weapon
 check('控えを読み直しても同じ絵のまま', again && getEquipIcon(again)?.index === first.index)
 check('おかしな look は通さない', equipIconLook({ look: 7, id: 'a' }) === equipIconLook({ id: 'a' }) && equipIconLook({ look: '1' }) === equipIconLook({}))
+
+console.log('--- 6. 画面に出す名前 ---')
+const allNames = []
+const badNames = []
+for (const kind of EQUIP_ICON_KINDS) {
+  for (const element of ELEMENT_IDS) {
+    const list = EQUIP_ICON_NAMES[kind]?.[element] || []
+    if (list.length !== perElement) badNames.push(`${kind}/${element}: ${list.length}個`)
+    list.forEach((name, i) => {
+      if (typeof name !== 'string' || !name.trim() || Array.from(name).length > 8) badNames.push(`${kind}/${element}/${i + 1}: ${name}`)
+      allNames.push(name)
+    })
+  }
+}
+check('名前は絵と同じ810個、空や長すぎる名前なし（8文字まで）', allNames.length === 810 && badNames.length === 0, badNames.slice(0, 5).join('、'))
+check('810個の名前に同じ物が無い', new Set(allNames).size === allNames.length)
+check('落ちた装備は、その絵の名前で出る', equipName(sample) === EQUIP_ICON_NAMES.sword.fire[first.index] && first.name === equipName(sample))
+check('セーブに入っている名前は書き換えない', sample.name === '火の剣')
+check('古いセーブの装備も、絵と同じ決め方で新しい名前になる', equipName(oldSave) === EQUIP_ICON_NAMES.armor.water[getEquipIcon(oldSave).index] && oldSave.name === '水の鎧')
+check('強化（+値）しても名前は変わらない', equipName({ ...sample, plus: 9 }) === equipName(sample))
+check('無属性の初期装備は元の名前のまま', createStarterEquipment().every((it) => equipName(it) === it.name))
+const ringItem = { id: 'it_r1', slot: 'accessory', name: '光の指輪', element: 'light', rarity: 'legendary' }
+const amuletItem = { ...ringItem, name: '光のお守り' }
+check('指輪とお守りは、それぞれの名前の一覧から引く',
+  EQUIP_ICON_NAMES.ring.light.includes(equipName(ringItem)) && EQUIP_ICON_NAMES.amulet.light.includes(equipName(amuletItem)))
+check('プロフィールに控えた装備も、元の装備と同じ名前で出る', equipName(shown) === equipName(sample) && equipName(again) === equipName(sample))
+check('知らない値でも落ちない（名前）', equipName(null) === '' && equipName({}) === '' && equipName({ slot: 'armor', name: 'なぞの鎧', element: 'fire', rarity: 'mythic' }) === 'なぞの鎧')
+const lootLine = buildWinLines({ jobName: '剣士', exp: 1, levelBefore: 1, levelAfter: 1, item: { ...sample, skills: [], enchants: [], atk: 20 } }).find((l) => l.text.includes('を拾った'))
+check('拾った時のテキストも新しい名前', Boolean(lootLine) && lootLine.text.includes(equipName(sample)) && !lootLine.text.includes('火の剣'), lootLine?.text)
+const pool = buildSkillPool({ ...sample, skills: [{ skillId: 'x', plus: 0 }] }, [])
+check('合成の「どの装備のスキルか」も新しい名前', pool[0]?.sourceName === equipName(sample))
 
 console.log(`\n結果: ${passCount} passed, ${failCount} failed`)
 if (failCount > 0) process.exit(1)

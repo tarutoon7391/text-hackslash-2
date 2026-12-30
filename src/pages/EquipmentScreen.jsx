@@ -30,6 +30,7 @@ import SkillChipList from '../components/common/SkillChipList.jsx'
 import EnchantChipList from '../components/common/EnchantChipList.jsx'
 import FusionScreen from '../components/equipment/FusionScreen.jsx'
 import EquipCell, { displayName } from '../components/equipment/EquipCell.jsx'
+import { equipName } from '../data/equipIcons.js'
 import EquipIcon from '../components/equipment/EquipIcon.jsx'
 import JobPicker, { jobWeaponNames } from '../components/common/JobPicker.jsx'
 import { expToNextLevel } from '../systems/progressState.js'
@@ -123,7 +124,7 @@ export default function EquipmentScreen({
   const equipTo = (slotKey, item) => {
     const error = equipment.equip({ jobId, slotKey, item })
     if (error) showToast(`🚫 ${error}`, true)
-    else showToast(`${item.name}を装備した`)
+    else showToast(`${equipName(item)}を装備した`)
     return !error
   }
 

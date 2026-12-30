@@ -13,6 +13,7 @@ import { EQUIP_SLOTS } from '../systems/equipmentState.js'
 import { buildPlayerStats, getItemStats } from '../systems/playerStats.js'
 import { cleanProfile, commentOrDefault } from '../systems/profileData.js'
 import { rankingIcon } from '../systems/rankingRecord.js'
+import { equipName } from '../data/equipIcons.js'
 import EnchantChipList from '../components/common/EnchantChipList.jsx'
 import EquipIcon from '../components/equipment/EquipIcon.jsx'
 import ProfileIcon from '../components/common/ProfileIcon.jsx'
@@ -32,7 +33,7 @@ function EquipCard({ label, item, level, onOpenDictionary }) {
     <div className="profile-equip">
       <div className="equip-slot-label">{label}</div>
       <div className="weapon-head">
-        <span><EquipIcon item={item} size="1.5em" /> {item.name}{item.plus > 0 ? ` +${item.plus}` : ''}</span>
+        <span><EquipIcon item={item} size="1.5em" /> {equipName(item)}{item.plus > 0 ? ` +${item.plus}` : ''}</span>
         <span className="weapon-rarity" style={{ color: rarity.color }}>{rarity.name}</span>
       </div>
       <div className="weapon-meta">{getElementDef(item.element).icon} {statLine(item, level)}</div>
