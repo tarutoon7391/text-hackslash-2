@@ -988,6 +988,9 @@ button:disabled { opacity: 0.4; cursor: default; }
   background: var(--lamp);
 }
 .equip-cell-plus { position: absolute; top: 3px; right: 4px; font-size: 10px; font-weight: bold; color: var(--special); }
+/* 装備中でない物に付ける控えめな印（他＝ほかの職業が着ている、S＝セットに入っている） */
+.equip-cell-mark.other { color: var(--text); background: var(--panel2); box-shadow: inset 0 0 0 1px var(--edge); }
+.equip-usage { color: var(--accent); }
 /* 何も付けていない枠 */
 .equip-cell.empty { border: 1px dashed var(--edge); font-size: 11px; font-weight: bold; color: var(--muted); }
 .equip-badge {
@@ -1064,6 +1067,32 @@ button:disabled { opacity: 0.4; cursor: default; }
 .equip-pop > .compare-list { flex: 1 1 0; min-height: 72px; overflow-y: auto; overscroll-behavior: contain; }
 /* 長押しで文字の選択や画像のメニューが出ないようにする */
 .equip-cell { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+/* セット：今の装備の下に、番号5つを横に並べる（点線＝空き、実線＝登録済み、ランプ色＝今着ている） */
+.equip-sets { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.equip-sets-label { flex: 0 0 auto; font-size: 10px; font-weight: bold; letter-spacing: 1px; color: var(--accent); }
+.equip-set-chip {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: var(--panel);
+  border: 1px dashed var(--edge);
+  font-weight: bold;
+  color: var(--muted);
+}
+.equip-set-chip.filled { border-style: solid; color: var(--text); }
+.equip-set-chip.worn { border-color: var(--lamp); background: var(--lamp-bg); color: var(--lamp); }
+.equip-set-num { font-size: 14px; }
+.equip-set-icon { font-size: 18px; line-height: 1; }
+.equip-set-plus { font-size: 11px; }
+/* セットのポップアップ：中身の4つは、PCでも横4つのまま */
+.equip-pop .set-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.set-note { font-size: 11px; line-height: 1.5; color: var(--muted); text-align: center; }
+.equip-cell.empty.lost { border-color: var(--danger); font-size: 18px; color: var(--danger); }
 
 /* 装備・抽出・移植のアクションボタン */
 .equip-actions, .frame-actions { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
@@ -1469,6 +1498,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .fusion .shard-row { margin-bottom: 4px; }
 .fusion .equip-grid .equip-cell.picked { border-color: var(--danger); box-shadow: inset 0 0 0 2px var(--danger); }
 .fusion .equip-grid .equip-cell-mark { background: var(--danger); }
+.fusion .equip-grid .equip-cell-mark.other { background: var(--panel2); }
 
 .shard-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
 .shard-name { flex: 1; font-size: 12px; }

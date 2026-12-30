@@ -98,10 +98,12 @@ export default function App() {
 
   // 職業選択（フェーズ3パート3）
   // 初回（まだ何も装備したことがない）：その職業の初期武器＋初期防具を自動装備
-  // 転職：防具・アクセはそのまま。武器のみ互換性チェック（装備不可なら空にする）
+  // 転職：装備は職業ごとに覚えている。前の職業の装備をしまって、その職業で最後に着ていた装備に戻す
+  //   （初めてなる職業は、防具・アクセをそのまま引き継ぐ。武器は使える時だけ引き継ぎ、使えなければ空）
   const selectJob = (id) => {
+    // 同じ職業を選び直した時も呼ぶ（初めて遊ぶ時、最初から選ばれている剣士を選んでも初期装備が付くように。2回目以降は何も変わらない）
+    equipment.applyJobChange({ prevJobId: jobId, jobId: id, items: inventory.items })
     setJobId(id)
-    equipment.applyJobChange({ jobId: id, items: inventory.items })
   }
 
   // ロビーから出発（武器は装備スロットのものをSetupScreen経由で受け取る）

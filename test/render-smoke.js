@@ -113,6 +113,48 @@ try {
   check('職業レベルが表示される', eqHtml.includes('剣士 Lv3'))
   check('初期装備（無属性）が描画できる', eqHtml.includes('なめし革の剣') && eqHtml.includes('equip-cell elem-none'))
 
+  // --- 職業ごとの装備の記憶とセット ---
+  check('セットの番号5つが、今の装備と合成素材の間に並ぶ（最初は全部空き）',
+    ['equip-pinned', 'equip-sets', '合成素材'].map((t) => closedHtml.indexOf(t)).every((n, i, a) => n > 0 && (i === 0 || n > a[i - 1]))
+    && (closedHtml.match(/class="equip-set-chip"/g) || []).length === 5 && (closedHtml.match(/aria-label="セット\d：空き"/g) || []).length === 5)
+  check('職業の欄に、装備は職業ごとに覚えていると出る', closedHtml.includes('装備は職業ごとに覚えていて') && !closedHtml.includes('防具とアクセはそのまま'))
+  const { findItemUsage } = await server.ssrLoadModule('/src/systems/equipmentState.js')
+  const staff = items.find((it) => it.name === '木の杖').id
+  const greatsword = items.find((it) => it.name === '木の大剣').id
+  const armorId = items.find((it) => it.slot === 'armor' && it.id === 'starter_armor').id
+  const none = { weapon: null, armor: null, accessory1: null, accessory2: null }
+  const wornSlots = { ...none, weapon: tanned, armor: armorId }
+  const savedSets = { swordsman: [{ slots: wornSlots }, { slots: { ...none, weapon: greatsword } }, { slots: { ...none, weapon: 'gone-item', armor: armorId } }, null, null] }
+  const savedByJob = { mage: { ...none, weapon: staff, armor: armorId } }
+  function SetWrapper(props) {
+    const equipment = {
+      ...useEquipmentState(), slots: wornSlots, hasEquippedBefore: true, sets: savedSets, byJob: savedByJob,
+      equippedSlotOf: (id) => Object.keys(wornSlots).find((k) => wornSlots[k] === id) || null,
+      usageOf: (itemId, currentJobId) => findItemUsage({ itemId, byJob: savedByJob, sets: savedSets, currentJobId }),
+    }
+    return React.createElement(EquipmentScreen, {
+      jobId: 'swordsman', jobLevel: 3, ...props, items, equipment, shards: {},
+      onSpendShards: () => {}, onRemoveItems: () => {}, onUpdateItem: () => {}, onOpenDictionary: () => {},
+    })
+  }
+  const setsHtml = render(React.createElement(SetWrapper, { initialTab: 'weapon' }))
+  check('セットの番号：今着ているセット・登録済み・空きが見分けられる',
+    setsHtml.includes('aria-label="セット1：今の装備"') && setsHtml.includes('equip-set-chip filled worn')
+    && (setsHtml.match(/aria-label="セット\d：登録済み"/g) || []).length === 2 && (setsHtml.match(/aria-label="セット\d：空き"/g) || []).length === 2)
+  check('一覧のマス：ほかの職業が着ている物に「他」、セットだけに入っている物に「S」の印',
+    /equip-cell-mark other">他</.test(setsHtml) && /equip-cell-mark other">S</.test(setsHtml))
+  const setPop = (index) => render(React.createElement(SetWrapper, { initialPopups: [{ type: 'set', index }] }))
+  check('セット（今着ている物）：中身が出て、着替えるは押せない',
+    setPop(0).includes('剣士のセット1') && setPop(0).includes('equip-pop set') && /disabled=""[^>]*>今この装備/.test(setPop(0)) && setPop(0).includes('武器：なめし革の剣'))
+  check('セット（別の装備）：着替えた時のステータスの差と「このセットに着替える」が出る',
+    setPop(1).includes('このセットに着替える') && !/disabled=""[^>]*>このセットに着替える/.test(setPop(1)) && setPop(1).includes('武器：木の大剣')
+    && setPop(1).includes('compare-table') && setPop(1).includes('今の装備で上書き') && setPop(1).includes('消す'))
+  check('セット（登録した物が無くなっている）：✕の枠と注意が出る', setPop(2).includes('equip-cell empty lost') && setPop(2).includes('無くなっている'))
+  check('セット（空き）：今の装備を登録できる', setPop(3).includes('まだ登録していない') && setPop(3).includes('今の装備を登録する') && !setPop(3).includes('着替える'))
+  const usedHtml = render(React.createElement(SetWrapper, { initialPopups: [{ type: 'detail', itemId: staff, slotKey: null }] }))
+  check('装備の詳細に、ほかで使っている所が出る', usedHtml.includes('ほかで使っている所：魔導士の装備'))
+  check('どこでも使っていない装備の詳細には出ない', !detailHtml.includes('ほかで使っている所'))
+
   // 所持ゼロでも落ちない
   function EmptyWrapper() {
     const equipment = useEquipmentState()

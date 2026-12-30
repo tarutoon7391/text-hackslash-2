@@ -2,11 +2,14 @@
 // 拠点から開き、職業の選択・所持している全装備の確認・4スロットへの付け替え・合成（+値の強化と
 // スキル/エンチャントの引き継ぎ）を行う
 // 職業はここで選ぶ（ダンジョンタブは出発に関わる最低限だけにしてある。初めて遊ぶ時の最初の1回だけはダンジョンタブで選ぶ）
-// 並び：職業 → ステータス → 今の装備4つ → 合成素材 → スキルの書 → 持っている装備
+// 並び：職業 → ステータス → 今の装備4つ → セット → 合成素材 → スキルの書 → 持っている装備
 //   今の装備の4つだけは、スクロールしても画面の上に残る（職業とステータスは引っ込む）
+// 装備は職業ごとに覚えている（職業を変えると、その職業で最後に着ていた装備に戻る）
+// セット：今の職業で5つまで。番号を押すと、中身と「着替える」「今の装備を登録」が中央に出る
 // 詳しい中身は画面を切り替えず、中央からふくらむポップアップで出す（外をタッチすると、いちばん上の1枚だけ閉じる）
 //   持っている装備をタップ → その装備の詳細
 //   今の装備をタップ       → 今と変更後の比較。下の一覧を短く押すと右に入り、長押しするとその装備の詳細が重なる
+//   セットの番号をタップ   → そのセットの中身と、着替えた時のステータスの変化
 //   （比較の一覧には、今の職業でそのスロットに装備できる物だけを出す。ほかの職業用の物は「持っている装備」にある）
 // 一覧はスクロール可（本質的に一覧性が必要な部分＝GDD 3番の例外）
 // 一覧は横4つの小さなマス（種類の絵・レア度の枠色・+値・主なステータスだけ）。今の装備も同じマスで出す
@@ -18,7 +21,7 @@ import { getElementDef, getElementLabel } from '../data/elements.js'
 import { RARITIES } from '../data/rarities.js'
 import { PROGRESSION_CONFIG } from '../data/progressionConfig.js'
 import { ALL_SKILLS_BY_ID } from '../data/skills_elemental.js'
-import { EQUIP_SLOTS, EQUIP_SLOTS_BY_KEY, listEquippableItems } from '../systems/equipmentState.js'
+import { EQUIP_SLOTS, EQUIP_SLOTS_BY_KEY, listEquippableItems, setsOf, isSetWorn, resolveSlots } from '../systems/equipmentState.js'
 import { buildPlayerStats, getItemStats } from '../systems/playerStats.js'
 import { fuse, skillSlotCount, enchantSlotCount, expToNextPlus } from '../systems/fusionSystem.js'
 import { previewSkillBook, applySkillBook } from '../systems/skillBook.js'
@@ -73,6 +76,7 @@ export default function EquipmentScreen({
   //                                        view を付けると見るだけ（合成から開いた時。付け替えなどのボタンを出さない）
   //   { type: 'fusion', itemId }           itemId をベースにした合成
   //   { type: 'compare', slotKey, nextId } 今の装備と変更後の比較。nextId は右に入れた装備
+  //   { type: 'set', index }               今の職業のセット（index＝0〜4）の中身と、着替え・登録・消す
   const [popups, setPopups] = useState(initialPopups)
   const tabsRef = useRef(null)
   const bodyRef = useRef(null)
@@ -81,6 +85,7 @@ export default function EquipmentScreen({
   const [compareFilter, setCompareFilter] = useState(null)     // 比較の一覧のほうの絞り込み・並び（下の一覧とは別に持つ）
   const [compareOrder, setCompareOrder] = useState('desc')
   const [replacingBook, setReplacingBook] = useState(null)     // 入れ替える枠を選んでいる途中のスキルの書（スキルID）
+  const [setConfirm, setSetConfirm] = useState(null)           // セットの「上書き」「消す」の確かめ中（'save' | 'delete' | null）
   const [toast, setToast] = useState(null)                     // {msg, isError}
   const toastTimer = useRef(null)
   const press = useRef({ timer: null, x: 0, y: 0, fired: false }) // 長押しの途中の状態
@@ -91,6 +96,18 @@ export default function EquipmentScreen({
   // 表示するステータスは戦闘で使われる値そのもの（職業レベル・装備・+値・エンチャント込み）
   const totalStats = buildPlayerStats({ jobId, level: jobLevel, slots: equipment.slots, itemsById })
   const tabItems = items.filter((it) => it.slot === tab)
+  const jobSets = setsOf(equipment.sets, jobId) // 今の職業のセット5つ（空きは null）
+  // その装備を使っている所（今の職業が着ている分は除く）：ほかの職業の装備・セット
+  const usageOf = (itemId) => (equipment.usageOf ? equipment.usageOf(itemId, jobId) : [])
+  const usageText = (usage) => [
+    ...usage.filter((u) => u.type === 'job').map((u) => `${JOBS[u.jobId].name}の装備`),
+    ...usage.filter((u) => u.type === 'set').map((u) => `${JOBS[u.jobId].name}のセット${u.index + 1}`),
+  ].join('・')
+  // マスに付ける印（他＝ほかの職業が着ている、S＝セットに入っている。どこでも使っていなければ null）
+  const usageMark = (itemId) => {
+    const usage = usageOf(itemId)
+    return usage.some((u) => u.type === 'job') ? '他' : usage.length > 0 ? 'S' : null
+  }
   // 絞り込み・並べ替え：上がるステータスを選ぶと、そのステータスが上がる装備だけを上がり幅順に並べる
   const visibleItems = filterAndSortItems(tabItems, { statKey: filterStat, order: sortOrder })
 
@@ -129,11 +146,38 @@ export default function EquipmentScreen({
     setCompareOrder('desc')
     setPopups((list) => [...list, { type: 'compare', slotKey, nextId: null }])
   }
+  const openSet = (index) => {
+    setSetConfirm(null)
+    setPopups((list) => [...list, { type: 'set', index }])
+  }
   // 比較の右に入れる装備を変える（同じ物をもう一度押すと空に戻る）
   const chooseNext = (itemId) =>
     setPopups((list) => list.map((pop, i) => (i === list.length - 1 ? { ...pop, nextId: pop.nextId === itemId ? null : itemId } : pop)))
-  const closeTop = () => { setReplacingBook(null); setPopups((list) => list.slice(0, -1)) }
-  const closeAll = () => { setReplacingBook(null); setPopups([]) }
+  const closeTop = () => { setReplacingBook(null); setSetConfirm(null); setPopups((list) => list.slice(0, -1)) }
+  const closeAll = () => { setReplacingBook(null); setSetConfirm(null); setPopups([]) }
+
+  // ===== セット =====
+
+  // セットに着替える（登録した物が無くなっていた枠は、今の装備のままになる）
+  const wearSet = (index) => {
+    const result = equipment.applySet({ jobId, index, items })
+    if (!result) return
+    closeAll()
+    showToast(result.missing.length > 0
+      ? `セット${index + 1}に着替えた（無くなった装備の枠は今のまま）`
+      : `セット${index + 1}に着替えた`)
+  }
+  // 今の装備をセットに登録する（登録済みの番号なら上書き）
+  const registerSet = (index) => {
+    equipment.saveSet({ jobId, index })
+    setSetConfirm(null)
+    showToast(`今の装備をセット${index + 1}に登録した`)
+  }
+  const removeSet = (index) => {
+    equipment.deleteSet({ jobId, index })
+    closeAll()
+    showToast(`セット${index + 1}を消した`)
+  }
 
   // PCのキーボード：Escでも一番手前の1枚を閉じる
   useEffect(() => {
@@ -267,14 +311,17 @@ export default function EquipmentScreen({
   }
 
   // 装備のマス。枠の色＝レア度、数字の色＝属性、E＝装備中、薄い＝今の職業では装備できない
+  // 装備中でない物には、ほかで使っていれば小さい印を付ける（他＝ほかの職業が着ている、S＝セットに入っている）
   const renderCell = (item, { statKey = null, picked = false, label = '', handlers }) => {
     const equipped = Boolean(equipment.equippedSlotOf(item.id))
+    const mark = equipped ? 'E' : usageMark(item.id)
     return (
       <EquipCell
         key={item.id}
         item={item}
         stat={cellStat(item, statKey)}
-        mark={equipped ? 'E' : null}
+        mark={mark}
+        markKind={mark && !equipped ? 'other' : null}
         equipped={equipped}
         picked={picked}
         blocked={item.slot === 'weapon' && !job.equipableWeaponTypes.includes(item.weaponType)}
@@ -357,6 +404,9 @@ export default function EquipmentScreen({
               <div className="depart-note fusion-cap-note">
                 ⚠️ {job.name}はLv{jobLevel}なので、効果が出ているのは +{jobLevel} ぶんまで
               </div>
+            )}
+            {usageOf(item.id).length > 0 && (
+              <div className="loot-meta equip-usage">ほかで使っている所：{usageText(usageOf(item.id))}</div>
             )}
           </div>
 
@@ -569,12 +619,108 @@ export default function EquipmentScreen({
     )
   }
 
+  // セット（ポップアップの中身）：中身の4つ、着替えた時のステータスの変化、着替える・登録・消す
+  // 空きの番号なら、今の装備をそのまま登録できる
+  const renderSet = ({ index }) => {
+    const set = jobSets[index]
+    const title = <div className="compare-title">{job.name}のセット{index + 1}</div>
+    // 4つのマス（slots の中身を並べる。持っていない物・空の枠は点線のマス）
+    const cells = (slots) => (
+      <div className="equip-grid set-grid">
+        {EQUIP_SLOTS.map((slotDef) => {
+          const item = itemsById[slots[slotDef.key]]
+          return item ? (
+            <Fragment key={slotDef.key}>
+              {renderCell(item, { label: `${slotDef.name}：`, handlers: { onClick: () => openDetail(item.id, null, true) } })}
+            </Fragment>
+          ) : (
+            <div key={slotDef.key} className={`equip-cell empty${slots[slotDef.key] ? ' lost' : ''}`} aria-label={`${slotDef.name}：${slots[slotDef.key] ? '無くなった' : 'なし'}`}>
+              {slots[slotDef.key] ? '✕' : slotDef.name}
+            </div>
+          )
+        })}
+      </div>
+    )
+    if (!set) {
+      return (
+        <>
+          {title}
+          <div className="set-note">まだ登録していない。今の装備をこの番号に登録できる</div>
+          {cells(equipment.slots)}
+          <div className="compare-actions">
+            <button className="equip-action-btn change" onClick={() => registerSet(index)}>今の装備を登録する</button>
+          </div>
+        </>
+      )
+    }
+    const worn = isSetWorn({ set, slots: equipment.slots, items })
+    // 着替えたあとの装備（登録した物が無くなっていた枠は、今の装備のまま）
+    const after = resolveSlots({ wanted: set.slots, fallback: equipment.slots, jobId, items })
+    const afterStats = buildPlayerStats({ jobId, level: jobLevel, slots: after.slots, itemsById })
+    return (
+      <>
+        {title}
+        {cells(set.slots)}
+        {after.missing.length > 0 && (
+          <div className="depart-note">⚠️ 登録した装備が{after.missing.length}つ無くなっている（✕の枠）。着替えても、その枠は今の装備のまま</div>
+        )}
+        <div className="compare-table">
+          {COMPARE_STATS.map(({ key, label, unit = '' }) => {
+            const diff = afterStats[key] - totalStats[key]
+            return (
+              <div key={key} className="compare-row">
+                <span className="compare-label">{label}</span>
+                <span>{totalStats[key]}{unit}</span>
+                <span className="compare-to">→</span>
+                <b>{afterStats[key]}{unit}</b>
+                <span className={`compare-diff${diff > 0 ? ' up' : diff < 0 ? ' down' : ''}`}>
+                  {diff > 0 ? `+${diff}` : diff < 0 ? `−${-diff}` : '±0'}
+                </span>
+              </div>
+            )
+          })}
+        </div>
+        {setConfirm && (
+          <div className="depart-note">
+            {setConfirm === 'save' ? `セット${index + 1}の中身を、今の装備に入れ替える` : `セット${index + 1}を消す（装備そのものは無くならない）`}
+          </div>
+        )}
+        {!setConfirm ? (
+          <>
+            <div className="compare-actions">
+              <button className="equip-action-btn change" disabled={worn} onClick={() => wearSet(index)}>
+                {worn ? '今この装備' : 'このセットに着替える'}
+              </button>
+            </div>
+            <div className="compare-actions">
+              <button className="equip-action-btn" disabled={worn} onClick={() => setSetConfirm('save')}>今の装備で上書き</button>
+              <button className="equip-action-btn compare-remove" onClick={() => setSetConfirm('delete')}>消す</button>
+            </div>
+          </>
+        ) : (
+          <div className="compare-actions">
+            <button
+              className={`equip-action-btn ${setConfirm === 'delete' ? 'fusion-run' : 'change'}`}
+              onClick={() => (setConfirm === 'save' ? registerSet(index) : removeSet(index))}
+            >
+              {setConfirm === 'save' ? '上書きする' : '消す'}
+            </button>
+            <button className="equip-action-btn compare-remove" onClick={() => setSetConfirm(null)}>やめる</button>
+          </div>
+        )}
+      </>
+    )
+  }
+
   // ポップアップ1枚。中央からふくらんで出て、外をタッチするとその1枚だけ閉じる
   // （外を押し始めて外で離した時だけ。長押しで開いた直後に指を離しても閉じない）
   const renderPopup = (pop, index) => {
     const item = pop.itemId ? itemsById[pop.itemId] : null
-    if (pop.type !== 'compare' && !item) return null // もう持っていない装備
-    const name = { detail: () => `${displayName(item)}の詳細`, fusion: () => `${displayName(item)}の合成`, compare: () => `${EQUIP_SLOTS_BY_KEY[pop.slotKey].name}の変更` }[pop.type]()
+    if (pop.type !== 'compare' && pop.type !== 'set' && !item) return null // もう持っていない装備
+    const name = {
+      detail: () => `${displayName(item)}の詳細`, fusion: () => `${displayName(item)}の合成`,
+      compare: () => `${EQUIP_SLOTS_BY_KEY[pop.slotKey].name}の変更`, set: () => `${job.name}のセット${pop.index + 1}`,
+    }[pop.type]()
     return (
       <div
         key={index}
@@ -594,6 +740,7 @@ export default function EquipmentScreen({
         >
           {pop.type === 'detail' && renderDetail(item, pop.slotKey ? EQUIP_SLOTS_BY_KEY[pop.slotKey] : null, pop.view)}
           {pop.type === 'compare' && renderCompare(pop)}
+          {pop.type === 'set' && renderSet(pop)}
           {pop.type === 'fusion' && (
             <FusionScreen
               base={item}
@@ -603,6 +750,8 @@ export default function EquipmentScreen({
               onConfirm={(choice) => doFusion(item, choice)}
               onOpenDetail={(id) => openDetail(id, null, true)}
               longPress={longPress}
+              usedText={(id) => usageText(usageOf(id))}
+              usedMark={usageMark}
             />
           )}
         </div>
@@ -619,13 +768,13 @@ export default function EquipmentScreen({
       <div className="equip-body equip-home" ref={bodyRef}>
         {/* PCの広い画面では、この下の2つのまとまりを左右に並べる（スマホでは上から順に続く） */}
         <div className="equip-side">
-        {/* 職業を選ぶ（転職しても防具・アクセはそのまま。今の武器がその職業で使えない時だけ、武器が外れる） */}
+        {/* 職業を選ぶ（装備は職業ごとに覚えている。初めてなる職業は防具・アクセを引き継ぎ、今の武器が使えない時だけ武器が空になる） */}
         {jobLevels && onSelectJob && (
           <>
             <h2 className="section-label equip-job-label">職業</h2>
             <JobPicker jobId={jobId} jobLevels={jobLevels} onSelectJob={onSelectJob} compact />
             <div className="equip-hint">
-              {job.name}が使える武器：{jobWeaponNames(job)}。職業を変えても防具とアクセはそのまま
+              {job.name}が使える武器：{jobWeaponNames(job)}。装備は職業ごとに覚えていて、職業を変えるとその職業の装備に戻る
             </div>
             {!equipment.slots.weapon && equipment.hasEquippedBefore && (
               <div className="depart-note equip-job-note">⚠️ 武器が未装備。下の「武器」の枠を押して、{job.name}が使える武器を選ぼう</div>
@@ -657,6 +806,26 @@ export default function EquipmentScreen({
               )
             })}
           </div>
+        </div>
+
+        {/* セット：今の職業で5つまで。番号を押すと、中身と着替え・登録が中央に出る */}
+        <div className="equip-sets" role="group" aria-label={`${job.name}のセット`}>
+          <span className="equip-sets-label">セット</span>
+          {jobSets.map((set, index) => {
+            const worn = isSetWorn({ set, slots: equipment.slots, items })
+            const weapon = set && itemsById[set.slots.weapon]
+            return (
+              <button
+                key={index}
+                className={`equip-set-chip${set ? ' filled' : ''}${worn ? ' worn' : ''}`}
+                aria-label={`セット${index + 1}：${worn ? '今の装備' : set ? '登録済み' : '空き'}`}
+                onClick={() => openSet(index)}
+              >
+                <span className="equip-set-num">{index + 1}</span>
+                {set ? <span className="equip-set-icon">{weapon ? itemIcon(weapon) : '－'}</span> : <span className="equip-set-plus">＋</span>}
+              </button>
+            )
+          })}
         </div>
         </div>
         <div className="equip-side">

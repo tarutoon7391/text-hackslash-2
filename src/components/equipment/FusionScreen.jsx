@@ -23,9 +23,13 @@ import EquipCell, { displayName } from './EquipCell.jsx'
 const STATS = [['atk', 'ATK'], ['def', 'DEF'], ['hp', 'HP'], ['mp', 'MP']]
 
 // onOpenDetail：装備の中身を見る。longPress(長押し, 短く押した)：マスに付ける操作（渡さなければ短く押すだけ）
+// usedText(装備ID)：その装備をほかで使っている所（ほかの職業の装備・セット）の文。使っていなければ空文字
+// usedMark(装備ID)：その時にマスへ付ける印（他・S）。使っていなければ null
 export default function FusionScreen({
   base, candidates, shards, jobLevel, onConfirm, onOpenDetail = () => {},
   longPress = (onLong, onShort) => ({ onClick: onShort }),
+  usedText = () => '',
+  usedMark = () => null,
 }) {
   const [parentIds, setParentIds] = useState([])
   const [shardUse, setShardUse] = useState({})            // {ランク: 使う個数}
@@ -55,6 +59,8 @@ export default function FusionScreen({
   const overCap = after.plus > jobLevel
   const hasMaterial = gainedExp > 0 || parents.length > 0
   const droppedCount = skillPool.length - selectedSkills.length + enchantPool.length - selectedEnchants.length // 残さずに消えるスキル・エンチャント
+  // 親に選んだ装備のうち、ほかの職業の装備やセットに入っている物（消えると、そこの枠が空く）
+  const usedParents = parents.map((p) => usedText(p.id)).filter(Boolean)
 
   // ===== 親装備の選択 =====
   const toggleParent = (item) => {
@@ -172,6 +178,7 @@ export default function FusionScreen({
         <div className="depart-note">
           {[parents.length > 0 && `親の装備${parents.length}個`, usedShardCount > 0 && `欠片${usedShardCount}個`].filter(Boolean).join('と')}は消える。
           {droppedCount > 0 && `残さないスキル・エンチャント${droppedCount}個も消える。`}元に戻せない
+          {usedParents.length > 0 && `。親の装備は ${[...new Set(usedParents)].join('・')} に入っていて、そこの枠は空く`}
         </div>
       )}
       <div className="compare-actions">
@@ -231,7 +238,8 @@ export default function FusionScreen({
                   key={c.id}
                   item={c}
                   stat={`+${equipMaterialExp(c)}`}
-                  mark={picked ? '親' : null}
+                  mark={picked ? '親' : usedMark(c.id)}
+                  markKind={!picked && usedMark(c.id) ? 'other' : null}
                   picked={picked}
                   handlers={longPress(() => onOpenDetail(c.id), () => toggleParent(c))}
                 />

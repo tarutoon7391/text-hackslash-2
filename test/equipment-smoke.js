@@ -1223,6 +1223,126 @@ console.log('\n====== 付け替えの全画面一覧に出す装備 ======')
 }
 
 // ============================================================
+console.log('\n====== 職業ごとの装備の記憶 ======')
+{
+  const {
+    switchJobSlots, resolveSlots, migrateEquipByJob, migrateEquipSets, setsOf, saveEquipSet, deleteEquipSet,
+    isSetWorn, findItemUsage, EQUIP_SET_MAX, applyJobChangeToSlots: firstOrOld,
+  } = await import('../src/systems/equipmentState.js')
+  const { validateSaveData } = await import('../server/api.js')
+  const { profileFromSave } = await import('../src/systems/profileData.js')
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
+  const bag = [
+    ...createStarterEquipment(),
+    { id: 'armor_b', slot: 'armor', weaponType: null },
+    { id: 'acc_a', slot: 'accessory', weaponType: null },
+    { id: 'acc_b', slot: 'accessory', weaponType: null },
+    { id: 'acc_c', slot: 'accessory', weaponType: null },
+  ]
+  const sword = { weapon: 'starter_sword', armor: 'starter_armor', accessory1: 'acc_a', accessory2: 'acc_b' }
+
+  // --- 古いセーブ（記憶なし）：今までと同じ動きから始まる ---
+  check('古いセーブ：記憶もセットも空から始まる', same(migrateEquipByJob(undefined), {}) && same(migrateEquipSets(undefined), {}))
+  const toMage = switchJobSlots({ slots: sword, byJob: {}, prevJobId: 'swordsman', jobId: 'mage', items: bag })
+  const oldWay = firstOrOld({ slots: sword, jobId: 'mage', items: bag, hasEquippedBefore: true })
+  check('初めてなる職業：今までの転職と同じ結果（防具・アクセはそのまま、使えない武器だけ空）',
+    same(toMage.slots, oldWay.slots) && toMage.slots.weapon === null && toMage.slots.armor === 'starter_armor')
+  const toCleric = switchJobSlots({ slots: sword, byJob: {}, prevJobId: 'swordsman', jobId: 'cleric', items: bag })
+  check('初めてなる職業：使える武器はそのまま引き継ぐ（剣士→聖職者の剣）', same(toCleric.slots, sword))
+  check('前の職業の装備をしまう', same(toMage.byJob, { swordsman: sword }))
+  check('元のデータは書き換えない', same(sword, { weapon: 'starter_sword', armor: 'starter_armor', accessory1: 'acc_a', accessory2: 'acc_b' }))
+
+  // --- 行って戻る：それぞれの職業の装備に戻る ---
+  const mageGear = { ...toMage.slots, weapon: 'starter_staff', armor: 'armor_b', accessory2: null } // 魔導士で杖と別の防具にして、アクセ2を外した
+  const back = switchJobSlots({ slots: mageGear, byJob: toMage.byJob, prevJobId: 'mage', jobId: 'swordsman', items: bag })
+  check('剣士に戻すと、剣士の時の装備に戻る（武器も防具もアクセも）', same(back.slots, sword))
+  check('今の職業の分は記憶から外し、魔導士の分をしまう', same(back.byJob, { mage: mageGear }))
+  const again = switchJobSlots({ slots: back.slots, byJob: back.byJob, prevJobId: 'swordsman', jobId: 'mage', items: bag })
+  check('もう一度魔導士にすると、魔導士の時の装備に戻る', same(again.slots, mageGear))
+  check('外しておいた枠は、戻っても空のまま（剣士のアクセを引き継がない）', again.slots.accessory2 === null)
+  const third = switchJobSlots({ slots: again.slots, byJob: again.byJob, prevJobId: 'mage', jobId: 'hunter', items: bag })
+  check('3つ目の職業に変えても、前の2つの記憶は残る',
+    same(third.byJob, { swordsman: sword, mage: mageGear }) && third.slots.weapon === null && third.slots.armor === 'armor_b')
+  const noop = switchJobSlots({ slots: sword, byJob: back.byJob, prevJobId: 'swordsman', jobId: 'swordsman', items: bag })
+  check('同じ職業を選び直しても何も変わらない', noop.slots === sword && noop.byJob === back.byJob)
+
+  // --- 覚えていた物が無くなっていた時（合成の親にした等） ---
+  const lost = bag.filter((it) => it.id !== 'armor_b' && it.id !== 'starter_staff')
+  const afterLoss = switchJobSlots({ slots: sword, byJob: { mage: mageGear }, prevJobId: 'swordsman', jobId: 'mage', items: lost })
+  check('無くなった防具の枠は、今着ている防具を引き継ぐ', afterLoss.slots.armor === 'starter_armor')
+  check('無くなった武器の枠は、今の武器が使えなければ空', afterLoss.slots.weapon === null)
+  check('残っている物と、空で覚えた枠はそのまま', afterLoss.slots.accessory1 === 'acc_a' && afterLoss.slots.accessory2 === null)
+  const dup = resolveSlots({ wanted: { weapon: null, armor: null, accessory1: 'gone', accessory2: 'acc_a' }, fallback: sword, jobId: 'swordsman', items: bag })
+  check('同じアクセが2つの枠に入らない（引き継ぐ物が、覚えている枠ともうかぶる時は空）', dup.slots.accessory1 === null && dup.slots.accessory2 === 'acc_a')
+  check('無くなっていた枠を知らせる', same(dup.missing, ['accessory1']))
+  const badWeapon = resolveSlots({ wanted: { ...sword, weapon: 'starter_bow' }, fallback: { ...sword, weapon: 'starter_greatsword' }, jobId: 'swordsman', items: bag })
+  check('その職業で使えない武器を覚えていても付けない（今の武器を引き継ぐ）', badWeapon.slots.weapon === 'starter_greatsword')
+
+  // --- セーブの形 ---
+  check('壊れた記憶：知らない職業・変な値は捨てて、スロットの形に揃える',
+    same(migrateEquipByJob({ mage: { weapon: 'x', armor: 5, extra: 'y' }, ninja: sword, hunter: 'oops' }),
+      { mage: { weapon: 'x', armor: null, accessory1: null, accessory2: null } }))
+  const save = { jobId: 'mage', equipSlots: mageGear, equipByJob: { swordsman: sword }, equipSets: { mage: [{ slots: mageGear }, null, null, null, null] }, items: bag }
+  check('アカウントに置けるセーブの形（新しいキー名が通る）', validateSaveData(save))
+  check('プロフィールに出るのは、今の職業が着ている装備（今までと同じ equipSlots）',
+    profileFromSave(save).jobId === 'mage' && profileFromSave(save).equipment.weapon?.weaponType === 'staff')
+
+  console.log('\n====== 装備のセット（職業ごとに5つ） ======')
+  check('セットは職業ごとに5つ', EQUIP_SET_MAX === 5 && setsOf({}, 'mage').length === 5 && setsOf({}, 'mage').every((x) => x === null))
+  let sets = {}
+  sets = saveEquipSet({ sets, jobId: 'swordsman', index: 0, slots: sword })
+  sets = saveEquipSet({ sets, jobId: 'swordsman', index: 4, slots: { ...sword, accessory2: null } })
+  sets = saveEquipSet({ sets, jobId: 'mage', index: 2, slots: mageGear })
+  check('登録できる（1つ目と5つ目）', same(setsOf(sets, 'swordsman')[0], { slots: sword }) && setsOf(sets, 'swordsman')[4].slots.accessory2 === null)
+  check('登録していない番号は空き', setsOf(sets, 'swordsman').slice(1, 4).every((x) => x === null))
+  check('職業ごとに別（剣士のセットは魔導士には出ない）', setsOf(sets, 'mage')[0] === null && same(setsOf(sets, 'mage')[2], { slots: mageGear }) && setsOf(sets, 'hunter').every((x) => x === null))
+  check('6つ目は登録できない・変な番号も無視', saveEquipSet({ sets, jobId: 'swordsman', index: 5, slots: sword }) === sets
+    && saveEquipSet({ sets, jobId: 'swordsman', index: -1, slots: sword }) === sets && saveEquipSet({ sets, jobId: 'ninja', index: 0, slots: sword }) === sets)
+  const over = saveEquipSet({ sets, jobId: 'swordsman', index: 0, slots: { ...sword, weapon: 'starter_greatsword' } })
+  check('同じ番号に登録すると上書き（ほかの番号はそのまま）', setsOf(over, 'swordsman')[0].slots.weapon === 'starter_greatsword' && same(setsOf(over, 'swordsman')[4], setsOf(sets, 'swordsman')[4]))
+  check('登録したあとで装備を変えても、セットは変わらない（写しを持つ）', (() => {
+    const live = { ...sword }
+    const s2 = saveEquipSet({ sets: {}, jobId: 'swordsman', index: 1, slots: live })
+    live.weapon = null
+    return setsOf(s2, 'swordsman')[1].slots.weapon === 'starter_sword'
+  })())
+  const removed = deleteEquipSet({ sets, jobId: 'swordsman', index: 0 })
+  check('消せる（ほかのセットとほかの職業は残る）', setsOf(removed, 'swordsman')[0] === null && setsOf(removed, 'swordsman')[4] !== null && setsOf(removed, 'mage')[2] !== null)
+  check('空きを消しても何も起きない', deleteEquipSet({ sets, jobId: 'swordsman', index: 1 }) === sets && deleteEquipSet({ sets, jobId: 'hunter', index: 0 }) === sets)
+  check('最後の1つを消すと、その職業の欄ごと無くなる', same(deleteEquipSet({ sets: removed, jobId: 'swordsman', index: 4 }), { mage: sets.mage }))
+
+  // 着替える
+  const worn = { weapon: 'starter_greatsword', armor: 'armor_b', accessory1: 'acc_c', accessory2: null }
+  const change = resolveSlots({ wanted: setsOf(sets, 'swordsman')[0].slots, fallback: worn, jobId: 'swordsman', items: bag })
+  check('着替えると、登録した装備そのままになる', same(change.slots, sword) && change.missing.length === 0)
+  const change5 = resolveSlots({ wanted: setsOf(sets, 'swordsman')[4].slots, fallback: worn, jobId: 'swordsman', items: bag })
+  check('空で登録した枠は、着替えると空になる', change5.slots.accessory2 === null && change5.slots.accessory1 === 'acc_a')
+  const fewer = bag.filter((it) => it.id !== 'acc_a')
+  const partial = resolveSlots({ wanted: sword, fallback: worn, jobId: 'swordsman', items: fewer })
+  check('登録した物が無くなっていたら、その枠だけ今の装備のまま（ほかは着替える）',
+    partial.slots.accessory1 === 'acc_c' && partial.slots.weapon === 'starter_sword' && partial.slots.accessory2 === 'acc_b' && same(partial.missing, ['accessory1']))
+  check('今の装備と同じセットが分かる', isSetWorn({ set: { slots: sword }, slots: sword, items: bag }) && !isSetWorn({ set: { slots: sword }, slots: worn, items: bag }))
+  check('空の枠どうしも同じと数える／空きのセットは同じにならない',
+    isSetWorn({ set: { slots: { ...sword, accessory2: null } }, slots: { ...sword, accessory2: null }, items: bag }) && !isSetWorn({ set: null, slots: sword, items: bag }))
+  check('無くなった物を指しているセットは、同じとは数えない', !isSetWorn({ set: { slots: sword }, slots: sword, items: fewer }))
+
+  // セーブの形
+  const loaded = migrateEquipSets({ swordsman: [{ slots: sword }, 'bad', { name: 'x' }], mage: 'oops', ninja: [{ slots: sword }], hunter: [null, null] })
+  check('壊れたセット：5つの並びに揃え、変な値は空きにする',
+    Object.keys(loaded).join() === 'swordsman' && loaded.swordsman.length === 5 && same(loaded.swordsman[0], { slots: sword }) && loaded.swordsman.slice(1).every((x) => x === null))
+  check('セットは読み直しても同じ（2回かけても変わらない）', same(migrateEquipSets(migrateEquipSets(sets)), migrateEquipSets(sets)) && same(migrateEquipSets(sets), sets))
+  const many = migrateEquipSets({ swordsman: Array.from({ length: 9 }, () => ({ slots: sword })) })
+  check('6つ以上あっても5つまで', many.swordsman.length === 5)
+
+  // 使っている所
+  const usage = findItemUsage({ itemId: 'starter_armor', byJob: { swordsman: sword, mage: mageGear }, sets, currentJobId: 'mage' })
+  check('その装備を使っている所が分かる（ほかの職業の装備・セット）',
+    same(usage, [{ type: 'job', jobId: 'swordsman' }, { type: 'set', jobId: 'swordsman', index: 0 }, { type: 'set', jobId: 'swordsman', index: 4 }]))
+  check('今の職業の分は数えない', findItemUsage({ itemId: 'armor_b', byJob: { mage: mageGear }, sets: {}, currentJobId: 'mage' }).length === 0)
+  check('どこでも使っていなければ空', findItemUsage({ itemId: 'acc_c', byJob: { swordsman: sword }, sets, currentJobId: 'mage' }).length === 0 && findItemUsage({ itemId: null }).length === 0)
+}
+
+// ============================================================
 console.log('\n============================================')
 console.log(`結果: ✅ ${passCount} / ❌ ${failCount}`)
 if (failCount > 0) process.exit(1)
