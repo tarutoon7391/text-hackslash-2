@@ -91,33 +91,29 @@ console.log('====== 4. ホーム画面から開いた時の一番上（iOS 26 �
 }
 
 // ============================================================
-console.log('====== 5. ホーム画面から開いた時だけ、拡大縮小を止める ======')
+console.log('====== 5. スマホでは、指での拡大縮小をさせない ======')
 {
   const css = read('src/styles.css').toString('utf8')
-  const script = html.match(/<script>\s*(if \(window\.navigator\.standalone[\s\S]*?)<\/script>/)?.[1] || ''
-  // index.html の script を、ホーム画面から開いた時とブラウザの時の両方で動かしてみる
-  const open = (standalone) => {
-    const before = html.match(/<meta name="viewport" content="([^"]*)"/)[1]
-    const page = { viewport: before, before, classes: [], handlers: {} }
-    const document = {
-      documentElement: { classList: { add: (c) => page.classes.push(c) } },
-      querySelector: (q) => (q === 'meta[name="viewport"]' ? { setAttribute: (_, v) => { page.viewport = v } } : null),
-      addEventListener: (name, fn, opt) => { page.handlers[name] = { fn, opt } },
-    }
-    new Function('window', 'document', script)({ navigator: { standalone } }, document)
-    return page
+  const viewport = html.match(/<meta name="viewport" content="([^"]*)"/)?.[1] || ''
+  const script = html.match(/<script>\s*(if \('ontouchstart' in window\)[\s\S]*?)<\/script>/)?.[1] || ''
+  // index.html の script を、タッチのある画面と無い画面の両方で動かしてみる
+  const open = (window) => {
+    const handlers = {}
+    const document = { addEventListener: (name, fn, opt) => { handlers[name] = { fn, opt } } }
+    new Function('window', 'document', script)(window, document)
+    return handlers
   }
-  const home = open(true)
-  const web = open(undefined)
-  check('ホーム画面：viewport で拡大縮小を止め、safe-area の指定は残る',
-    /maximum-scale=1\.0/.test(home.viewport) && /user-scalable=no/.test(home.viewport) && /viewport-fit=cover/.test(home.viewport) && /width=device-width/.test(home.viewport))
-  check('ホーム画面：つまむ動きを取り消す', ['gesturestart', 'gesturechange', 'gestureend'].every((n) => {
+  const phone = open({ ontouchstart: null })
+  const pc = open({})
+  check('viewport で拡大縮小を止め、safe-area の指定は残る',
+    /maximum-scale=1\.0/.test(viewport) && /user-scalable=no/.test(viewport) && /viewport-fit=cover/.test(viewport) && /width=device-width/.test(viewport))
+  check('スマホ：つまむ動きを取り消す', script !== '' && ['gesturestart', 'gesturechange', 'gestureend'].every((n) => {
     let stopped = false
-    home.handlers[n]?.fn({ preventDefault: () => { stopped = true } })
-    return stopped && home.handlers[n].opt.passive === false
+    phone[n]?.fn({ preventDefault: () => { stopped = true } })
+    return stopped && phone[n].opt.passive === false
   }))
-  check('ホーム画面：指でのスクロールは残す', /html\.home-app, html\.home-app \* \{ touch-action: pan-x pan-y; \}/.test(css))
-  check('ブラウザ：何も変えない', web.viewport === web.before && !/user-scalable|maximum-scale/.test(web.before) && web.classes.length === 0 && Object.keys(web.handlers).length === 0)
+  check('PC：何も取り消さない', Object.keys(pc).length === 0)
+  check('指でのスクロールは残す。ほかの場所で上書きしない', /html, body, body \* \{ touch-action: pan-x pan-y; \}/.test(css) && (css.match(/touch-action:/g) || []).length === 1)
 }
 
 console.log(`\n結果: ${passCount} 件成功 / ${failCount} 件失敗`)

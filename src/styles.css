@@ -201,9 +201,9 @@ html, body {
 .home-app[data-sky='day'] #top-edge { background-color: #2f74b8; }
 .home-app #root { padding-top: var(--top-edge); }
 
-/* ホーム画面から開いた時は、2本指とダブルタップの拡大縮小をさせない（指でのスクロールだけ残す）。
+/* 2本指とダブルタップの拡大縮小をさせない（指でのスクロールだけ残す）。
    全部の要素に付けるのは、触った要素の指定が効くため。viewport とつまむ動きの分は index.html */
-html.home-app, html.home-app * { touch-action: pan-x pan-y; }
+html, body, body * { touch-action: pan-x pan-y; }
 
 /* ===== アプリ全体シェル（メイン領域＋フッターナビの縦2段） ===== */
 .app-shell {
@@ -1032,7 +1032,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 .equip-pop .filter-chip { flex: 1 1 0; min-width: 0; min-height: 36px; padding: 0; font-size: 11px; white-space: nowrap; }
 .equip-pop > .compare-list { flex: 1 1 0; min-height: 72px; overflow-y: auto; overscroll-behavior: contain; }
 /* 長押しで文字の選択や画像のメニューが出ないようにする */
-.equip-cell { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.equip-cell { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 
 /* 装備・抽出・移植のアクションボタン */
 .equip-actions, .frame-actions { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
