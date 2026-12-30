@@ -59,6 +59,25 @@
   --shadow-foot: #050c12cc; /* 足もとの影 */
   --ring-line: #040818; /* 丸枠の外のふち */
   --toast: #0a1026f2;
+  /* タブごとの背景（tools/tab-bg/build.js）。--*-top は一番上の帯、--*-head は帯にかける色 */
+  --camp-top: #152743;
+  --camp-head: #1527438c;
+  --camp:
+    url('./assets/tabs/camp-fire.svg') calc(58% - 13px) calc(100% - 32px) no-repeat,
+    radial-gradient(circle at 58% calc(100% - 52px), #ffa04a59 34px, #ffa04a40 34px, #ffa04a40 68px, #ffa04a2b 68px, #ffa04a2b 102px, #ffa04a14 102px, #ffa04a14 140px, transparent 140px),
+    url('./assets/tabs/camp-tent.svg') 24px calc(100% - 32px) no-repeat,
+    url('./assets/tabs/camp-gear.svg') calc(100% - 8px) calc(100% - 32px) no-repeat,
+    url('./assets/tabs/camp-land.svg') 50% 100% repeat-x,
+    linear-gradient(#14284d 19%, #162c52 19%, #162c52 39%, #182f57 39%, #182f57 56%, #1a325c 56%);
+  --case-top: #241a18;
+  --case-head: #241a18b9;
+  --case-wood: #362925;
+  --case-wood-edge: #1d1512;
+  --img-case-bar: url('./assets/tabs/case-bar.svg');
+  --case: url('./assets/tabs/case-felt.svg') 50% 0;
+  --shelf-top: #1d1412;
+  --shelf-head: #1d14128c;
+  --shelf: radial-gradient(circle at 50% 60px, #ffb86838 90px, #ffb86826 90px, #ffb86826 170px, #ffb86812 170px, #ffb86812 260px, transparent 260px), url('./assets/tabs/shelf.svg') 50% -8px;
   /* 塔の中（ダンジョン・戦闘）：石の壁にランプが2つ */
   --hall:
     url('./assets/tower/torch.svg') 28px 36px / 21px 45px no-repeat,
@@ -127,6 +146,24 @@ html[data-sky='day'] {
   --shadow-foot: #1c2a2099;
   --ring-line: #143058;
   --toast: #13305af2;
+  /* タブごとの背景（tools/tab-bg/build.js）。--*-top は一番上の帯、--*-head は帯にかける色 */
+  --camp-top: #2a5872;
+  --camp-head: #2a58728c;
+  --camp:
+    url('./assets/tabs/camp-fire-day.svg') calc(58% - 13px) calc(100% - 32px) no-repeat,
+    url('./assets/tabs/camp-tent-day.svg') 24px calc(100% - 32px) no-repeat,
+    url('./assets/tabs/camp-gear-day.svg') calc(100% - 8px) calc(100% - 32px) no-repeat,
+    url('./assets/tabs/camp-land-day.svg') 50% 100% repeat-x,
+    linear-gradient(#285f84 19%, #2c678d 19%, #2c678d 39%, #306f96 39%, #306f96 56%, #35779e 56%);
+  --case-top: #5c3a22;
+  --case-head: #5c3a22b9;
+  --case-wood: #8a5a32;
+  --case-wood-edge: #4a2e18;
+  --img-case-bar: url('./assets/tabs/case-bar-day.svg');
+  --case: url('./assets/tabs/case-felt-day.svg') 50% 0;
+  --shelf-top: #4a2c18;
+  --shelf-head: #4a2c188c;
+  --shelf: url('./assets/tabs/shelf-day.svg') 50% -8px;
   /* 昼は、ランプのかわりに窓から日の光がさす */
   --hall:
     url('./assets/tower/window.svg') 26px 28px / 42px 66px no-repeat,
@@ -205,6 +242,13 @@ html, body {
   pointer-events: none;
 }
 .home-app[data-sky='day'] #top-edge { background-color: #2f74b8; }
+/* 背景のちがうタブでは、帯もその背景の一番上の色にする（--camp-top・--case-top・--shelf-top と同じ。辞典はほかの画面に重なるので最後） */
+.home-app:has(.scene-camp):not(:has(.equip-detail)) #top-edge { background-color: #152743; }
+.home-app:has(.scene-case) #top-edge { background-color: #241a18; }
+.home-app:has(.scene-shelf):has(.dict-screen) #top-edge { background-color: #1d1412; }
+.home-app[data-sky='day']:has(.scene-camp):not(:has(.equip-detail)) #top-edge { background-color: #2a5872; }
+.home-app[data-sky='day']:has(.scene-case) #top-edge { background-color: #5c3a22; }
+.home-app[data-sky='day']:has(.scene-shelf):has(.dict-screen) #top-edge { background-color: #4a2c18; }
 .home-app #root { padding-top: var(--top-edge); }
 
 /* 2本指とダブルタップの拡大縮小をさせない（指でのスクロールだけ残す）。
@@ -772,8 +816,9 @@ button:disabled { opacity: 0.4; cursor: default; }
   font-size: 13px;
   color: var(--accent);
   border-left: 3px solid var(--accent);
-  padding-left: 8px;
-  margin-bottom: 8px;
+  padding: 5px 8px;
+  background: var(--panel); /* 本だなの上でも読めるように、説明と同じ地を敷く */
+  margin-bottom: 6px;
 }
 .dict-section .gloss-item {
   background: var(--panel);
@@ -1125,6 +1170,19 @@ button:disabled { opacity: 0.4; cursor: default; }
 }
 .dict-title { color: #fff; text-shadow: 0 2px 0 #0a0c12; }
 .dict-back { border-color: var(--edge); }
+
+/* タブごとの背景：装備＝野営地、図鑑＝標本箱、辞典＝本だな（仲間は草むら、ダンジョンは塔）
+   絵は画面に固定で、中身だけがスクロールする。一番上の帯は、同じ色をかけて文字を読みやすくする */
+.scene-camp { background: var(--camp); }
+.scene-camp > .equip-header { background: linear-gradient(var(--camp-top), var(--camp-head) 12px); }
+.scene-camp .equip-pinned { background: var(--camp-top); }
+.scene-case { background: var(--case); }
+.scene-case > .bestiary-header { background: linear-gradient(var(--case-top), var(--case-head) 12px); }
+.scene-case > .bestiary-body { box-shadow: inset 8px 0 var(--case-wood), inset 10px 0 var(--case-wood-edge), inset -8px 0 var(--case-wood), inset -10px 0 var(--case-wood-edge); } /* 箱の左右の木のわく */
+.scene-case .bestiary-block { position: relative; margin-top: 0; padding-top: 20px; }
+.scene-case .bestiary-block::before { content: ''; position: absolute; top: 0; left: -12px; right: -12px; height: 14px; background: var(--img-case-bar) 50% 0 repeat-x; } /* 段の仕切り */
+.dict-screen.scene-shelf { background: var(--shelf); }
+.scene-shelf > .dict-header { background: linear-gradient(var(--shelf-top), var(--shelf-head) 12px); }
 
 /* 見出し：頭にランプの小さな明かり */
 .section-label,
@@ -1676,7 +1734,8 @@ button:disabled { opacity: 0.4; cursor: default; }
   font-size: 13px;
   color: var(--elem-color);
   border-left: 3px solid var(--elem-color);
-  padding-left: 8px;
+  padding: 4px 8px;
+  background: var(--panel); /* 背景の上でも読めるように、マスと同じ地を敷く */
   margin-bottom: 6px;
 }
 .bestiary-block-count { font-size: 11px; }
@@ -2249,7 +2308,6 @@ select.account-input { appearance: none; -webkit-appearance: none; }
 .comment-count.over { color: var(--danger); font-weight: bold; }
 
 /* ===== 昼だけの調整：明るい空の上に直接のる文字に、枠と同じ地を敷いて読めるようにする ===== */
-html[data-sky='day'] .bestiary-block-title { background: var(--panel); padding-top: 4px; padding-bottom: 4px; padding-right: 8px; }
 html[data-sky='day'] .lobby-first-hint { position: relative; background: var(--panel); box-shadow: 0 0 0 3px var(--panel); } /* 高さは変えない（出発ボタンが画面からはみ出さないように） */
 html[data-sky='day'] .enemy-hud { background: #143058b3; box-shadow: 0 0 0 6px #143058b3; } /* 敵の名前とHP（明るい石の壁の上） */
 
@@ -2298,6 +2356,7 @@ html[data-sky='day'] .enemy-hud { background: #143058b3; box-shadow: 0 0 0 6px #
   .meadow:not(.empty) .meadow-row { display: contents; }
   .meadow:not(.empty) .meadow-monster { flex: 0 0 auto; width: 19%; max-width: none; }
   .bestiary-grid { grid-template-columns: repeat(8, 1fr); }
+  .scene-case .bestiary-block::before { left: calc(-1 * var(--side)); right: calc(-1 * var(--side)); } /* 仕切りは箱のはしまで */
   .bestiary-header { flex-direction: row; align-items: center; gap: 32px; }
   .bestiary-header > * { flex: 1 1 0; min-width: 0; }
   .dict-section { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }

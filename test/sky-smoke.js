@@ -74,6 +74,16 @@ for (const b of [block(':root'), block("html[data-sky='day']")]) {
   check('使っている絵がぜんぶある', lost.length === 0, lost.join(' '))
 }
 
+// タブごとの背景（装備＝camp、図鑑＝case、辞典＝shelf）：iPhoneの帯の色も、その背景の一番上の色にする
+for (const [label, b, head] of [['夜', block(':root'), '.home-app'], ['昼', block("html[data-sky='day']"), ".home-app[data-sky='day']"]]) {
+  const off = ['camp', 'case', 'shelf'].filter((n) => {
+    const rule = css.split('\n').find((l) => l.startsWith(`${head}:has(.scene-${n})`))
+    return !rule || !rule.includes('#top-edge') || rule.match(/background-color: (#[0-9a-f]{6});/)?.[1] !== value(b, `--${n}-top`)
+  })
+  check(`${label}：タブごとの背景で、帯の色がそろっている`, off.length === 0, off.join(' '))
+}
+for (const [page, name] of [['EquipmentScreen', 'camp'], ['BestiaryScreen', 'case'], ['GlossaryDictionary', 'shelf']]) check(`${page} に背景 ${name} が付いている`, read(`src/pages/${page}.jsx`).includes(`scene-${name}`))
+
 console.log('====== 3. 文字の読みやすさ（コントラスト） ======')
 const lum = (h) => { const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2] }
 const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05) }
@@ -84,6 +94,12 @@ for (const [label, b] of [['夜', block(':root')], ['昼', block("html[data-sky=
       const c = contrast(value(b, fg), value(b, bg))
       if (c < 4.5) low.push(`${fg}/${bg}=${c.toFixed(1)}`)
     }
+  }
+  // 野営地の空の上には文字が直接のる
+  const sky = b.match(/--camp:[\s\S]*?linear-gradient\((#[^)]*)\);/)[1].match(/#[0-9a-f]{6}/g)
+  for (const bg of [...sky, ...['--camp-top', '--case-top', '--shelf-top'].map((n) => value(b, n))]) {
+    const c = contrast(value(b, '--text'), bg)
+    if (c < 4.5) low.push(`--text/${bg}=${c.toFixed(1)}`)
   }
   check(`${label}：文字と地の差が 4.5 以上`, low.length === 0, low.join(' '))
 }

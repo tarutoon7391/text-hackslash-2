@@ -593,7 +593,7 @@ export default function EquipmentScreen({
   }
 
   return (
-    <div className="equip-screen">
+    <div className="equip-screen scene-camp">
       <div className="equip-header">
         <span className="dict-title">🎒 装備・アイテム</span>
       </div>

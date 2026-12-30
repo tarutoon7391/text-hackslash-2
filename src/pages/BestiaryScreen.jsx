@@ -105,7 +105,7 @@ export default function BestiaryScreen({ entries = {} }) {
   const percent = total.total > 0 ? Math.round((total.defeated / total.total) * 100) : 0
 
   return (
-    <div className="equip-screen">
+    <div className="equip-screen scene-case">
       {/* 画面の一番上の帯：見出しの代わりに、集めた数と属性の絞り込みを置く（下の一覧だけがスクロールする） */}
       <div className="bestiary-header" role="group" aria-label="図鑑">
         <div className="bestiary-summary">

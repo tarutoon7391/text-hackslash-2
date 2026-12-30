@@ -18,7 +18,7 @@ export default function GlossaryDictionary({ onBack = null }) {
   }
 
   return (
-    <div className="dict-screen">
+    <div className="dict-screen scene-shelf">
       <div className="dict-header">
         {onBack && <button className="dict-back" onClick={onBack}>← もどる</button>}
         <h2 className="dict-title">📖 用語辞典</h2>
