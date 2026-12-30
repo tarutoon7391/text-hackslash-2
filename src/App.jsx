@@ -281,7 +281,6 @@ export default function App() {
             onSpendBook={progress.spendBook}
             onRemoveItems={inventory.removeItems}
             onUpdateItem={inventory.updateItem}
-            onBack={() => setScreen('lobby')}
             onOpenDictionary={() => setShowDictionary(true)}
           />
         )}
@@ -291,11 +290,10 @@ export default function App() {
             partyId={monsterBox.partyId}
             onToggleParty={monsterBox.toggleParty}
             onRelease={monsterBox.releaseMonster}
-            onBack={() => setScreen('lobby')}
           />
         )}
         {screen === 'bestiary' && (
-          <BestiaryScreen entries={bestiary.entries} onBack={() => setScreen('lobby')} />
+          <BestiaryScreen entries={bestiary.entries} />
         )}
         {screen === 'dungeon' && (
           <DungeonScreen
@@ -326,8 +324,8 @@ export default function App() {
             onEdit={() => { setProfileId(null); setScreen('account') }} onOpenDictionary={() => setShowDictionary(true)}
           />
         )}
-        {/* 用語辞典（メイン領域内の最前面オーバーレイ。閉じれば元の画面にそのまま復帰） */}
-        {showDictionary && <GlossaryDictionary onBack={() => setShowDictionary(false)} />}
+        {/* 用語辞典（メイン領域内の最前面オーバーレイ。閉じれば元の画面にそのまま復帰）。戻るボタンは、下のタブが無い時（戦闘中）だけ */}
+        {showDictionary && <GlossaryDictionary onBack={showFooter ? null : () => setShowDictionary(false)} />}
         {/* アカウントのセーブと端末のセーブが食い違った時の選択（拠点にいる時だけ出す） */}
         {atBase && <SaveConflictDialog account={account} />}
       </div>

@@ -1087,6 +1087,7 @@ button:disabled { opacity: 0.4; cursor: default; }
 
 /* 画面の一番上の帯は石の壁 */
 .dict-header, .equip-header {
+  min-height: 48px;
   background: var(--stone);
   border-bottom: 2px solid var(--head-line);
   box-shadow: 0 2px 0 #04081899;

@@ -9,14 +9,13 @@ import { MONSTER_BOX_MAX, calcMonsterStats } from '../systems/monsterState.js'
 import { expToNextLevel } from '../systems/progressState.js'
 import PixelSprite from '../components/battle/PixelSprite.jsx'
 
-export default function MonsterScreen({ monsters, partyId = null, onToggleParty, onRelease, onBack }) {
+export default function MonsterScreen({ monsters, partyId = null, onToggleParty, onRelease }) {
   const [releasingId, setReleasingId] = useState(null) // 「別れる」の確認中のモンスターID
   const full = monsters.length >= MONSTER_BOX_MAX
 
   return (
     <div className="equip-screen">
       <div className="equip-header">
-        <button className="dict-back" onClick={onBack}>← 拠点</button>
         <span className="dict-title">🤝 仲間モンスター（{monsters.length}/{MONSTER_BOX_MAX}）</span>
       </div>
       <div className="equip-body">

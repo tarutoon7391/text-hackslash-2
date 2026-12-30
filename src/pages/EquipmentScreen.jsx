@@ -44,7 +44,6 @@ export default function EquipmentScreen({
   onSpendBook,
   onRemoveItems,
   onUpdateItem,
-  onBack,
   onOpenDictionary,
   initialTab = null, // 最初から開いておく一覧（ふだんは閉じておく）
   initialPickedId = null, // 最初から情報のパネルに出しておく装備（同上。描画テスト用）
@@ -554,7 +553,6 @@ export default function EquipmentScreen({
   return (
     <div className="equip-screen">
       <div className="equip-header">
-        <button className="dict-back" onClick={onBack}>← 拠点</button>
         <span className="dict-title">🎒 装備・アイテム</span>
       </div>
 

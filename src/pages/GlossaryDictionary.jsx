@@ -4,7 +4,8 @@
 // 遷移しても元の画面の状態（戦闘のHP/MP・ターン進行等）は失われない
 import { GLOSSARY } from '../data/glossary.js'
 
-export default function GlossaryDictionary({ onBack }) {
+// onBack：戻るボタンを押した時。下のタブがある画面では渡さない（下のタブで移動できるので、ボタンを出さない）
+export default function GlossaryDictionary({ onBack = null }) {
   // カテゴリ別にグルーピング（glossary.jsの登場順を維持）
   const groups = []
   for (const entry of GLOSSARY) {
@@ -19,7 +20,7 @@ export default function GlossaryDictionary({ onBack }) {
   return (
     <div className="dict-screen">
       <div className="dict-header">
-        <button className="dict-back" onClick={onBack}>← もどる</button>
+        {onBack && <button className="dict-back" onClick={onBack}>← もどる</button>}
         <h2 className="dict-title">📖 用語辞典</h2>
       </div>
       <div className="dict-body">

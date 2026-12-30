@@ -464,6 +464,15 @@ try {
   check('装備タブ：選んでいる職業が使える武器と、次のレベルまでの経験値が出る', equipJobHtml.includes('魔導士が使える武器：杖・魔導書') && equipJobHtml.includes('次のLvまで'))
   check('装備タブ：武器が外れている時は知らせる', equipJobHtml.includes('武器が未装備'))
 
+  // 下のタブから開く画面：上に戻るボタンを出さない（下のタブで移動する）。戦闘中の辞典は、下のタブが無いので出す
+  const { default: MonstersNoBack } = await server.ssrLoadModule('/src/pages/MonsterScreen.jsx')
+  const { default: BestiaryNoBack } = await server.ssrLoadModule('/src/pages/BestiaryScreen.jsx')
+  const { default: Dictionary } = await server.ssrLoadModule('/src/pages/GlossaryDictionary.jsx')
+  const tabScreens = [equipJobHtml, render(React.createElement(MonstersNoBack, { monsters: [], onToggleParty: noop, onRelease: noop })),
+    render(React.createElement(BestiaryNoBack, { entries: {} })), render(React.createElement(Dictionary))]
+  check('装備・仲間・図鑑・辞典：見出しはあって、戻るボタンは無い', tabScreens.every((h) => h.includes('dict-title') && !h.includes('dict-back') && !h.includes('←')))
+  check('戦闘中の辞典：戻るボタンがある', render(React.createElement(Dictionary, { onBack: noop })).includes('← もどる'))
+
   // アカウント画面：アイコンを選ぶ欄
   const iconAccount = (over, props = {}) => render(React.createElement(AccountScreen, { account: acct(over), onBack: noop, onSelectIcon: noop, iconOptions: [], profileIcon: null, ...props }))
   const iconGuest = iconAccount({})

@@ -90,7 +90,7 @@ function SpeciesDetail({ species, entry, onClose }) {
   )
 }
 
-export default function BestiaryScreen({ entries = {}, onBack }) {
+export default function BestiaryScreen({ entries = {} }) {
   const [filter, setFilter] = useState('all') // 'all' か属性ID
   const [openId, setOpenId] = useState(null)   // 詳細を開いている種族ID
   const total = summarizeBestiary(entries)
@@ -101,7 +101,6 @@ export default function BestiaryScreen({ entries = {}, onBack }) {
   return (
     <div className="equip-screen">
       <div className="equip-header">
-        <button className="dict-back" onClick={onBack}>← 拠点</button>
         <span className="dict-title">📕 図鑑（{total.defeated}/{total.total}）</span>
       </div>
       <div className="equip-body">
