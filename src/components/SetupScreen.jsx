@@ -19,7 +19,7 @@ import LobbyParty from './dungeon/LobbyParty.jsx'
 // 扉が開き始めてから、中に入って画面が暗くなるまでの長さ（styles.css の .departing の動きに合わせる）
 const DEPART_MS = 1700
 
-export default function SetupScreen({ onDepart, checkpoints, items, equipment, jobId, jobLevels = {}, onSelectJob, account = null, onOpenAccount, partner = null }) {
+export default function SetupScreen({ onDepart, checkpoints, items, equipment, jobId, jobLevels = {}, onSelectJob, account = null, profileIcon = null, onOpenAccount, partner = null }) {
   const [startFloor, setStartFloor] = useState(checkpoints[checkpoints.length - 1]) // 既定は最深チェックポイント
 
   const job = JOBS[jobId]
@@ -54,7 +54,7 @@ export default function SetupScreen({ onDepart, checkpoints, items, equipment, j
 
   return (
     <div className={`setup${firstTime ? ' first-time' : ''}${departing ? ' departing' : ''}`}>
-      <PlayerBar account={account} jobId={jobId} jobProgress={jobProgress} onOpenAccount={onOpenAccount} />
+      <PlayerBar account={account} icon={profileIcon} jobId={jobId} jobProgress={jobProgress} onOpenAccount={onOpenAccount} />
 
       {firstTime && (
         <>

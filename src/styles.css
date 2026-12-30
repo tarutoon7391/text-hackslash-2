@@ -1756,6 +1756,7 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   position: relative;
   flex-shrink: 0;
   display: flex;
+  align-items: flex-start;
   justify-content: center;
   width: 74px;
   height: 74px;
@@ -1765,9 +1766,12 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   border: 3px solid var(--ring);
   box-shadow: 0 0 0 2px var(--ring-line);
 }
-.job-silhouette { width: 46px; height: 46px; font-size: 34px; color: var(--text); }
+.player-ring.monster { background: var(--well); padding-top: 7px; }
+.player-ring .pixel-sprite { filter: none; max-height: none; }
+.player-ring-letter { font-size: 34px; font-weight: bold; line-height: 46px; color: var(--text); }
 .player-ring-level {
   position: absolute;
+  z-index: 1; /* 中の絵より手前 */
   bottom: -5px;
   left: 50%;
   transform: translateX(-50%);

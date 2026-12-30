@@ -1,9 +1,9 @@
-// ダンジョンタブの一番上の帯：丸枠（今の職業の人かげとレベル）／ユーザー名／職業／次のレベルまでの経験値（ゲージと残りの数）
+// ダンジョンタブの一番上の帯：丸枠（アカウントのアイコンとレベル）／ユーザー名／職業／次のレベルまでの経験値（ゲージと残りの数）
 // 帯そのものが、アカウント画面（登録・ログイン・ログアウト・自己紹介・運営の欄）への入口になっている。
 // 使えない時（準備中・確認中）は、押せないただの表示にする
 import { JOBS } from '../../data/jobs.js'
 import { expProgress } from '../../systems/progressState.js'
-import JobSilhouette from './JobSilhouette.jsx'
+import PlayerRing from './PlayerRing.jsx'
 
 // 名前の所に出す文字
 export function playerName(account) {
@@ -21,16 +21,14 @@ function warningOf(account) {
   return null
 }
 
-export default function PlayerBar({ account = null, jobId, jobProgress, onOpenAccount }) {
+// icon：アカウント画面で選んだアイコン（systems/profileIcon.js の形。null なら名前の最初の1文字）
+export default function PlayerBar({ account = null, icon = null, jobId, jobProgress, onOpenAccount }) {
   const job = JOBS[jobId]
   const { percent, remaining, isMax } = expProgress(jobProgress)
   const warning = warningOf(account)
   const body = (
     <>
-      <span className="player-ring">
-        <JobSilhouette jobId={jobId} />
-        <span className="player-ring-level">Lv{jobProgress.level}</span>
-      </span>
+      <PlayerRing icon={icon} name={playerName(account)} level={jobProgress.level} />
       <span className="player-bar-body">
         <span className="player-bar-row">
           <span className="player-bar-name">{playerName(account)}</span>

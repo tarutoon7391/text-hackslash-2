@@ -239,6 +239,7 @@ export default function App() {
             jobLevels={progress.jobLevels}
             onSelectJob={selectJob}
             account={account}
+            profileIcon={profile.icon}
             onOpenAccount={() => setScreen('account')}
             partner={monsterBox.partyMonster}
           />

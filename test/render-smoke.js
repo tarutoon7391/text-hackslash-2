@@ -347,10 +347,6 @@ try {
       return applyJobExp({ level, exp }, remaining).level === level + 1 && applyJobExp({ level, exp }, remaining - 1).level === level
     }))
   const { JOB_IDS: ALL_JOBS } = await server.ssrLoadModule('/src/data/jobs.js')
-  const { JOB_SILHOUETTES } = await server.ssrLoadModule('/src/data/jobSilhouettes.js')
-  check('丸枠：今の職業の人かげが出る（全職業ぶんあって、どれも別の形で枠からはみ出さない）',
-    ALL_JOBS.every((id) => JOB_SILHOUETTES[id]?.every(([x, y, w, h]) => x >= 0 && y >= 0 && x + w <= 24 && y + h <= 24))
-    && new Set(ALL_JOBS.map((id) => (setupWith(acct({}), { jobId: id }).match(/job-silhouette.*?<path[^>]* d="([^"]+)"/) || [])[1])).size === ALL_JOBS.length)
   const towerOf = (n) => setupWith(acct({}), { checkpoints: Array.from({ length: n }, (_, i) => 1 + i * 5) })
   const floorsIn = (html) => [...html.matchAll(/class="tower-floor ([a-z]*)"[^>]*aria-label="(\d+)階、/g)].map((m) => [Number(m[2]), m[1]])
   check('塔：上ほど深い階で、最初は一番深い階が選ばれている',
@@ -359,6 +355,26 @@ try {
     [1, 20].every((n) => floorsIn(towerOf(n)).length === n && ['tower-top', 'tower-base'].every((c) => towerOf(n).split(`class="${c}"`).length === 2)))
   const { SPECIES_BY_ID: ICON_SPECIES } = await server.ssrLoadModule('/src/data/enemySpecies.js')
   const iconOf = (variant) => ({ sprite: 'ember', element: ICON_SPECIES.ember.element, variant, isBoss: false, name: ICON_SPECIES.ember.name })
+
+  // ダンジョンタブの丸枠：アカウントのアイコンと同じもの。選んでいなければ名前の最初の1文字
+  const { ELEMENT_COLORS: RING_COLORS } = await server.ssrLoadModule('/src/data/colorPalette.js')
+  const { getVariantGlow: ringGlow } = await server.ssrLoadModule('/src/data/enemySprites.js')
+  const ringOf = (over, props = {}) => setupWith(acct(over), props).match(/<span class="player-ring .*?<span class="player-ring-level">Lv\d+<\/span>/)?.[0] || ''
+  const loggedIn = { status: 'loggedIn', name: 'トーン', sync: 'saved' }
+  const letterIn = (html) => html.match(/player-ring-letter">([^<]*)</)?.[1]
+  const pathsIn = (html) => (html.match(/<rect [^>]*>/g) || []).join('')
+  const { default: IconForRing } = await server.ssrLoadModule('/src/components/common/ProfileIcon.jsx')
+  check('丸枠：モンスターのアイコンなら、アカウントのアイコンと同じ絵と枠の色（普通・上位種・レア個体）',
+    [null, 'elder', 'rare'].every((v) => {
+      const ring = ringOf(loggedIn, { profileIcon: iconOf(v) })
+      const account = render(React.createElement(IconForRing, { icon: iconOf(v), name: 'トーン', size: 64 }))
+      const color = ringGlow(v) || RING_COLORS[ICON_SPECIES.ember.element]
+      return pathsIn(ring).length > 0 && pathsIn(ring).startsWith(pathsIn(account).slice(0, 400)) && ring.includes(color) && account.includes(color) && letterIn(ring) === undefined
+    }))
+  check('丸枠：アイコンを選んでいなければ名前の最初の1文字（ゲストは「ゲ」）',
+    letterIn(ringOf(loggedIn)) === 'ト' && letterIn(ringOf({ ...loggedIn, name: 'aki' })) === 'A' && letterIn(ringOf({})) === 'ゲ' && !ringOf(loggedIn).includes('<svg'))
+  check('丸枠：職業を変えてもアイコンは変わらず、職業の名前は帯に出る',
+    ['mage', 'hunter'].every((id) => letterIn(ringOf(loggedIn, { jobId: id })) === 'ト') && setupWith(acct(loggedIn), { jobId: 'mage' }).includes('player-bar-job">魔導士<'))
 
   // ランキング画面
   const { RankingView } = await server.ssrLoadModule('/src/pages/RankingScreen.jsx')
