@@ -3,14 +3,14 @@
 // 2. 装備なし・絵が無い装備（無属性の初期装備）の時の見え方
 // 3. 武器の持たせ方：剣・大剣は斜めに背中（柄が上）、杖は手に持って床につく、弓・双剣は背中（双剣は柄が上）、魔導書は右に浮かす
 //    （全部の職業 × その職業が持てる武器 × 属性 × レア度 × 3つの絵）
-// 4. 鎧で服の色が変わること、アクセの宝石がレア度と属性で色と光が変わること
+// 4. 鎧の絵を上半身に着せること（頭・手・武器は鎧の上）、服の色が変わること、アクセの宝石がレア度と属性で色と光が変わること
 // 5. 階の演出に渡す四角形（重なりなし・色が正しい・装備なしなら今までと同じ絵）
-import { JOB_BACK_BARE_SPRITES, JOB_BACK_CLOTH, JOB_BACK_COLORS, JOB_BACK_FREE_SPRITES, JOB_BACK_HANDS, JOB_BACK_SPRITES } from '../src/data/jobBacks.js'
+import { JOB_BACK_BARE_SPRITES, JOB_BACK_CLOTH, JOB_BACK_COLORS, JOB_BACK_FREE_SPRITES, JOB_BACK_HANDS, JOB_BACK_SPRITES, JOB_BACK_WEAR } from '../src/data/jobBacks.js'
 import { JOBS, JOB_IDS } from '../src/data/jobs.js'
 import { ELEMENT_IDS } from '../src/data/elements.js'
 import { RARITIES } from '../src/data/rarities.js'
 import { WEAPON_TYPE_IDS } from '../src/data/weaponTypes.js'
-import { EQUIP_ICON_LOOKS, EQUIP_ICON_RARITIES, equipIconPalette, getEquipIcon } from '../src/data/equipIcons.js'
+import { EQUIP_ICONS, EQUIP_ICON_LOOKS, EQUIP_ICON_RARITIES, equipIconPalette, getEquipIcon } from '../src/data/equipIcons.js'
 import { createStarterEquipment } from '../src/data/starterEquipment.js'
 import { buildSpriteRuns } from '../src/data/enemySprites.js'
 import { HERO_SIZE, HILT_UP, WEAPON_CARRY, buildHeroLook, cellsToRuns, equippedGear } from '../src/systems/heroLook.js'
@@ -149,6 +149,59 @@ for (const id of JOB_IDS) {
   const p = equipIconPalette('water')
   const colors = colorsOf(look.cells)
   check(`${JOBS[id].name}：鎧を付けると、服が鎧の属性の色になる`, look.shows.armor && colors.has(p.m) && !colors.has(JOB_BACK_COLORS[light]) && !colors.has(JOB_BACK_COLORS[shade]))
+}
+// 一番上に見えている色（マス → 色）
+const topOf = (cells) => { const m = new Map(); for (const c of cells) m.set(`${c.x},${c.y}`, c.color); return m }
+const armorOf = (element, index) => item('armor', element, EQUIP_ICON_RARITIES[Math.floor(index / EQUIP_ICON_LOOKS)], index % EQUIP_ICON_LOOKS)
+const armors = ELEMENT_IDS.flatMap((el) => EQUIP_ICONS.armor[el].map((_, i) => armorOf(el, i)))
+check('全部の職業に、鎧を着せる所が決まっている', JOB_IDS.every((id) => { const w = JOB_BACK_WEAR[id]; return w && Number.isInteger(w.bottom) && w.bottom >= 15 && w.bottom < HERO_SIZE && w.keep.length > 0 }))
+for (const id of JOB_IDS) {
+  const nude = topOf(buildHeroLook({ jobId: id, gear: empty }).cells)
+  const headBottom = JOB_BACK_WEAR[id].keep[0].rect[3]
+  const seen = new Set()
+  const wrong = []
+  for (const armor of armors) {
+    const look = buildHeroLook({ jobId: id, gear: { ...empty, armor } })
+    const top = topOf(look.cells)
+    const icon = getEquipIcon(armor)
+    const iconColors = new Set(icon.rows.join('').replace(/\./g, '').split('').map((ch) => icon.palette[ch]))
+    const shown = [...top.values()].filter((c) => iconColors.has(c)).length
+    const inside = look.cells.every((c) => c.x >= 0 && c.y >= 0 && c.x < HERO_SIZE && c.y < HERO_SIZE)
+    // 頭（keep の最初の四角）は、鎧を着ても同じ色のまま（服の色の文字は属性の色に変わるので、その分は比べない）
+    const cloth = JOB_BACK_CLOTH[id].map((ch) => JOB_BACK_COLORS[ch])
+    const head = [...nude].every(([k, color]) => Number(k.split(',')[1]) > headBottom || cloth.includes(color) || top.get(k) === color)
+    // 足もと（一番下の行）は変わらない
+    const feet = [...nude].every(([k, color]) => Number(k.split(',')[1]) < HERO_SIZE - 2 || cloth.includes(color) || top.get(k) === color)
+    if (!look.shows.armor || shown < 20 || !inside || !head || !feet) wrong.push(`${armor.element}${armors.indexOf(armor) % 15 + 1}(${shown},${inside},${head},${feet})`)
+    seen.add(JSON.stringify([...top].sort()))
+  }
+  check(`${JOBS[id].name}：鎧90個とも、絵が上半身に見えて、頭と足もとはそのまま、24×24 からはみ出さない`, wrong.length === 0, wrong.slice(0, 6).join(' '))
+  check(`${JOBS[id].name}：鎧90個で、見え方が90通りとも違う`, seen.size === armors.length, `${seen.size}通り`)
+}
+check('鎧の絵は体の真ん中、下の端は腰の行', JOB_IDS.every((id) => { const a = armorOf('earth', 4); const icon = getEquipIcon(a); const p = icon.palette; const only = new Set(['g', 'G'].map((ch) => p[ch])); const xs = [], ys = []; for (const [k, color] of topOf(buildHeroLook({ jobId: id, gear: { ...empty, armor: a } }).cells)) if (only.has(color)) { const [x, y] = k.split(',').map(Number); xs.push(x); ys.push(y) } return xs.length > 0 && Math.abs((Math.min(...xs) + Math.max(...xs)) / 2 - 11.5) <= 2.5 && Math.max(...ys) <= JOB_BACK_WEAR[id].bottom }))
+{
+  const armor = armorOf('water', 6)
+  const sword = weaponOf('sword', 'fire', 'epic', 1)
+  const withArmor = buildHeroLook({ jobId: 'swordsman', gear: { ...empty, weapon: sword, armor } })
+  const noArmor = buildHeroLook({ jobId: 'swordsman', gear: { ...empty, weapon: sword } })
+  const n = count(JOB_BACK_FREE_SPRITES.swordsman)
+  const blade = noArmor.cells.slice(-(noArmor.cells.length - n)).filter((c) => !c.color.startsWith(JOB_BACK_COLORS.o)) // 輪郭を除いた剣のマス
+  const top = topOf(withArmor.cells)
+  check('背負った剣は、鎧の上に重なる', blade.length > 20 && blade.every((c) => top.get(`${c.x},${c.y}`) === topOf(noArmor.cells).get(`${c.x},${c.y}`)))
+  const staff = buildHeroLook({ jobId: 'mage', gear: { ...empty, weapon: weaponOf('staff', 'thunder', 'epic', 0), armor } })
+  const hand = JOB_BACK_HANDS.mage
+  check('杖を持つ手は、鎧を着ても杖の上', [JOB_BACK_COLORS.h, JOB_BACK_COLORS.H].includes(topOf(staff.cells).get(`${hand.x},${hand.y}`)) && staff.carry === 'floor')
+  // 絵が無い武器（初期装備）と絵がある鎧：描き込みの武器と、前に出した腕は、鎧の上に出る
+  const baked = JOB_IDS.every((id) => {
+    const starter = starters.find((it) => it.slot === 'weapon' && it.weaponType === JOBS[id].defaultWeaponType)
+    const look = buildHeroLook({ jobId: id, gear: { ...empty, weapon: starter, armor } })
+    const t = topOf(look.cells)
+    const cloth = JOB_BACK_CLOTH[id]
+    return look.shows.armor && !look.shows.weapon && JOB_BACK_SPRITES[id].every((row, y) => [...row].every((ch, x) => ch === '.' || ch === JOB_BACK_FREE_SPRITES[id][y][x] || cloth.includes(ch) || t.get(`${x},${y}`) === JOB_BACK_COLORS[ch]))
+  })
+  check('初期装備の武器と絵のある鎧：描き込みの武器と前に出した腕は、鎧の上に出る', baked)
+  const starterArmor = starters.find((it) => it.slot === 'armor')
+  check('絵が無い鎧（初期装備）は、着せない', JOB_IDS.every((id) => { const look = buildHeroLook({ jobId: id, gear: { ...empty, armor: starterArmor } }); return !look.shows.armor && sameRuns(cellsToRuns(look.cells), plain(id, JOB_BACK_FREE_SPRITES)) }))
 }
 const ring = item('accessory', 'light', 'epic', 0)
 const amulet = item('accessory', 'thunder', 'rare', 1, { name: '見本のお守り' })

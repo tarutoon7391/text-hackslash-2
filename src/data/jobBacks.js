@@ -407,3 +407,6 @@ export const JOB_BACK_HANDS = {"swordsman":{"x":19,"y":14,"side":1},"mage":{"x":
 
 // 服の色の文字 [明るい方, 影]：鎧を付けると、ここが鎧の属性の色になる
 export const JOB_BACK_CLOTH = {"swordsman":["b","B"],"mage":["p","P"],"hunter":["e","E"],"cleric":["w","W"],"brawler":["r","R"]}
+
+// 鎧を着せる所：bottom＝鎧の絵の下の端を合わせる行／keep＝鎧の上に描き直すマス（rect＝[左, 上, 右, 下] の中、chars＝その文字のマス）
+export const JOB_BACK_WEAR = {"swordsman":{"bottom":19,"keep":[{"rect":[0,0,23,8]},{"chars":"hH"},{"rect":[0,10,6,23]}]},"mage":{"bottom":19,"keep":[{"rect":[0,0,23,9]},{"chars":"nN"}]},"hunter":{"bottom":17,"keep":[{"rect":[0,0,23,8]},{"chars":"hH"},{"rect":[0,9,23,16],"chars":"nNyY"}]},"cleric":{"bottom":19,"keep":[{"rect":[0,0,23,8]}]},"brawler":{"bottom":15,"keep":[{"rect":[0,0,23,7]},{"rect":[0,13,6,23]},{"rect":[16,13,23,23]}]}}

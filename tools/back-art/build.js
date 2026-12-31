@@ -6,7 +6,7 @@ import { ALL_SPECIES } from '../../src/data/enemySpecies.js'
 import { ENEMY_SPRITES } from '../../src/data/enemySprites.js'
 import { makeBack } from './auto.js'
 import { HAND, OPS } from './draw.js'
-import { JOB_BACKS, JOB_BACK_ARM, JOB_BACK_CLOTH, JOB_BACK_HANDS, JOB_BACK_WEAPON, JOB_COLORS } from './jobs.js'
+import { JOB_BACKS, JOB_BACK_ARM, JOB_BACK_CLOTH, JOB_BACK_HANDS, JOB_BACK_WEAPON, JOB_BACK_WEAR, JOB_COLORS } from './jobs.js'
 
 // 絵のまわりに輪郭（o）を付ける
 function outline(g) {
@@ -86,5 +86,8 @@ export const JOB_BACK_HANDS = ${JSON.stringify(JOB_BACK_HANDS)}
 
 // 服の色の文字 [明るい方, 影]：鎧を付けると、ここが鎧の属性の色になる
 export const JOB_BACK_CLOTH = ${JSON.stringify(JOB_BACK_CLOTH)}
+
+// 鎧を着せる所：bottom＝鎧の絵の下の端を合わせる行／keep＝鎧の上に描き直すマス（rect＝[左, 上, 右, 下] の中、chars＝その文字のマス）
+export const JOB_BACK_WEAR = ${JSON.stringify(JOB_BACK_WEAR)}
 `)
 console.log(`モンスター ${Object.keys(out).length}・職業 ${Object.keys(jobs).length}`)

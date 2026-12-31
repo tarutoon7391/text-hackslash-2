@@ -4,11 +4,12 @@
 //   - 杖：手に持って、床についている（斜めの絵はまっすぐに起こし、柄を床まで伸ばす）
 //   - 弓・双剣：背中に背負う（弓は絵のまま。双剣は柄が上になるように上下左右を返す）
 //   - 魔導書：持たずに、体の右側に浮かせる（腕は伸ばさない）
-// 鎧：服の色が、鎧の属性の色になる
+// 鎧：鎧の絵を、上半身にそのまま重ねて着せる（頭・手・盾・髪・矢筒などは、その上に描き直す）。服の色も、鎧の属性の色になる
+//   鎧の絵は正面から見た絵なので、顔のある鎧は背中に顔が出る。背負った武器は鎧の上に重なる
 // アクセ：枠ごとに、属性の色の宝石が体の左側に浮かぶ。レア度が高いほど、レア度の色の光が強くなる
 // 絵が無い装備（無属性の初期装備）は映さない：武器なら、今までどおり職業ごとの描き込みの武器のまま出す
 // React なしの純関数だけ（テストや、階の演出の純関数から読める）。座標は後ろ姿（24×24）の左上が 0,0 で、外にはみ出す事がある
-import { JOB_BACK_BARE_SPRITES, JOB_BACK_CLOTH, JOB_BACK_COLORS, JOB_BACK_FREE_SPRITES, JOB_BACK_HANDS, JOB_BACK_SPRITES } from '../data/jobBacks.js'
+import { JOB_BACK_BARE_SPRITES, JOB_BACK_CLOTH, JOB_BACK_COLORS, JOB_BACK_FREE_SPRITES, JOB_BACK_HANDS, JOB_BACK_SPRITES, JOB_BACK_WEAR } from '../data/jobBacks.js'
 import { equipIconPalette, getEquipIcon } from '../data/equipIcons.js'
 import { RARITIES } from '../data/rarities.js'
 
@@ -154,6 +155,22 @@ function rimOnBody(weapon, body) {
   return [...rim.values()]
 }
 
+// 着ている鎧：鎧の絵を体の真ん中に合わせ、下の端を腰の行に合わせて重ねる
+// 返す物：{ worn：鎧のマス, over：その上に描き直す体のマス（頭・手・盾など。描き込みの武器や前に出した腕も、鎧の上に出す） }
+function wornArmor(icon, job, rows, palette) {
+  const wear = JOB_BACK_WEAR[job]
+  const raw = cellsOf(icon.rows, icon.palette)
+  const b = boundsOf(raw)
+  const worn = moved(raw, Math.round((HERO_SIZE - 1) / 2 - (b.x0 + b.x1) / 2), wear.bottom - b.y1)
+  const free = JOB_BACK_FREE_SPRITES[job]
+  const kept = (ch, x, y) => rows[y][x] !== free[y][x] || wear.keep.some((k) => (!k.chars || k.chars.includes(ch)) && (!k.rect || (x >= k.rect[0] && y >= k.rect[1] && x <= k.rect[2] && y <= k.rect[3])))
+  const over = []
+  rows.forEach((row, y) => {
+    for (let x = 0; x < row.length; x++) if (row[x] !== '.' && kept(row[x], x, y)) over.push({ x, y, color: palette[row[x]] })
+  })
+  return { worn, over }
+}
+
 // アクセ1つぶんの宝石と光
 function gemCells(item, icon, x, y) {
   const p = equipIconPalette(icon.element)
@@ -203,7 +220,10 @@ export function buildHeroLook({ jobId, gear = null }) {
   const weapon = weaponIcon ? weaponCells(gear.weapon, weaponIcon, job) : null
   // 体の絵：装備を渡さない時と、絵が無い武器（初期装備）は、描き込みの武器つき。杖は腕を前に出した素手、ほかは腕を下ろした素手
   const rows = !gear || (gear.weapon && !weaponIcon) ? JOB_BACK_SPRITES[job] : weapon?.carry === 'floor' ? JOB_BACK_BARE_SPRITES[job] : JOB_BACK_FREE_SPRITES[job]
-  const body = cellsOf(rows, palette)
+  const bare = cellsOf(rows, palette)
+  // 鎧を着せた体：鎧の絵が無ければ、体だけ
+  const armor = armorIcon ? wornArmor(armorIcon, job, rows, palette) : null
+  const body = armor ? [...bare, ...armor.worn, ...armor.over] : bare
 
   let cells = body
   const floats = []
@@ -213,7 +233,7 @@ export function buildHeroLook({ jobId, gear = null }) {
     else if (weapon.carry === 'floor') {
       // 手は杖の上に描いて、握っているように見せる
       const hand = JOB_BACK_HANDS[job]
-      const fingers = body.filter((c) => (c.color === JOB_BACK_COLORS.h || c.color === JOB_BACK_COLORS.H) && Math.abs(c.x - hand.x) <= 2 && Math.abs(c.y - hand.y) <= 2)
+      const fingers = bare.filter((c) => (c.color === JOB_BACK_COLORS.h || c.color === JOB_BACK_COLORS.H) && Math.abs(c.x - hand.x) <= 2 && Math.abs(c.y - hand.y) <= 2)
       cells = [...body, ...weapon.cells, ...fingers]
     } else cells = [...body, ...rimOnBody(weapon.cells, body), ...weapon.cells]
   }

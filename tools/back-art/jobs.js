@@ -91,3 +91,13 @@ export const JOB_BACK_ARM = {
   cleric: [[16, 12, 5, 2, 'w'], [19, 12, 2, 2, 'h']],
   brawler: [],
 }
+// 鎧を着せる所：付けている鎧の絵（16×16）を、上半身にそのまま重ねる
+//   bottom＝鎧の絵の下の端を合わせる行（腰のあたり）。横は体の真ん中に合わせる
+//   keep＝鎧の上に描き直すマス（頭・髪・手・盾・矢筒など）。rect＝[左, 上, 右, 下] の中、chars＝その文字のマス。両方あれば両方を満たすマス
+export const JOB_BACK_WEAR = {
+  swordsman: { bottom: 19, keep: [{ rect: [0, 0, 23, 8] }, { chars: 'hH' }, { rect: [0, 10, 6, 23] }] }, // かぶと・手・盾
+  mage: { bottom: 19, keep: [{ rect: [0, 0, 23, 9] }, { chars: 'nN' }] }, // 帽子・髪
+  hunter: { bottom: 17, keep: [{ rect: [0, 0, 23, 8] }, { chars: 'hH' }, { rect: [0, 9, 23, 16], chars: 'nNyY' }] }, // フード・手・矢筒
+  cleric: { bottom: 19, keep: [{ rect: [0, 0, 23, 8] }] }, // 頭巾
+  brawler: { bottom: 15, keep: [{ rect: [0, 0, 23, 7] }, { rect: [0, 13, 6, 23] }, { rect: [16, 13, 23, 23] }] }, // 頭・こて
+}
