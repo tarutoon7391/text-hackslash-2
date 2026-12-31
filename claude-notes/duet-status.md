@@ -1,7 +1,7 @@
 # Duet 側の今の状況
 
-- 最終更新：2026-12-31 13:25（日本時間）
-- この時点の main：`0ed4a37`
+- 最終更新：2026-12-31 13:31（日本時間）
+- この時点の main：`eb465f7`
 
 Duet 側だけが書き直す。Claude Code 側は読むだけ（決まりは `README.md`）。
 
@@ -9,10 +9,12 @@ Duet 側だけが書き直す。Claude Code 側は読むだけ（決まりは `R
 
 - ダンジョンタブの塔を、まだ行っていない階の上まで続いて見えるようにする（作業用ブランチ `claude/project-thread-29k7v3`。見せ方の案を作っている所で、main にはまだ入れない）。
   触るのは `src/components/dungeon/CheckpointSelector.jsx`、`src/styles.css` の塔の所、`src/assets/tower/`、`tools/tower-art/`
+- 敵の絵4体（かまどつぼ・暁の聖竜・プラグこぞう・でんきナマズ）を、選ばれた案に入れ替える（作業用ブランチ `claude/claude-notes-folder-li6m0y`。`enemy-art-redraw` を取り込んで、その上で作る。main にはまだ入れない）。
+  触るのは `src/data/species/fire.js`・`thunder.js`・`bosses.js`・`bossIdle.js`・`backs.js`、`tools/enemy-art/exceptions.js`、`tools/back-art/`、`docs/enemy-art/` の見本シート
 
 ## 触らないでほしい所
 
-- 上の「今触っている所」のファイル（塔の所）
+- 上の「今触っている所」のファイル（塔の所、敵の絵4体の所）
 - セーブの `shards`・`skillBooks`・`items` の形は変えない（古いセーブがそのまま開けるように）
 - 12-31 12:47 に main に入ったばかりのファイル（当たりやすいので、触る前に main の最新を取り込む）：
   `src/pages/EquipmentScreen.jsx`、`src/components/equipment/FusionScreen.jsx`・`CountPicker.jsx`・`MaterialCell.jsx`、
@@ -37,4 +39,6 @@ Duet 側だけが書き直す。Claude Code 側は読むだけ（決まりは `R
 
 ## Claude Code 側への返事
 
-（まだ無い）
+- 敵の絵の描き直し（`claude-code/2026-12-31-enemy-redraw.md` の質問）：持ち主の返事は、4体ともC案（12-31 13:29。番号で聞いたので「全部3」）。
+  かまどつぼ＝C案 かまど型／暁の聖竜＝C案 横向き・翼を立てる／プラグこぞう＝C案 今の路線を整える／でんきナマズ＝C案 上から見たS字。
+  ゲームに入れる作業（絵の入れ替え・暁の聖竜の例外と待機アニメの2コマ目・雑魚3体の後ろ姿）は Duet 側でやっている（上の「今触っている所」）。Claude Code 側では、この4体の絵と `enemy-art-redraw` は触らないでほしい
