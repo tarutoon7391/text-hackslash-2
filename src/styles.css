@@ -38,7 +38,8 @@
   --veil: #040818cc;   /* 重ねて開く時に、うしろを暗くする幕 */
   /* 塔まわりの絵 */
   --img-wall: url('./assets/tower/wall.svg');
-  --img-battlement: url('./assets/tower/battlement.svg');
+  --img-cloud-big: url('./assets/tower/cloud-big.svg');
+  --img-cloud-small: url('./assets/tower/cloud-small.svg');
   --img-base: url('./assets/tower/base.svg');
   --img-tufts: url('./assets/tower/tufts.svg');
   --img-ground: url('./assets/tower/ground.svg');
@@ -54,6 +55,9 @@
   --floor-shade: linear-gradient(90deg, #04081877, transparent 26%, transparent 74%, #04081888); /* 塔の階の左右の影 */
   --floor-text: #c4cad6;
   --floor-gap: #2c3248;
+  --beyond-shade: #04081847; /* まだ行っていない階の暗さ */
+  --beyond-text: #aab2c8a0;
+  --beyond-sky: 10, 16, 38;  /* 塔が上で溶けこむ空の色（帯のすぐ下あたり） */
   --ground: #1c2a30;
   --shadow: #050c12e6; /* 地面に落ちる塔の影 */
   --shadow-foot: #050c12cc; /* 足もとの影 */
@@ -120,7 +124,8 @@ html[data-sky='day'] {
   --note: #ffffff;
   --veil: #0c2444b3;
   --img-wall: url('./assets/tower/wall-day.svg');
-  --img-battlement: url('./assets/tower/battlement-day.svg');
+  --img-cloud-big: url('./assets/tower/cloud-big-day.svg');
+  --img-cloud-small: url('./assets/tower/cloud-small-day.svg');
   --img-base: url('./assets/tower/base-day.svg');
   --img-tufts: url('./assets/tower/tufts-day.svg');
   --img-ground: url('./assets/tower/ground-day.svg');
@@ -134,6 +139,9 @@ html[data-sky='day'] {
   --floor-shade: linear-gradient(90deg, #1a305066, transparent 22%, transparent 78%, #1a305077);
   --floor-text: #ffffff;
   --floor-gap: #6a7088;
+  --beyond-shade: #1a305047;
+  --beyond-text: #eef2fab0;
+  --beyond-sky: 58, 128, 194;
   --ground: #8a6a44;
   --shadow: #1c3a2099;
   --shadow-foot: #1c2a2099;
@@ -1862,9 +1870,10 @@ select.account-input { appearance: none; -webkit-appearance: none; }
 }
 
 /* ===== ダンジョンタブ：空の下、地面から建つ塔（スクロールなし） =====
-   上から：プレイヤーの帯 → 塔 → 出発ボタン。塔は下（地面）にくっつけて置き、階が増えるほど上へ高くなる
+   上から：プレイヤーの帯 → 塔 → 出発ボタン。塔は下（地面）から建ち、まだ行っていない階も画面の上まで続く
    - どの階も同じ大きさ（高さ64px）。先細りにしない（階が増えても読めるように）
-   - 入りきらなくなったら、塔の中（.tower-floors）だけが縦に動く。てっぺんと土台はいつも見えている
+   - てっぺんは無い。行ける階の上は .tower-beyond があまった高さを全部うめて、上ほど空に溶けていく
+   - 入りきらなくなったら、行ける階の所（.tower-floors）だけが縦に動く。.tower-beyond と土台はいつも見えている
    - 絵は src/assets/tower/（tools/tower-art/build.js で作る） */
 .setup {
   position: relative;
@@ -1938,17 +1947,15 @@ select.account-input { appearance: none; -webkit-appearance: none; }
 .setup .section-label { margin: 10px 0 5px; }
 .lobby-first-hint { padding: 6px 2px 0; }
 
-/* 塔の置き場所：あまった高さを全部使い、塔は下にくっつける */
+/* 塔の置き場所：あまった高さを全部使う */
 .tower-scene {
   flex: 1 1 0;
-  min-height: 152px; /* 1階だけの塔（てっぺん＋1階ぶん＋土台）が入る高さ */
+  min-height: 152px; /* 1階だけの塔（まだ行っていない所が少し＋1階ぶん＋土台）が入る高さ */
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-end;
   position: relative;
   margin: 0 -12px;
-  padding-top: 10px;
 }
 .tower-scene::before { /* 遠くの山 */
   content: '';
@@ -1958,14 +1965,47 @@ select.account-input { appearance: none; -webkit-appearance: none; }
   background: var(--img-hills) center top / 480px 100px repeat-x;
   z-index: -3;
 }
-.tower { width: var(--tower-width); max-height: 100%; min-height: 0; display: flex; flex-direction: column; }
-.tower-top {
-  flex-shrink: 0;
-  height: 14px;
-  margin: 0 -7px;
-  background: var(--img-battlement) center bottom / 40.57px 14px repeat-x;
+.tower { width: var(--tower-width); flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+/* まだ行っていない階：あまった高さを全部うめる。上は帯のうしろまで伸ばして、終わりを見せない */
+.tower-beyond { flex: 1 0 var(--floor-height); position: relative; z-index: -2; /* 帯の地（-1）よりうしろ */ pointer-events: none; }
+.tower-beyond-wall {
+  position: absolute;
+  inset: -30px 0 0;
+  display: flex;
+  flex-direction: column-reverse; /* 下から順に、次の階 */
+  overflow: hidden;
+  background:
+    linear-gradient(var(--beyond-shade), var(--beyond-shade)),
+    var(--floor-shade),
+    var(--img-wall) 0 100% / 120px 64px;
+  /* 最後の少しだけ本当に透かす（早くから透かすと、うしろの雲や太陽が塔の中に見えてしまう） */
+  -webkit-mask-image: linear-gradient(#0000, #000 30%);
+  mask-image: linear-gradient(#0000, #000 30%);
 }
-.tower-window { flex: 0 1 auto; min-height: 0; display: flex; position: relative; }
+/* 石も数字も、上ほど空の色に近づける */
+.tower-beyond-wall::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(var(--beyond-sky), 0), rgba(var(--beyond-sky), 0.11) 25%, rgba(var(--beyond-sky), 0.33) 50%, rgba(var(--beyond-sky), 0.63) 75%, rgb(var(--beyond-sky)));
+}
+.tower-beyond-wall span {
+  flex: 0 0 var(--floor-height);
+  line-height: var(--floor-height);
+  text-align: center;
+  font-size: 24px;
+  font-weight: bold;
+  color: var(--beyond-text);
+}
+.tower-beyond.scrolled span { visibility: hidden; } /* 下の階を見ている間は、すぐ上に続く階ではないので数字を出さない */
+/* 雲：塔の両わきにかかる。まん中の数字は隠さない */
+.tower-beyond i { position: absolute; width: 208px; height: 68px; background: var(--img-cloud-big) no-repeat; }
+.tower-beyond i:nth-of-type(even) { width: 140px; height: 56px; background-image: var(--img-cloud-small); }
+.tower-beyond i:nth-of-type(1) { left: -120px; bottom: max(14px, calc(42% - 30px)); }
+.tower-beyond i:nth-of-type(2) { right: -60px; bottom: max(26px, calc(55% - 20px)); }
+.tower-beyond i:nth-of-type(3) { right: -108px; bottom: max(calc(90% - 30px), calc((200px - 100%) * 99)); } /* 高さが200pxより低い時は、混み合うので画面の外へ追い出す */
+.tower-beyond i:nth-of-type(4) { left: -57px; bottom: max(calc(78% - 20px), calc((200px - 100%) * 99)); }
+.tower-window { flex: 0 1 auto; min-height: var(--floor-height); display: flex; position: relative; }
 .tower-floors {
   flex: 1;
   min-height: 0;
@@ -2001,6 +2041,9 @@ select.account-input { appearance: none; -webkit-appearance: none; }
     linear-gradient(#a0602a77, #a0602a77),
     var(--img-wall) 0 0 / 120px 64px;
 }
+/* 最初の職業を選ぶ時は場所が少ないので、まだ行っていない所は低くてもよい */
+.setup.first-time .tower-beyond { flex-basis: 24px; --beyond-sky: 17, 27, 62; } /* 塔の上が画面のまん中あたりに来るので、空の色もそこに合わせる */
+html[data-sky='day'] .setup.first-time .tower-beyond { --beyond-sky: 84, 155, 216; }
 /* 塔の中がまだ上下に続いている印 */
 .tower-more {
   position: absolute;
@@ -2126,10 +2169,11 @@ select.account-input { appearance: none; -webkit-appearance: none; }
 .setup .start-btn { margin-top: 0; padding: 12px; }
 .setup .depart-note { margin-top: 6px; line-height: 1.4; color: var(--note); }
 
-/* 背の低い画面で最初の職業を選ぶ時：塔のてっぺんと土台をしまって、出発ボタンまで入れる */
+/* 背の低い画面で最初の職業を選ぶ時：塔の土台をしまって、出発ボタンまで入れる */
 @media (max-height: 700px) and (max-width: 899px) {
-  .setup.first-time .tower-scene { min-height: var(--floor-height); padding-top: 0; }
-  .setup.first-time .tower-top, .setup.first-time .tower-base { display: none; }
+  .setup.first-time .tower-scene { min-height: var(--floor-height); }
+  .setup.first-time .tower-base { display: none; }
+  .setup.first-time .tower-beyond { flex-basis: 0; }
   .setup.first-time .lobby-depart { padding-top: 10px; }
   .setup.first-time .lobby-depart::before { top: 0; }
   .setup.first-time .lobby-depart::after, .setup.first-time .lobby-party { display: none; }
@@ -2336,7 +2380,7 @@ html[data-sky='day'] .enemy-hud { background: #143058b3; box-shadow: 0 0 0 6px #
   /* ダンジョンタブ：帯は左上、塔と出発ボタンはまん中。塔は画面の高さをいっぱいに使う */
   .setup { padding: 12px 16px 14px; }
   .setup-side { display: block; position: absolute; top: 12px; left: 16px; z-index: 2; width: calc(50% - 170px); max-width: 400px; } /* 170px＝塔の幅の半分と、すきま */
-  .setup > .tower-scene { margin: 0 -16px; padding-top: 6px; }
+  .setup > .tower-scene { margin: 0 -16px; }
   .setup-side .lobby-first-hint { margin-top: 8px; }
   .lobby-depart::before { inset: -30px -16px -14px; }
   .lobby-depart .start-btn { width: 480px; max-width: 100%; margin: 0 auto; }

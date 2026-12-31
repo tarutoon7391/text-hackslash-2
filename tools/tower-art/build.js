@@ -26,6 +26,8 @@ const DAY = {
   '#1c2a30': '#8a6a44', '#26373e': '#9c7c54', '#141f24': '#6e5234', '#33454c': '#b09068',
   // 遠くの山
   '#0e1838': '#86bcd8', '#121f42': '#62a588',
+  // 塔にかかる雲
+  '#6575ae': '#ffffff', '#3e4e86': '#f2f9ff', '#2c3a6c': '#cfe6f6',
   // 草むらの花
   '#7a86a8': '#ffffff', '#8a7a4a': '#ffe28a',
 }
@@ -69,9 +71,6 @@ function bricks(w, h, ch, bw, seed, colors = STONE, x0 = 0, y0 = 0) {
 
 // 壁（1階ぶん＝高さ64。横は120でくり返す）
 save('wall.svg', 120, 64, bricks(120, 64, 16, 30, 7), true)
-
-// てっぺんのでこぼこ（42でくり返す）
-save('battlement.svg', 42, 14, [[7, 0, 28, 14, '#5a6078'], [7, 0, 28, 3, '#8a91a8'], [0, 10, 42, 4, '#5a6078']], true)
 
 // 土台：塔より横に張り出した大きな石の段と、入口の扉。一番下の段ほど広い
 {
@@ -240,6 +239,28 @@ save('battlement.svg', 42, 14, [[7, 0, 28, 14, '#5a6078'], [7, 0, 28, 3, '#8a91a
     [x + 4 * k, y, 6 * k, 2 * k, '#ffffff'], [x + 2 * k, y + 2 * k, 13 * k, 2 * k, '#ffffff'], [x, y + 4 * k, 18 * k, 2 * k, '#f2f9ff'], [x + 2 * k, y + 6 * k, 14 * k, k, '#cfe6f6'],
   ]
   save('clouds.svg', 240, 240, [...cloud(18, 34, 4), ...cloud(142, 104, 3), ...cloud(56, 178, 3), ...cloud(168, 206, 2)])
+}
+
+// 塔にかかる大きな雲（ダンジョンタブ）。丸を並べて、下を平らに切った形
+for (const [name, w, h, circles] of [
+  ['cloud-big.svg', 208, 68, [[8, 13, 5], [16, 10, 7], [26, 8, 8], [37, 11, 7], [45, 13, 5], [20, 14, 6], [32, 14, 6]]],
+  ['cloud-small.svg', 140, 56, [[6, 11, 4], [14, 8, 6], [23, 10, 6], [30, 12, 4]]],
+]) {
+  const D = 4 // 1ドットの大きさ
+  const out = []
+  for (let x = 0; x < w / D; x++) {
+    let top = -1
+    let end = -1
+    for (let y = 0; y < h / D; y++) {
+      if (!circles.some(([cx, cy, r]) => (x - cx) ** 2 + (y - cy) ** 2 <= r * r)) continue
+      if (top < 0) top = y
+      end = y + 1
+    }
+    if (top < 0) continue
+    const edge = Math.min(2, end - top)
+    out.push([x * D, top * D, D, (end - top) * D, '#3e4e86'], [x * D, top * D, D, edge * D, '#6575ae'], [x * D, (end - edge) * D, D, edge * D, '#2c3a6c'])
+  }
+  save(name, w, h, out, true)
 }
 
 // 太陽
