@@ -2,7 +2,7 @@
 // viteのSSR変換を使ってJSXコンポーネントをNode上で読み込み、renderToStringで
 // 初期描画がクラッシュしないことを確認する（タップ操作後の分岐は対象外）
 // - ロビー（App）
-// - 装備管理画面（ドロップ品あり・スロット/タブ/合成素材）
+// - 装備管理画面（ドロップ品あり・スロット/タブ/ボックスの素材）
 // - 合成画面／勝った時のテキスト（結果画面は無い）
 
 import path from 'node:path'
@@ -79,7 +79,9 @@ try {
       items,
       equipment,
       shards: { 1: 5, 2: 2 },
+      books: { fire_1_1: 2, water_2_1: 1 },
       onSpendShards: () => {},
+      onSpendBooks: () => {},
       onRemoveItems: () => {},
       onUpdateItem: () => {},
       onBack: () => {},
@@ -87,9 +89,11 @@ try {
     })
   }
   const closedHtml = render(React.createElement(EquipmentWrapper))
-  check('装備の一覧は最初は閉じている（種別ボタンだけ出る）',
-    closedHtml.includes('持っている装備') && (closedHtml.match(/aria-expanded="false"/g) || []).length === 3 && !closedHtml.includes('equip-list') && !closedHtml.includes('equip-filter'))
-  check('並びは、職業のステータス → 今の装備 → 合成素材 → 持っている装備', ['equip-stat-row', 'equip-pinned', '合成素材', '持っている装備'].map((t) => closedHtml.indexOf(t)).every((n, i, a) => n > 0 && (i === 0 || n > a[i - 1])))
+  check('ボックスの一覧は最初は閉じている（種別ボタンだけ出る。武器・防具・アクセ・素材の4つ）',
+    closedHtml.includes('ボックス') && (closedHtml.match(/aria-expanded="false"/g) || []).length === 4 && !closedHtml.includes('equip-list') && !closedHtml.includes('equip-filter'))
+  check('並びは、職業のステータス → 今の装備 → セット → ボックス', ['equip-stat-row', 'equip-pinned', 'equip-sets', 'ボックス'].map((t) => closedHtml.indexOf(t)).every((n, i, a) => n > 0 && (i === 0 || n > a[i - 1])))
+  check('強化の欠片とスキルの書の専用の欄は無い（ボックスの「素材」に入っている）',
+    !closedHtml.includes('合成素材') && !closedHtml.includes('shard-chip') && !closedHtml.includes('>スキルの書<') && closedHtml.includes('素材（4）'))
   const listCells = (html) => (html.split('class="equip-list"')[1].match(/class="equip-cell /g) || []).length
   const eqHtml = render(React.createElement(EquipmentWrapper, { initialTab: 'weapon' }))
   check('開いた種別だけが開いた印になる', (eqHtml.match(/aria-expanded="true"/g) || []).length === 1 && eqHtml.includes('equip-cell'))
@@ -109,13 +113,30 @@ try {
   check('ドット絵は16マスを32pxで出す', /<svg class="pixel-icon" viewBox="0 0 16 16" width="32" height="32"[^>]*data-equip="/.test(rawList))
   check('無属性の初期装備は今までのアイコンのまま', (rawList.match(/<svg class="pixel-icon" viewBox="0 0 12 12"/g) || []).length >= 6)
   check('種別タブが表示される', eqHtml.includes('武器（') && eqHtml.includes('防具（') && eqHtml.includes('アクセ（'))
-  check('合成素材（欠片）の所持数が表示される', eqHtml.includes('合成素材') && eqHtml.includes('ランク1 ×5'))
+  // --- ボックスの「素材」：強化の欠片とスキルの書が、重ねたマスで並ぶ ---
+  const matHtml = render(React.createElement(EquipmentWrapper, { initialTab: 'material' }))
+  const matList = matHtml.split('class="equip-list"')[1]
+  check('素材：欠片2種と書2種が、装備と同じマスで並ぶ（絞り込みは出ない）',
+    (matList.match(/<button class="equip-cell material /g) || []).length === 4 && !matHtml.includes('equip-filter'))
+  check('素材：持っている数とランク・スキルの名前がマスに出る',
+    ['×5', 'ランク1', '×2', 'ランク2', '火の粉'].every((t) => matList.includes(t)) && matList.includes('aria-label="強化の欠片 ランク1 5個"') && matList.includes('aria-label="火の粉の書 2冊"'))
+  check('素材：並びは欠片（ランクの低い順）→ 書（★の高い順）',
+    ['ランク1', 'ランク2', '氷結撃', '火の粉'].map((t) => matList.indexOf(t)).every((n, i, a) => n > 0 && (i === 0 || n > a[i - 1])))
+  const shardPop = render(React.createElement(EquipmentWrapper, { initialTab: 'material', initialPopups: [{ type: 'material', key: 'shard:2' }] }))
+  check('素材：欠片を押すと説明が出る（持っている数・1個の合成経験値・使い方）',
+    ['equip-pop material', '強化の欠片 ランク2', '×2', '合成経験値 +16', 'ボックスからこの欠片を選んで'].every((t) => shardPop.includes(t)))
+  const bookPop = render(React.createElement(EquipmentWrapper, { initialTab: 'material', initialPopups: [{ type: 'material', key: 'book:fire_1_1' }] }))
+  check('素材：書を押すと説明が出る（覚えるスキル・使い方）',
+    ['equip-pop material', '火の粉の書', '覚えるスキル', 'ボックスからこの書を選んで'].every((t) => bookPop.includes(t)))
+  check('素材：もう持っていない素材の説明は出さない',
+    !render(React.createElement(EquipmentWrapper, { initialPopups: [{ type: 'material', key: 'shard:9' }] })).includes('equip-pop'))
   check('装備の一覧は小さなマスで並び、職業で使えない武器は薄くなる',
     listCells(eqHtml) === items.filter((it) => it.slot === 'weapon').length && eqHtml.includes('equip-grid') && / blocked"/.test(eqHtml) && !eqHtml.includes('equip-pop'))
   const tanned = items.find((it) => it.name === 'なめし革の剣').id
   const detailHtml = render(React.createElement(EquipmentWrapper, { initialPopups: [{ type: 'detail', itemId: tanned, slotKey: null }] }))
-  check('装備の詳細がポップアップで出る（名前・属性・ボタン・スキルの書）',
-    ['equip-pop detail', '無属性', '武器に装備する', '合成する', 'スキルの書を使う', 'コモン'].every((t) => detailHtml.includes(t)) && !detailHtml.includes('dict-back'))
+  check('装備の詳細がポップアップで出る（名前・属性・ボタン。スキルの書の専用の欄は無い）',
+    ['equip-pop detail', '無属性', '武器に装備する', '合成する', 'スキルの書も、合成でボックスから選んで使う', 'コモン'].every((t) => detailHtml.includes(t))
+    && !detailHtml.includes('スキルの書を使う') && !detailHtml.includes('book-row') && !detailHtml.includes('dict-back'))
   const compareHtml = render(React.createElement(EquipmentWrapper, { initialPopups: [{ type: 'compare', slotKey: 'weapon', nextId: null }] }))
   check('比較：右は最初は空で、装備するは押せない。剣士が使えない武器は並ばない',
     compareHtml.includes('下から選ぶ') && /compare-actions"><button[^>]*disabled/.test(compareHtml) && !compareHtml.split('compare-list')[1].includes(' blocked') && !compareHtml.includes('compare-diff up'))
@@ -125,8 +146,8 @@ try {
   check('初期装備（無属性）が描画できる', eqHtml.includes('なめし革の剣') && eqHtml.includes('equip-cell elem-none'))
 
   // --- 職業ごとの装備の記憶とセット ---
-  check('セットの番号5つが、今の装備と合成素材の間に並ぶ（最初は全部空き）',
-    ['equip-pinned', 'equip-sets', '合成素材'].map((t) => closedHtml.indexOf(t)).every((n, i, a) => n > 0 && (i === 0 || n > a[i - 1]))
+  check('セットの番号5つが、今の装備とボックスの間に並ぶ（最初は全部空き）',
+    ['equip-pinned', 'equip-sets', 'ボックス'].map((t) => closedHtml.indexOf(t)).every((n, i, a) => n > 0 && (i === 0 || n > a[i - 1]))
     && (closedHtml.match(/class="equip-set-chip"/g) || []).length === 5 && (closedHtml.match(/aria-label="セット\d：空き"/g) || []).length === 5)
   const jobHtml = render(React.createElement(EquipmentWrapper, { jobLevels: { swordsman: { level: 3, exp: 0 } }, onSelectJob: () => {} }))
   check('職業の欄に、装備は職業ごとに覚えていると出る', jobHtml.includes('装備は職業ごとに覚えていて') && !jobHtml.includes('防具とアクセはそのまま'))
@@ -195,14 +216,26 @@ try {
     base,
     candidates: weapons.slice(1),
     shards: { 1: 5, 3: 1 },
+    books: { fire_1_1: 2 },
     jobLevel: 1,
     onConfirm: () => {},
     onCancel: () => {},
   }))
-  check('合成画面が描画できる', fusionHtml.includes('⚒ 合成') && fusionHtml.includes('親にする装備（消える）'))
+  const fusionList = fusionHtml.split('class="compare-list"')[1]
+  check('合成画面が描画できる', fusionHtml.includes('⚒ 合成') && fusionHtml.includes('ボックスから素材を選ぶ'))
   check('ベースの+値が表示される', fusionHtml.includes('+2'))
-  check('素材の装備は小さいマスで並ぶ', (fusionHtml.match(/<button[^>]*equip-cell/g) || []).length === weapons.length)
-  check('欠片の行が表示される', fusionHtml.includes('ランク1') && fusionHtml.includes('0/5'))
+  check('合成：欠片と書の専用の行は無く、ボックスの1つの一覧に素材と装備が並ぶ（素材が先）',
+    !fusionHtml.includes('shard-row') && !fusionHtml.includes('親にする装備（消える）') && (fusionList.match(/class="equip-grid"/g) || []).length === 1
+    && (fusionList.match(/<button class="equip-cell material /g) || []).length === 3
+    && (fusionList.match(/<button[^>]*class="equip-cell elem-/g) || []).length === weapons.length - 1
+    && fusionList.lastIndexOf('equip-cell material') < fusionList.indexOf('class="equip-cell elem-'))
+  check('合成：素材のマスに持っている数が出る。まだ何も選んでいない', ['×5', 'ランク1', '×1', 'ランク3', '×2', '火の粉'].every((t) => fusionList.includes(t)) && !fusionList.includes('equip-cell-mark') && !fusionHtml.includes('count-pop'))
+  const pickShard = render(React.createElement(FusionScreen, { base, candidates: [], shards: { 1: 5, 3: 1 }, jobLevel: 1, onConfirm: () => {}, initialPicking: 'shard:1' }))
+  check('合成：欠片を押すと個数を選ぶポップアップが出る（−＋・つまみ・全部・見込み）',
+    ['count-pop', '強化の欠片 ランク1', '／5個', 'type="range"', '全部', '合成経験値 +8', '1個使う'].every((t) => pickShard.includes(t)))
+  const pickBook = render(React.createElement(FusionScreen, { base: { ...base, skills: [] , rarity: 'rare' }, candidates: [], shards: {}, books: { fire_1_1: 2 }, jobLevel: 1, onConfirm: () => {}, initialPicking: 'book:fire_1_1' }))
+  check('合成：書を押すと冊数を選ぶポップアップが出る（覚える、と出る）',
+    ['count-pop', '火の粉の書', '／2冊', '「火の粉」を覚える', '1冊使う'].every((t) => pickBook.includes(t)))
   check('残すスキルの枠が表示される', fusionHtml.includes('残すスキル'))
   check('素材未選択では合成ボタンが押せない', /disabled="">合成する</.test(fusionHtml))
 
@@ -211,7 +244,12 @@ try {
     base: armorBase, candidates: [], shards: {}, jobLevel: 1, onConfirm: () => {}, onCancel: () => {},
   }))
   check('防具・素材ゼロでも合成画面が描画できる',
-    armorFusion.includes('欠片を持っていない') && armorFusion.includes('親にできる装備がない') && !armorFusion.includes('残すスキル'))
+    armorFusion.includes('素材にできる物を持っていない') && !armorFusion.includes('equip-grid') && !armorFusion.includes('残すスキル'))
+  const armorWithBooks = render(React.createElement(FusionScreen, {
+    base: armorBase, candidates: [], shards: { 1: 2 }, books: { fire_1_1: 2 }, jobLevel: 1, onConfirm: () => {},
+  }))
+  check('防具の合成では、スキルの書はボックスに並ばない（欠片だけ）',
+    (armorWithBooks.match(/class="equip-cell material /g) || []).length === 1 && !armorWithBooks.includes('火の粉'))
 
   // 画面に出す装備の名前は、絵ごとの名前（セーブに入っている item.name とは別）
   const { equipName } = await server.ssrLoadModule('/src/data/equipIcons.js')

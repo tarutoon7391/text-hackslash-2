@@ -1,8 +1,10 @@
 // 合成システム（純関数。React非依存＝スモークテスト対象）
-// ベース装備に「欠片」や「他の装備（親）」を合成して+値を上げる。
+// ベース装備に「欠片」「他の装備（親）」「スキルの書」を合成して強くする。
 // 親にした装備のスキル／エンチャントは、ベースの枠に入る範囲で好きなだけ選んで引き継げる。
 // ただしスキルは武器種ごとの管理：他の武器種用のスキルは引き継げない（属性スキルは武器種を問わない）。
-// 親にした装備と使った欠片は消える。
+// スキルの書（武器だけ）：書のスキルを「残すスキル」に入れると覚える。
+//   同じスキルをもう持っている時と2冊目からは、1冊ごとにそのスキルの+値が上がるチャンス（親の同じスキルと同じ抽選）。
+// 親にした装備・使った欠片・使った書は消える。
 //
 // +値の仕組み：
 //   - 合成で「合成経験値」が貯まり、一定量ごとに+1される。+値が高いほど次の+1が重くなる
@@ -83,7 +85,8 @@ export function skillInheritBlockReason(base, skillId) {
 // ベースと親が持っているスキル／エンチャントを1つの候補リストにまとめる
 // key＝「どの装備の何番目か」。fromBase＝ベースが元から持っているもの
 
-export function buildSkillPool(base, parents) {
+// books：素材にするスキルの書 {スキルID: 冊数}。書は1種類につき候補1つ（count＝冊数）で、武器がベースの時だけ入る
+export function buildSkillPool(base, parents, books = {}) {
   const pool = []
   for (const src of [base, ...parents]) {
     ;(src.skills || []).forEach((ref, i) => {
@@ -94,6 +97,15 @@ export function buildSkillPool(base, parents) {
         blocked: fromBase ? null : skillInheritBlockReason(base, ref.skillId),
       })
     })
+  }
+  if (base.slot === 'weapon') {
+    for (const [skillId, count] of Object.entries(books || {})) {
+      if (!(count > 0) || !ALL_SKILLS_BY_ID[skillId]) continue
+      pool.push({
+        key: `book:${skillId}`, fromBase: false, fromBook: true, sourceName: 'スキルの書', skillId, plus: 0, count,
+        blocked: skillInheritBlockReason(base, skillId),
+      })
+    }
   }
   return pool
 }
@@ -147,22 +159,46 @@ export function skillPlusChance(plus) {
 }
 
 // 残すスキルごとの「同じスキルが素材側に何個あるか」を数える（合成画面の表示と実行の両方で使う）
+// スキルの書は冊数ぶん数える（書のスキルを残す時は、覚えるのに使う1冊を引いた残り）
 // 戻り値：{ [残すスキルのkey]: 個数 }
 export function countSkillDuplicates(skillPool, selected) {
   const out = {}
   for (const s of selected) {
-    out[s.key] = skillPool.filter((e) => e.skillId === s.skillId && e.key !== s.key).length
+    out[s.key] = skillPool.reduce((sum, e) => {
+      if (e.skillId !== s.skillId) return sum
+      const n = e.count || 1
+      return sum + (e.key === s.key ? n - 1 : n)
+    }, 0)
   }
   return out
 }
 
+// ===== スキルの書を素材にする時の確認 =====
+// 使っても何も起きない書（消えるだけ）は止める。エラーメッセージ or null
+//   booksUsed：{スキルID: 冊数}／selected：合成後に残すスキル（候補リストの要素）
+export function validateBookUse(base, booksUsed, selected) {
+  const used = Object.entries(booksUsed || {}).filter(([, n]) => n > 0)
+  if (used.length === 0) return null
+  if (base.slot !== 'weapon') return 'スキルの書は武器にしか使えない'
+  for (const [skillId] of used) {
+    const skill = ALL_SKILLS_BY_ID[skillId]
+    if (!skill) return '中身の分からない書は使えない'
+    const kept = selected.find((s) => s.skillId === skillId)
+    if (!kept) return `「${skill.name}」の書を使うなら、残すスキルに「${skill.name}」を入れる`
+    // 書で覚えるのではなく、元から持っているスキルを育てる時：もう上限なら書は消えるだけになる
+    if (!kept.fromBook && skillPlusChance(kept.plus || 0) <= 0) return `「${skill.name}」はもう上限まで育っている`
+  }
+  return null
+}
+
 // ===== 合成の実行 =====
-// base：ベース装備／parents：親にする装備（消える）／shardsUsed：{ランク: 個数}
+// base：ベース装備／parents：親にする装備（消える）／shardsUsed：{ランク: 個数}／booksUsed：{スキルID: 冊数}
 // keepSkillKeys／keepEnchantKeys：合成後に残すものの候補key（省略時はベースの現状維持）
 // rng：スキルの+値の抽選に使う乱数（テスト用に差し替え可）
 // 戻り値：{ error } または { item（合成後のベース）, gainedExp, removedIds（消える親のID）,
-//           skillUps（+値が上がったスキル [{skillId, from, to}]）, skillRolls（抽選した回数） }
-export function fuse({ base, parents = [], shardsUsed = {}, keepSkillKeys = null, keepEnchantKeys = null, rng = Math.random }) {
+//           skillUps（+値が上がったスキル [{skillId, from, to}]）, skillRolls（抽選した回数）,
+//           learned（書で新しく覚えたスキルのID） }
+export function fuse({ base, parents = [], shardsUsed = {}, booksUsed = {}, keepSkillKeys = null, keepEnchantKeys = null, rng = Math.random }) {
   if (parents.some((p) => p.id === base.id)) return { error: 'ベース自身は素材にできない' }
   if (parents.some((p) => p.slot !== base.slot)) return { error: '同じ部位の装備しか親にできない' }
   if (new Set(parents.map((p) => p.id)).size !== parents.length) return { error: '同じ装備を2回選んでいる' }
@@ -170,16 +206,17 @@ export function fuse({ base, parents = [], shardsUsed = {}, keepSkillKeys = null
   let gainedExp = 0
   for (const [tier, count] of Object.entries(shardsUsed)) gainedExp += shardExp(tier) * count
   for (const p of parents) gainedExp += equipMaterialExp(p)
-  if (gainedExp <= 0 && parents.length === 0) return { error: '素材を選んでいない' }
+  const bookCount = Object.values(booksUsed || {}).reduce((sum, n) => sum + (n > 0 ? n : 0), 0)
+  if (gainedExp <= 0 && parents.length === 0 && bookCount === 0) return { error: '素材を選んでいない' }
 
-  const skillPool = buildSkillPool(base, parents)
+  const skillPool = buildSkillPool(base, parents, booksUsed)
   const enchantPool = buildEnchantPool(base, parents)
   const pick = (pool, keys) =>
     keys == null ? pool.filter((e) => e.fromBase) : keys.map((k) => pool.find((e) => e.key === k)).filter(Boolean)
   const skills = pick(skillPool, keepSkillKeys)
   const enchants = pick(enchantPool, keepEnchantKeys)
 
-  const error = validateSkillSelection(base, skills) || validateEnchantSelection(base, enchants)
+  const error = validateSkillSelection(base, skills) || validateEnchantSelection(base, enchants) || validateBookUse(base, booksUsed, skills)
   if (error) return { error }
 
   // スキルの+値の抽選：同じスキルが素材側に1個あるごとに1回。当たるたびに次は当たりにくくなる
@@ -204,5 +241,6 @@ export function fuse({ base, parents = [], shardsUsed = {}, keepSkillKeys = null
     skills: base.slot === 'weapon' ? finalSkills : (base.skills || []),
     enchants: enchants.map((e) => ({ enchantId: e.enchantId, name: e.name, kind: e.kind, value: e.value })),
   }
-  return { item, gainedExp, removedIds: parents.map((p) => p.id), skillUps, skillRolls }
+  const learned = skills.filter((s) => s.fromBook).map((s) => s.skillId)
+  return { item, gainedExp, removedIds: parents.map((p) => p.id), skillUps, skillRolls, learned }
 }

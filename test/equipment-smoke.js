@@ -16,14 +16,15 @@ import {
 import { buildPlayerStats, computeStats, getEffectivePlus, getItemStats } from '../src/systems/playerStats.js'
 import {
   fuse, addPlusExp, expToNextPlus, totalInvestedExp, shardExp, equipMaterialExp,
-  buildSkillPool, buildEnchantPool, skillInheritBlockReason, skillPlusChance, countSkillDuplicates,
+  buildSkillPool, buildEnchantPool, skillInheritBlockReason, skillPlusChance, countSkillDuplicates, validateBookUse,
 } from '../src/systems/fusionSystem.js'
+import { listMaterials, clampUse, shardsForNextPlus } from '../src/systems/materials.js'
 import { getSkillMpCost } from '../src/systems/battleEngine.js'
 import { generateSkillBook, previewSkillBook, applySkillBook } from '../src/systems/skillBook.js'
 import { ALL_SKILLS_BY_ID } from '../src/data/skills_elemental.js'
 import { SKILLS_NORMAL } from '../src/data/skills_normal.js'
 import { SKILLS_ELEMENTAL } from '../src/data/skills_elemental.js'
-import { applyJobExp, expToNextLevel, enemyExpFor, shardTierForFloor } from '../src/systems/progressState.js'
+import { applyJobExp, expToNextLevel, enemyExpFor, shardTierForFloor, migrateShards } from '../src/systems/progressState.js'
 import { migrateItems } from '../src/systems/inventoryState.js'
 import { createBattle, beginRound, stepBattle } from '../src/systems/battleEngine.js'
 import { generateEnemy, rollSpeciesForFloor, rollVariant, variantOf, enemyTier, calcEnemyStats, calcEnemyMp, statTypeOf } from '../src/systems/enemyGenerator.js'
@@ -1340,6 +1341,85 @@ console.log('\n====== 職業ごとの装備の記憶 ======')
     same(usage, [{ type: 'job', jobId: 'swordsman' }, { type: 'set', jobId: 'swordsman', index: 0 }, { type: 'set', jobId: 'swordsman', index: 4 }]))
   check('今の職業の分は数えない', findItemUsage({ itemId: 'armor_b', byJob: { mage: mageGear }, sets: {}, currentJobId: 'mage' }).length === 0)
   check('どこでも使っていなければ空', findItemUsage({ itemId: 'acc_c', byJob: { swordsman: sword }, sets, currentJobId: 'mage' }).length === 0 && findItemUsage({ itemId: null }).length === 0)
+}
+
+console.log('\n====== ボックスの素材（重ねて持つ）と、スキルの書の合成 ======')
+{
+  const fire = SKILLS_ELEMENTAL.filter((sk) => sk.element === 'fire')
+  const water = SKILLS_ELEMENTAL.filter((sk) => sk.element === 'water')
+  const F1 = fire.find((sk) => sk.star === 1), F2 = fire.find((sk) => sk.star === 2), W3 = water.find((sk) => sk.star === 3)
+  const always = () => 0, never = () => 0.9999
+  const cfg = PROGRESSION_CONFIG.skillPlus
+
+  // --- ボックスに並べる素材 ---
+  const oldShards = { 1: 5, 3: 12 }, oldBooks = { [F1.id]: 2, [W3.id]: 1, [F2.id]: 4 }
+  const mats = listMaterials({ shards: oldShards, books: oldBooks })
+  check('昔のセーブの形（{ランク: 個数}・{スキルID: 冊数}）が、そのままボックスの素材になる',
+    mats.length === 5 && mats.filter((m) => m.kind === 'shard').length === 2 && mats.filter((m) => m.kind === 'book').length === 3)
+  check('個数はそのまま引き継ぐ', mats.find((m) => m.key === 'shard:3').count === 12 && mats.find((m) => m.key === `book:${F1.id}`).count === 2)
+  check('並び：欠片（ランクの低い順）→ 書（★の高い順）',
+    mats.map((m) => m.key).join() === ['shard:1', 'shard:3', `book:${W3.id}`, `book:${F2.id}`, `book:${F1.id}`].join())
+  check('欠片：名前と1個あたりの合成経験値', mats[1].name === `${PROGRESSION_CONFIG.material.shardName} ランク3` && mats[1].exp === shardExp(3) && mats[1].unit === '個')
+  check('書：名前・属性・単位', mats[4].name === `${F1.name}の書` && mats[4].element === 'fire' && mats[4].unit === '冊' && mats[4].label === F1.name)
+  check('0個・知らないスキルの書は並ばない',
+    listMaterials({ shards: { 1: 0, 2: 3 }, books: { no_such_skill: 2, [F1.id]: 0 } }).map((m) => m.key).join() === 'shard:2')
+  check('何も持っていなければ空', listMaterials({}).length === 0 && listMaterials({ shards: {}, books: {} }).length === 0)
+  check('種類を絞れる（防具の合成では書を出さない）', listMaterials({ shards: oldShards, books: oldBooks, kinds: ['shard'] }).every((m) => m.kind === 'shard'))
+  check('セーブの読み込みは今までと同じ形のまま（壊れた値だけ捨てる）',
+    JSON.stringify(migrateShards({ 1: 5, 3: 12.9, 4: 0, 5: 'x', 6: -2 })) === JSON.stringify({ 1: 5, 3: 12 }) && JSON.stringify(migrateShards(null)) === '{}'
+    && JSON.stringify(migrateShards(oldBooks)) === JSON.stringify(oldBooks))
+  check('使う個数は 0〜持っている数に収まる', clampUse(5, 9) === 5 && clampUse(5, -1) === 0 && clampUse(5, 2.7) === 2 && clampUse(5, NaN) === 0 && clampUse(undefined, 3) === 0)
+  const plain = { id: 'n', slot: 'armor', rarity: 'common', def: 5, plus: 0, plusExp: 0 }
+  const need = shardsForNextPlus({ item: plain, tier: 1, have: 99 })
+  check('次の+1に届く欠片の個数が分かる', need === Math.ceil(expToNextPlus(0) / shardExp(1)) && addPlusExp(plain, shardExp(1) * need).plus === 1 && addPlusExp(plain, shardExp(1) * (need - 1)).plus === 0)
+  check('ほかに選んだ素材の分は差し引く／足りなければ null',
+    shardsForNextPlus({ item: plain, tier: 1, have: 99, otherExp: expToNextPlus(0) - 1 }) === 1
+    && shardsForNextPlus({ item: plain, tier: 1, have: 99, otherExp: expToNextPlus(0) }) === Math.ceil(expToNextPlus(1) / shardExp(1))
+    && shardsForNextPlus({ item: plain, tier: 1, have: need - 1 }) === null)
+
+  // --- スキルの書を合成の素材にする ---
+  const mkW = (rarity, skills, id = 'w') => ({ id, slot: 'weapon', weaponType: 'bow', rarity, name: '弓', atk: 10, plus: 0, plusExp: 0, skills, enchants: [] })
+  const free = mkW('epic', [{ skillId: F1.id, plus: 0 }]) // エピック＝3枠
+  const pool = buildSkillPool(free, [], { [F2.id]: 3 })
+  check('書は候補リストに1種類1つで入る（冊数つき）', pool.length === 2 && pool[1].key === `book:${F2.id}` && pool[1].fromBook && pool[1].count === 3 && !pool[1].fromBase && pool[1].blocked === null)
+  check('0冊・知らない書は候補に入らない／武器でなければ入らない',
+    buildSkillPool(free, [], { [F2.id]: 0, no_such: 2 }).length === 1 && buildSkillPool({ ...plain, skills: [] }, [], { [F2.id]: 1 }).length === 0)
+
+  const learn = fuse({ base: free, booksUsed: { [F2.id]: 1 }, keepSkillKeys: ['w:s0', `book:${F2.id}`], rng: always })
+  check('書だけの合成：空き枠に覚える（+値は0から。合成経験値は入らない）',
+    !learn.error && learn.item.skills.length === 2 && learn.item.skills[1].skillId === F2.id && learn.item.skills[1].plus === 0
+    && learn.gainedExp === 0 && learn.item.plus === 0 && learn.skillRolls === 0 && learn.learned.join() === F2.id && learn.removedIds.length === 0)
+  check('元の武器を書き換えない', free.skills.length === 1)
+  const learn3 = fuse({ base: free, booksUsed: { [F2.id]: 3 }, keepSkillKeys: ['w:s0', `book:${F2.id}`], rng: always })
+  check('同じ書を3冊：1冊で覚えて、残り2冊で+値の抽選を2回', learn3.skillRolls === 2 && learn3.item.skills[1].plus === 2 && learn3.skillUps[0].to === 2)
+  const grow = fuse({ base: mkW('common', [{ skillId: F1.id, plus: 2 }]), booksUsed: { [F1.id]: 2 }, rng: always })
+  check('もう持っているスキルの書：冊数ぶん+値の抽選（+2→+4）', !grow.error && grow.skillRolls === 2 && grow.item.skills[0].plus === 4 && grow.learned.length === 0)
+  const growMiss = fuse({ base: mkW('common', [{ skillId: F1.id, plus: 2 }]), booksUsed: { [F1.id]: 2 }, rng: never })
+  check('外れても合成は成功（書は使った扱い）', !growMiss.error && growMiss.skillRolls === 2 && growMiss.item.skills[0].plus === 2 && growMiss.skillUps.length === 0)
+  check('抽選の確率は合成のおまけと同じ式',
+    countSkillDuplicates(buildSkillPool(free, [], { [F1.id]: 4 }), [buildSkillPool(free, [], { [F1.id]: 4 })[0]])['w:s0'] === 4 && skillPlusChance(2) === cfg.baseChance * Math.pow(cfg.decay, 2))
+
+  const full = mkW('common', [{ skillId: F1.id, plus: 1 }]) // コモン＝1枠
+  check('枠がいっぱいで書のスキルを残していない → 止める（書を無駄にしない）',
+    Boolean(fuse({ base: full, booksUsed: { [F2.id]: 1 } }).error) && Boolean(validateBookUse(full, { [F2.id]: 1 }, buildSkillPool(full, []))))
+  const swap = fuse({ base: full, booksUsed: { [F2.id]: 1 }, keepSkillKeys: [`book:${F2.id}`] })
+  check('枠がいっぱいでも、元のスキルを外して書のスキルを残せば入れ替わる', !swap.error && swap.item.skills.length === 1 && swap.item.skills[0].skillId === F2.id && swap.item.skills[0].plus === 0)
+  check('枠より多くは残せない', Boolean(fuse({ base: full, booksUsed: { [F2.id]: 1 }, keepSkillKeys: ['w:s0', `book:${F2.id}`] }).error))
+  check('上限まで育ったスキルの書は使えない',
+    Boolean(fuse({ base: mkW('common', [{ skillId: F1.id, plus: cfg.max }]), booksUsed: { [F1.id]: 1 } }).error))
+  check('武器以外には書を使えない', Boolean(fuse({ base: plain, shardsUsed: { 1: 1 }, booksUsed: { [F1.id]: 1 } }).error))
+  check('スキル枠のない武器（ユニーク）には書を使えない', Boolean(fuse({ base: mkW('unique', []), booksUsed: { [F1.id]: 1 }, keepSkillKeys: [`book:${F1.id}`] }).error))
+  check('何も選ばなければ今までどおり止める', fuse({ base: free }).error === '素材を選んでいない' && fuse({ base: free, booksUsed: { [F1.id]: 0 } }).error === '素材を選んでいない')
+  check('書を使わない合成は今までと同じ結果（書の引数なしでも動く）',
+    !fuse({ base: free, shardsUsed: { 1: 3 } }).error && fuse({ base: free, shardsUsed: { 1: 3 } }).gainedExp === shardExp(1) * 3 && validateBookUse(free, {}, []) === null)
+
+  // 欠片・親・書をまとめて使う
+  const parent = mkW('rare', [{ skillId: F2.id, plus: 1 }], 'p')
+  const mix = fuse({ base: free, parents: [parent], shardsUsed: { 2: 4 }, booksUsed: { [F2.id]: 1, [W3.id]: 1 }, keepSkillKeys: ['w:s0', 'p:s0', `book:${W3.id}`], rng: always })
+  check('欠片・親・書をまとめて合成できる',
+    !mix.error && mix.gainedExp === shardExp(2) * 4 + equipMaterialExp(parent) && mix.removedIds.join() === 'p'
+    && mix.item.skills.map((x) => x.skillId).join() === [F1.id, F2.id, W3.id].join()
+    && mix.item.skills[1].plus === 2 && mix.skillRolls === 1 && mix.learned.join() === W3.id)
 }
 
 // ============================================================
