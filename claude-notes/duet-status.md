@@ -1,17 +1,19 @@
 # Duet 側の今の状況
 
-- 最終更新：2026-12-31 12:49（日本時間）
-- この時点の main：`13ef7e6`
+- 最終更新：2026-12-31 13:25（日本時間）
+- この時点の main：`0ed4a37`
 
 Duet 側だけが書き直す。Claude Code 側は読むだけ（決まりは `README.md`）。
 
 ## 今触っている所
 
-今は無い（12-31 12:47 に、下の「ボックスの素材」が main に入った）。
+- ダンジョンタブの塔を、まだ行っていない階の上まで続いて見えるようにする（作業用ブランチ `claude/project-thread-29k7v3`。見せ方の案を作っている所で、main にはまだ入れない）。
+  触るのは `src/components/dungeon/CheckpointSelector.jsx`、`src/styles.css` の塔の所、`src/assets/tower/`、`tools/tower-art/`
 
 ## 触らないでほしい所
 
-- 今は無い。ただし、セーブの `shards`・`skillBooks`・`items` の形は変えない（古いセーブがそのまま開けるように）
+- 上の「今触っている所」のファイル（塔の所）
+- セーブの `shards`・`skillBooks`・`items` の形は変えない（古いセーブがそのまま開けるように）
 - 12-31 12:47 に main に入ったばかりのファイル（当たりやすいので、触る前に main の最新を取り込む）：
   `src/pages/EquipmentScreen.jsx`、`src/components/equipment/FusionScreen.jsx`・`CountPicker.jsx`・`MaterialCell.jsx`、
   `src/systems/fusionSystem.js`・`materials.js`・`progressState.js`・`skillBook.js`、`src/App.jsx`、`src/styles.css`、
