@@ -103,6 +103,9 @@ try {
   check('落ちた武器のマスは、種類・属性ごとのドット絵で出る',
     dropWeapons.length > 0 && dropWeapons.every((it) => rawList.includes(`data-equip="${it.weaponType}-${it.element}-`))
     && (rawList.match(/data-equip="/g) || []).length === dropWeapons.length)
+  const { equipName: shownName } = await server.ssrLoadModule('/src/data/equipIcons.js')
+  check('落ちた武器は、絵ごとの名前で出る（「火の剣」の形の名前は画面に出ない）',
+    dropWeapons.every((it) => rawList.includes(shownName(it)) && shownName(it) !== it.name && !rawList.includes(`${it.name}（`)))
   check('ドット絵は16マスを32pxで出す', /<svg class="pixel-icon" viewBox="0 0 16 16" width="32" height="32"[^>]*data-equip="/.test(rawList))
   check('無属性の初期装備は今までのアイコンのまま', (rawList.match(/<svg class="pixel-icon" viewBox="0 0 12 12"/g) || []).length >= 6)
   check('種別タブが表示される', eqHtml.includes('武器（') && eqHtml.includes('防具（') && eqHtml.includes('アクセ（'))
@@ -210,13 +213,15 @@ try {
   check('防具・素材ゼロでも合成画面が描画できる',
     armorFusion.includes('欠片を持っていない') && armorFusion.includes('親にできる装備がない') && !armorFusion.includes('残すスキル'))
 
+  // 画面に出す装備の名前は、絵ごとの名前（セーブに入っている item.name とは別）
+  const { equipName } = await server.ssrLoadModule('/src/data/equipIcons.js')
   const texts = (over) => buildWinLines({ jobName: '剣士', exp: 16, levelBefore: 1, levelAfter: 1, shards: { tier: 1, count: 2 }, ...over }).map((l) => l.text)
   check('勝った時のテキスト：ふつうの勝ちは2行だけ（経験値と欠片）',
     texts({}).length === 2 && texts({})[0] === '剣士 は経験値を 16 手に入れた' && texts({})[1].includes('ランク1）を 2個 拾った'))
   const lootWithItem = texts({ item: weapons[0], shards: { tier: 1, count: 7 }, exp: 105, levelBefore: 2, levelAfter: 4 })
   check('勝った時のテキスト：レベルアップと装備は、あった時だけ1行ずつ増える',
-    lootWithItem.length === 4 && lootWithItem.some((x) => x.includes('Lv4 に上がった')) && lootWithItem.some((x) => x.includes(weapons[0].name) && x.includes(`ATK+${weapons[0].atk}`)))
-  check('勝った時のテキスト：防具・アクセでも作れる', items.filter((it) => it.slot !== 'weapon').every((it) => texts({ item: it })[2].includes(it.name) && !/undefined|NaN/.test(texts({ item: it })[2])))
+    lootWithItem.length === 4 && lootWithItem.some((x) => x.includes('Lv4 に上がった')) && lootWithItem.some((x) => x.includes(equipName(weapons[0])) && x.includes(`ATK+${weapons[0].atk}`)))
+  check('勝った時のテキスト：防具・アクセでも作れる', items.filter((it) => it.slot !== 'weapon').every((it) => texts({ item: it })[2].includes(equipName(it)) && !/undefined|NaN/.test(texts({ item: it })[2])))
   const fireBook = (await server.ssrLoadModule('/src/data/skills_elemental.js')).SKILLS_ELEMENTAL.find((sk) => sk.element === 'fire')
   check('勝った時のテキスト：スキルの書・図鑑・色違い', (() => {
     const list = texts({ book: fireBook.id, bestiaryNew: { name: 'ヒノコ' }, variant: 'rare' })
@@ -268,7 +273,7 @@ try {
   }
   const wonDone = wonHtml({ ready: true, joinOffer: null, joinState: null })
   check('勝ったあと：もらった物が全部テキストに出て、ボタンは出ない（自動で次の階へ進む）',
-    ['勝利！', '経験値を 16', 'Lv2 に上がった', '欠片', `${fireBook.name}の書`, weapons[0].name, '図鑑に登録'].every((x) => wonDone.includes(x)) && !wonDone.includes('階へ進む') && !wonDone.includes('ロビーに戻る') && (wonDone.match(/<button[^>]*disabled/g) || []).length === 3)
+    ['勝利！', '経験値を 16', 'Lv2 に上がった', '欠片', `${fireBook.name}の書`, equipName(weapons[0]), '図鑑に登録'].every((x) => wonDone.includes(x)) && !wonDone.includes('階へ進む') && !wonDone.includes('ロビーに戻る') && (wonDone.match(/<button[^>]*disabled/g) || []).length === 3)
   const wonTyping = wonHtml({ ready: false, joinOffer: null, joinState: null })
   check('勝ったあと：テキストを流している間は、コマンドは押せない', !wonTyping.includes('階へ進む') && (wonTyping.match(/<button[^>]*disabled/g) || []).length === 3)
   const wonOffer = wonHtml({ ready: true, joinOffer: mon, joinState: 'offer' }, { joinOffer: mon })
@@ -513,7 +518,7 @@ try {
   const profHtml = profile(profSave)
   check('プロフィール：名前・到達階・5職業のレベル・ステータス・装備が出る',
     profHtml.includes('たろう') && profHtml.includes('<b>42</b>階') && (profHtml.match(/class="profile-job /g) || []).length === 5 && profHtml.includes('Lv21') && profHtml.includes('剣士・装備込み')
-    && profHtml.includes(profWeapon.name) && profHtml.includes('なめし革の胴着') && profHtml.includes('会心') && profHtml.includes('skill-chip') && profHtml.includes('enchant-chip'))
+    && profHtml.includes(equipName(profWeapon)) && !profHtml.includes(profWeapon.name) && profHtml.includes('なめし革の胴着') && profHtml.includes('会心') && profHtml.includes('skill-chip') && profHtml.includes('enchant-chip'))
   check('プロフィール：付けていない所は「なし」', (profHtml.match(/profile-equip empty/g) || []).length === 2)
   check('プロフィール：自己紹介を書いていない人は「よろしくお願いします！」', profHtml.includes('>よろしくお願いします！<'))
   check('プロフィール：自己紹介のタグは、動かずに文字のまま出る', (() => {

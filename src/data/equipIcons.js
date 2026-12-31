@@ -3,6 +3,8 @@
 // - 15個の並びはレア度ごとに3つずつ：コモン×3、レア×3、エピック×3、レジェンダリー×3、ユニーク×3
 // - 3つのうちどれになるかは、装備の id から決める（同じ装備はいつも同じ絵。セーブの形は変えない）
 // - 無属性の初期装備には絵が無い（getEquipIcon が null を返すので、画面は今までの絵文字アイコンを出す）
+// - 絵には1つずつ名前がある（src/data/equipIcons/names.js）。画面に出す装備の名前は equipName で引く
+//   セーブに入っている名前（「土の剣」など）は今までのまま。古いセーブの装備も、絵と同じ決め方で新しい名前になる
 // React なしの純関数だけ（テストやサーバーからも読める）
 import { ELEMENT_COLORS } from './colorPalette.js'
 import { ELEMENT_IDS } from './elements.js'
@@ -15,6 +17,7 @@ import dualblades from './equipIcons/dualblades.js'
 import armor from './equipIcons/armor.js'
 import ring from './equipIcons/ring.js'
 import amulet from './equipIcons/amulet.js'
+import EQUIP_ICON_NAMES from './equipIcons/names.js'
 
 export const EQUIP_ICON_SIZE = 16 // 1辺のマス数
 export const EQUIP_ICON_LOOKS = 3 // 同じ種類・属性・レア度の中の絵の数
@@ -23,6 +26,7 @@ export const EQUIP_ICON_RARITIES = ['common', 'rare', 'epic', 'legendary', 'uniq
 // 種類 → 絵のデータ。武器は武器種のID（weaponTypes.js）と同じキー
 export const EQUIP_ICONS = { sword, greatsword, staff, tome, bow, dualblades, armor, ring, amulet }
 export const EQUIP_ICON_KINDS = Object.keys(EQUIP_ICONS)
+export { EQUIP_ICON_NAMES }
 
 // 絵に使える文字（これ以外はテストで止まる）。l/m/d/o は属性色から自動で作る
 export const EQUIP_ICON_KEYS = {
@@ -80,7 +84,7 @@ export function equipIconLook(item) {
   return (h >>> 0) % EQUIP_ICON_LOOKS
 }
 
-// 装備 → { kind, element, index, rows, palette }。絵が無い装備（無属性の初期装備など）は null
+// 装備 → { kind, element, index, name, rows, palette }。絵が無い装備（無属性の初期装備など）は null
 export function getEquipIcon(item) {
   const kind = equipIconKind(item)
   if (!kind || !ELEMENT_IDS.includes(item.element)) return null
@@ -89,5 +93,13 @@ export function getEquipIcon(item) {
   const index = tier * EQUIP_ICON_LOOKS + equipIconLook(item)
   const rows = EQUIP_ICONS[kind][item.element]?.[index]
   if (!rows) return null
-  return { kind, element: item.element, index, rows, palette: equipIconPalette(item.element) }
+  const name = EQUIP_ICON_NAMES[kind]?.[item.element]?.[index] || null
+  return { kind, element: item.element, index, name, rows, palette: equipIconPalette(item.element) }
+}
+
+// 装備 → 画面に出す名前。絵がある装備はその絵の名前、無い装備（初期装備など）はセーブに入っている名前
+// item.name は書き換えない（アクセサリーの種類分けとプロフィールの名前の確認が、今までの名前を見ているため）
+export function equipName(item) {
+  if (!item) return ''
+  return getEquipIcon(item)?.name || (typeof item.name === 'string' ? item.name : '')
 }

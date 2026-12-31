@@ -9,6 +9,7 @@ import { PROGRESSION_CONFIG } from '../data/progressionConfig.js'
 import { DUNGEON_CONFIG } from '../data/dungeonConfig.js'
 import { getElementLabel } from '../data/elements.js'
 import { ALL_SKILLS_BY_ID } from '../data/skills_elemental.js'
+import { equipName } from '../data/equipIcons.js'
 
 // 拾った装備のひとこと（上がるステータスと、スキル・エンチャントの数）
 function itemSummary(item) {
@@ -45,7 +46,7 @@ export function buildWinLines({
   if (item) {
     const icon = item.slot === 'weapon' ? WEAPON_TYPES[item.weaponType].icon : item.icon
     const rarity = RARITIES[item.rarity]
-    add(`${icon} ${item.name}（${rarity.name}）を拾った！ ${itemSummary(item)}`, 'loot', rarity.color)
+    add(`${icon} ${equipName(item)}（${rarity.name}）を拾った！ ${itemSummary(item)}`, 'loot', rarity.color)
   }
   if (checkpoint) add(`🏰 次から ${checkpoint}階 からも出発できるようになった！`, 'loot')
   if (bestiaryNew) add(`📕 ${bestiaryNew.name} を図鑑に登録した！`)

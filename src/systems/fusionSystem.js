@@ -12,6 +12,7 @@ import { RARITIES } from '../data/rarities.js'
 import { ENCHANT_RULES } from '../data/itemTemplates.js'
 import { ALL_SKILLS_BY_ID } from '../data/skills_elemental.js'
 import { WEAPON_TYPES } from '../data/weaponTypes.js'
+import { equipName } from '../data/equipIcons.js'
 
 // ===== +値と合成経験値 =====
 
@@ -88,7 +89,7 @@ export function buildSkillPool(base, parents) {
     ;(src.skills || []).forEach((ref, i) => {
       const fromBase = src.id === base.id
       pool.push({
-        key: `${src.id}:s${i}`, fromBase, sourceName: src.name, skillId: ref.skillId, plus: ref.plus || 0,
+        key: `${src.id}:s${i}`, fromBase, sourceName: equipName(src), skillId: ref.skillId, plus: ref.plus || 0,
         // 親のスキルが武器種違いで引き継げない場合の理由（ベースが元から持っているものは対象外）
         blocked: fromBase ? null : skillInheritBlockReason(base, ref.skillId),
       })
@@ -102,7 +103,7 @@ export function buildEnchantPool(base, parents) {
   for (const src of [base, ...parents]) {
     ;(src.enchants || []).forEach((en, i) => {
       pool.push({
-        key: `${src.id}:e${i}`, fromBase: src.id === base.id, sourceName: src.name,
+        key: `${src.id}:e${i}`, fromBase: src.id === base.id, sourceName: equipName(src),
         enchantId: en.enchantId, name: en.name, kind: en.kind, value: en.value,
       })
     })
