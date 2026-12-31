@@ -46,6 +46,14 @@ export function createAccountApi({ fetchImpl = (...args) => fetch(...args), base
     // 人を指すのは公開ID（ランキングの行などに付いている id）。ログインの名前では探せない
     profile: (id) => call('GET', `/profile?id=${encodeURIComponent(id)}`),
     putSave: (baseRev, data, options) => call('PUT', '/save', { baseRev, data }, options),
+    // フレンド：一覧と自分のフレンドコード／コードで登録／申請・受ける・断る・取り消す・やめる（相手は公開IDで指す）
+    friends: () => call('GET', '/friends'),
+    friendByCode: (code) => call('POST', '/friends/code', { code }),
+    friendRequest: (id) => call('POST', '/friends/request', { id }),
+    friendAccept: (id) => call('POST', '/friends/accept', { id }),
+    friendDecline: (id) => call('POST', '/friends/decline', { id }),
+    friendCancel: (id) => call('POST', '/friends/cancel', { id }),
+    friendRemove: (id) => call('POST', '/friends/remove', { id }),
   }
 }
 
@@ -73,6 +81,14 @@ export const ACCOUNT_ERROR_TEXT = {
   forbidden: 'この操作は運営のアカウントだけができる',
   no_such_user: 'その名前のアカウントは見つからなかった',
   device_full: 'この端末にセーブを書きこめなかった（空き容量が足りないかもしれない）',
+  no_such_code: 'そのフレンドコードの人は見つからなかった。もう一度確かめよう',
+  friend_self: '自分はフレンドにできない',
+  already_friends: 'もうフレンドになっている',
+  friends_full: 'フレンドがいっぱい。だれかとフレンドをやめると空きができる',
+  friends_full_other: '相手のフレンドがいっぱいだった',
+  requests_full: '返事待ちの申請が多すぎる。返事を待つか、取り消してから申請しよう',
+  requests_full_other: '相手に届いている申請が多すぎて、今は申請できない',
+  no_request: 'その申請はもう無い（取り消されたかもしれない）',
 }
 
 export function accountErrorText(code) {

@@ -4,6 +4,8 @@
 //   形の補正は今まで通りゲーム側が読みこむ時に行う
 // - public_id は、画面やAPIで「この人」を指すためのID（連番の id やログインの名前の代わりに外へ出す）。
 //   データベースが自動で付けるので、前からいる人にも付く
+// - フレンド（th2_friends）は2人で1行（小さいIDを user_a に入れる）。返事待ちの申請は th2_friend_requests。
+//   フレンドコード（th2_users.friend_code）は、初めてフレンドの画面を開いた時に付ける
 // - ランキングの記録（th2_records）は、セーブから取り出した最高到達階・最大レベルと、人に見せるプロフィールの控え。
 //   ランキングを出すたびに全員のセーブを開かなくて済むように、保存のたびに書きかえる
 import { isPublicId } from './auth.js'
@@ -46,13 +48,31 @@ CREATE TABLE IF NOT EXISTS th2_records (
   icon TEXT,
   profile TEXT
 );
+ALTER TABLE th2_users ADD COLUMN IF NOT EXISTS friend_code TEXT;
+CREATE UNIQUE INDEX IF NOT EXISTS th2_users_friend_code_idx ON th2_users (friend_code);
+CREATE TABLE IF NOT EXISTS th2_friends (
+  user_a BIGINT NOT NULL REFERENCES th2_users(id) ON DELETE CASCADE,
+  user_b BIGINT NOT NULL REFERENCES th2_users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_a, user_b),
+  CHECK (user_a < user_b)
+);
+CREATE INDEX IF NOT EXISTS th2_friends_b_idx ON th2_friends (user_b);
+CREATE TABLE IF NOT EXISTS th2_friend_requests (
+  from_id BIGINT NOT NULL REFERENCES th2_users(id) ON DELETE CASCADE,
+  to_id BIGINT NOT NULL REFERENCES th2_users(id) ON DELETE CASCADE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (from_id, to_id),
+  CHECK (from_id <> to_id)
+);
+CREATE INDEX IF NOT EXISTS th2_friend_requests_to_idx ON th2_friend_requests (to_id);
 `
 
 const ms = (value) => (value == null ? null : new Date(value).getTime())
 const toUser = (row) => row && {
   id: Number(row.id), publicId: row.public_id, name: row.name, nameKey: row.name_key, passwordHash: row.password_hash,
   secretQuestion: row.secret_question ?? null, secretAnswerHash: row.secret_answer_hash ?? null,
-  resetCodeHash: row.reset_code_hash ?? null, resetCodeExpiresAt: ms(row.reset_code_expires_at),
+  resetCodeHash: row.reset_code_hash ?? null, resetCodeExpiresAt: ms(row.reset_code_expires_at), friendCode: row.friend_code ?? null,
   createdAt: new Date(row.created_at).getTime(),
 }
 // あとから書き変えられるユーザーの項目 → 列名（ここに無いものは updateUser で変えられない）
@@ -215,6 +235,97 @@ export function createPgStore(pool) {
       const { rows } = await q('SELECT floor, icon, profile FROM th2_records WHERE user_id = $1', [userId])
       const row = rows[0]
       return row ? { floor: row.floor, icon: row.icon ? JSON.parse(row.icon) : null, profile: row.profile ? JSON.parse(row.profile) : null } : null
+    },
+
+    // ===== フレンド =====
+    // フレンドコードを返す。まだ無ければ付ける（makeCode：新しいコードを作る関数。ほかの人と重なったら作り直す）
+    async ensureFriendCode(userId, makeCode) {
+      for (let i = 0; i < 8; i++) {
+        const { rows } = await q('SELECT friend_code FROM th2_users WHERE id = $1', [userId])
+        if (!rows[0]) return null
+        if (rows[0].friend_code) return rows[0].friend_code
+        try {
+          const set = await q('UPDATE th2_users SET friend_code = $2 WHERE id = $1 AND friend_code IS NULL RETURNING friend_code', [userId, makeCode()])
+          if (set.rows[0]) return set.rows[0].friend_code
+        } catch (err) {
+          if (err?.code !== '23505') throw err // 23505＝ほかの人と重なった。作り直す
+        }
+      }
+      throw new Error('friend code could not be assigned')
+    },
+    async findUserByFriendCode(code) {
+      const { rows } = await q('SELECT * FROM th2_users WHERE friend_code = $1', [code])
+      return toUser(rows[0]) || null
+    },
+    async areFriends(a, b) {
+      const { rows } = await q('SELECT 1 FROM th2_friends WHERE user_a = $1 AND user_b = $2', a < b ? [a, b] : [b, a])
+      return rows.length > 0
+    },
+    // フレンドにする（2人の間の申請は、どちら向きも片づける）。戻り値：新しくフレンドになったか
+    async addFriend(a, b, at = Date.now()) {
+      await q('DELETE FROM th2_friend_requests WHERE (from_id = $1 AND to_id = $2) OR (from_id = $2 AND to_id = $1)', [a, b])
+      if (a === b) return false
+      const { rows } = await q(
+        'INSERT INTO th2_friends (user_a, user_b, created_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING user_a',
+        [...(a < b ? [a, b] : [b, a]), new Date(at)],
+      )
+      return rows.length > 0
+    },
+    async removeFriend(a, b) {
+      const { rows } = await q('DELETE FROM th2_friends WHERE user_a = $1 AND user_b = $2 RETURNING user_a', a < b ? [a, b] : [b, a])
+      return rows.length > 0
+    },
+    // フレンドの相手（新しくなった順）
+    async listFriendIds(userId) {
+      const { rows } = await q(
+        `SELECT CASE WHEN user_a = $1 THEN user_b ELSE user_a END AS other, created_at FROM th2_friends
+         WHERE user_a = $1 OR user_b = $1 ORDER BY created_at DESC, other ASC`,
+        [userId],
+      )
+      return rows.map((row) => ({ userId: Number(row.other), at: ms(row.created_at) }))
+    },
+    async hasRequest(from, to) {
+      const { rows } = await q('SELECT 1 FROM th2_friend_requests WHERE from_id = $1 AND to_id = $2', [from, to])
+      return rows.length > 0
+    },
+    async addRequest(from, to, at = Date.now()) {
+      if (from === to) return false
+      const { rows } = await q(
+        'INSERT INTO th2_friend_requests (from_id, to_id, created_at) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING from_id',
+        [from, to, new Date(at)],
+      )
+      return rows.length > 0
+    },
+    async removeRequest(from, to) {
+      const { rows } = await q('DELETE FROM th2_friend_requests WHERE from_id = $1 AND to_id = $2 RETURNING from_id', [from, to])
+      return rows.length > 0
+    },
+    // 返事待ちの申請（届いた分・送った分。どちらも新しい順）
+    async listRequestIds(userId) {
+      const { rows } = await q(
+        'SELECT from_id, to_id, created_at FROM th2_friend_requests WHERE from_id = $1 OR to_id = $1 ORDER BY created_at DESC, from_id ASC, to_id ASC',
+        [userId],
+      )
+      const incoming = []
+      const outgoing = []
+      for (const row of rows) {
+        if (Number(row.to_id) === userId) incoming.push({ userId: Number(row.from_id), at: ms(row.created_at) })
+        else outgoing.push({ userId: Number(row.to_id), at: ms(row.created_at) })
+      }
+      return { incoming, outgoing }
+    },
+    // 一覧に出す1人ぶんの控え（名前・公開ID・到達階・最大レベル・アイコン）。セーブがまだ無い人は数字が null
+    async getCards(userIds) {
+      if (userIds.length === 0) return []
+      const { rows } = await q(
+        `SELECT u.id, u.public_id, u.name, r.floor, r.level, r.job_id, r.icon FROM th2_users u
+         LEFT JOIN th2_records r ON r.user_id = u.id WHERE u.id = ANY($1::bigint[])`,
+        [userIds],
+      )
+      return rows.map((row) => ({
+        userId: Number(row.id), id: row.public_id, name: row.name, floor: row.floor ?? null, level: row.level ?? null,
+        jobId: row.job_id ?? null, icon: row.icon ? JSON.parse(row.icon) : null,
+      }))
     },
   }
 }

@@ -4,8 +4,9 @@
 // - 出すもの：アイコン・名前・自己紹介・最高到達階・5つの職業のレベル・今の職業のステータス・今の装備
 // - ステータスは、装備画面や戦闘と同じ計算（装備込み）
 // - 見えるのは、その人のセーブが最後にアカウントへ保存された時点のもの
+// - ほかの人のプロフィールには、フレンドのボタンが出る（申請する／申請中・取り消す／届いた申請を受ける・断る／フレンドをやめる）
 import { useEffect, useState } from 'react'
-import { createAccountApi } from '../systems/accountApi.js'
+import { accountErrorText, createAccountApi } from '../systems/accountApi.js'
 import { JOBS, JOB_IDS } from '../data/jobs.js'
 import { RARITIES } from '../data/rarities.js'
 import { getElementDef } from '../data/elements.js'
@@ -111,11 +112,59 @@ export function ProfileView({ status, data = null, actions = null, onBack, onRet
 
 const api = createAccountApi()
 
+// フレンドのボタン（見た目だけ。描画テストからも使う）
+//   relation：相手との間がら（'none'｜'outgoing'＝申請中｜'incoming'＝申請が届いている｜'friend'）。ログインしていない時は null
+//   busy：通信中／error：直近のエラーコード
+export function FriendAction({ relation, name, busy = false, error = null, onRequest, onAccept, onDecline, onCancel, onRemove }) {
+  const [confirming, setConfirming] = useState(false) // 「フレンドをやめる」の確認中
+  if (!relation) return <div className="friend-action"><div className="account-sub">登録・ログインするとフレンド申請できる</div></div>
+  return (
+    <div className="friend-action">
+      {relation === 'none' && (
+        <button type="button" className="select-btn friend-main" disabled={busy} onClick={onRequest}>{busy ? '通信中…' : '👥 フレンド申請する'}</button>
+      )}
+      {relation === 'outgoing' && (
+        <>
+          <div className="friend-state">申請中（{name} の返事待ち）</div>
+          <button type="button" className="select-btn cancel" disabled={busy} onClick={onCancel}>申請を取り消す</button>
+        </>
+      )}
+      {relation === 'incoming' && (
+        <>
+          <div className="friend-state">{name} からフレンド申請が届いている</div>
+          <div className="friend-action-row">
+            <button type="button" className="select-btn cancel" disabled={busy} onClick={onDecline}>断る</button>
+            <button type="button" className="select-btn friend-main" disabled={busy} onClick={onAccept}>フレンドになる</button>
+          </div>
+        </>
+      )}
+      {relation === 'friend' && !confirming && (
+        <>
+          <div className="friend-state">👥 フレンド</div>
+          <button type="button" className="select-btn cancel" disabled={busy} onClick={() => setConfirming(true)}>フレンドをやめる</button>
+        </>
+      )}
+      {relation === 'friend' && confirming && (
+        <>
+          <div className="account-sub">{name} とフレンドをやめる？ 相手の一覧からも消える。</div>
+          <div className="friend-action-row">
+            <button type="button" className="select-btn cancel" disabled={busy} onClick={() => setConfirming(false)}>やめない</button>
+            <button type="button" className="select-btn cancel" disabled={busy} onClick={() => { setConfirming(false); onRemove?.() }}>フレンドをやめる</button>
+          </div>
+        </>
+      )}
+      {error && <div className="account-error" role="alert">{accountErrorText(error)}</div>}
+    </div>
+  )
+}
+
 // 公開IDのプロフィールを取ってきて出す（別の人を開く時は、呼ぶ側で key を変えて作り直す）
 // onEdit：自分のプロフィールの時だけ出る「変える」ボタンを押した時（アカウント画面へ）
-export default function ProfileScreen({ id, onEdit = null, ...props }) {
+// onFriendsChanged：ここでフレンドや申請が変わった時（うしろのフレンド画面に取り直してもらう）
+export default function ProfileScreen({ id, onEdit = null, onFriendsChanged = null, ...props }) {
   const [state, setState] = useState({ status: 'loading', data: null })
   const [attempt, setAttempt] = useState(0)
+  const [friend, setFriend] = useState({ busy: false, error: null })
   useEffect(() => {
     let alive = true
     api.profile(id).then((res) => {
@@ -131,8 +180,34 @@ export default function ProfileScreen({ id, onEdit = null, ...props }) {
     setState({ status: 'loading', data: null })
     setAttempt((n) => n + 1)
   }
-  const actions = state.data?.me && onEdit
-    ? <button type="button" className="select-btn" onClick={onEdit}>自己紹介・アイコンを変える</button>
-    : null
+  // フレンドの操作：通信して、うまくいけば間がらを書きかえる（next：次の間がら。サーバーの答えから決める時は関数）
+  const friendAct = async (call, next) => {
+    if (friend.busy) return
+    setFriend({ busy: true, error: null })
+    const res = await call(id)
+    if (res.ok) {
+      const relation = typeof next === 'function' ? next(res) : next
+      setState((prev) => (prev.data ? { ...prev, data: { ...prev.data, relation } } : prev))
+      setFriend({ busy: false, error: null })
+    } else {
+      setFriend({ busy: false, error: res.body?.error || 'network' })
+      // 相手の側で先に変わっていた（もうフレンド・申請が取り消された など）：今の間がらを取り直す
+      if (res.status === 404 || res.status === 409) setAttempt((n) => n + 1)
+    }
+    onFriendsChanged?.()
+  }
+  const data = state.data
+  const actions = data?.me
+    ? (onEdit ? <button type="button" className="select-btn" onClick={onEdit}>自己紹介・アイコンを変える</button> : null)
+    : data ? (
+      <FriendAction
+        relation={data.relation || null} name={data.name} busy={friend.busy} error={friend.error}
+        onRequest={() => friendAct(api.friendRequest, (res) => (res.body?.status === 'friends' ? 'friend' : 'outgoing'))}
+        onAccept={() => friendAct(api.friendAccept, 'friend')}
+        onDecline={() => friendAct(api.friendDecline, 'none')}
+        onCancel={() => friendAct(api.friendCancel, 'none')}
+        onRemove={() => friendAct(api.friendRemove, 'none')}
+      />
+    ) : null
   return <ProfileView {...props} {...state} actions={actions} onRetry={retry} />
 }

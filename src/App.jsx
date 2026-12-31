@@ -19,6 +19,7 @@ import MonsterScreen from './pages/MonsterScreen.jsx'
 import BestiaryScreen from './pages/BestiaryScreen.jsx'
 import ProfileScreen from './pages/ProfileScreen.jsx'
 import RankingScreen from './pages/RankingScreen.jsx'
+import FriendScreen from './pages/FriendScreen.jsx'
 import AccountScreen, { SaveConflictDialog } from './pages/AccountScreen.jsx'
 import FooterNav from './components/common/FooterNav.jsx'
 import { createBattle } from './systems/battleEngine.js'
@@ -41,7 +42,7 @@ import { createStarterEquipment } from './data/starterEquipment.js'
 import { JOBS } from './data/jobs.js'
 
 export default function App() {
-  const [screen, setScreen] = useState('lobby') // lobby | equipment | monsters | bestiary | account | ranking | battle
+  const [screen, setScreen] = useState('lobby') // lobby | equipment | monsters | bestiary | account | ranking | friends | battle
   const [battle, setBattle] = useState(null)
   // 今の戦闘の始まり方：key（戦闘ごとに画面を作り直す目印）と scene（戦う前の演出。'enter'＝入った時／'next'＝次の階）
   const [encounter, setEncounter] = useState({ key: 0, scene: 'enter' })
@@ -58,6 +59,8 @@ export default function App() {
   const [showDictionary, setShowDictionary] = useState(false)
   // 開いているプロフィールの人（公開ID）。拠点のどの画面からでも、これを入れれば上に重なって開く
   const [profileId, setProfileId] = useState(null)
+  // プロフィールの上でフレンドや申請が変わった回数（うしろのフレンド画面が、これを見て一覧を取り直す）
+  const [friendsVersion, setFriendsVersion] = useState(0)
   const dungeon = useDungeonState()
   const inventory = useInventoryState()
   const equipment = useEquipmentState()
@@ -75,7 +78,7 @@ export default function App() {
     [bestiary.entries, profile.unlocks, monsterBox.monsters],
   )
   // 拠点（ロビー・装備・仲間・図鑑・アカウント・ランキング）にいるか。フッターを出すのも、セーブの入れ替えで画面を開き直してよいのも拠点だけ
-  const atBase = screen === 'lobby' || screen === 'equipment' || screen === 'monsters' || screen === 'bestiary' || screen === 'account' || screen === 'ranking'
+  const atBase = screen === 'lobby' || screen === 'equipment' || screen === 'monsters' || screen === 'bestiary' || screen === 'account' || screen === 'ranking' || screen === 'friends'
   // アカウント（登録・ログイン・セーブの同期）。探索中は勝手にセーブを入れ替えない
   const account = useAccount({ canReload: atBase })
   const itemsById = useMemo(() => Object.fromEntries(inventory.items.map((it) => [it.id, it])), [inventory.items])
@@ -268,6 +271,18 @@ export default function App() {
             onSelectIcon={profile.selectIcon}
             comment={profileComment.comment}
             onSaveComment={profileComment.saveComment}
+            onOpenFriends={() => setScreen('friends')}
+          />
+        )}
+        {/* フレンド：入口はアカウント画面。行を押すとプロフィールが重なって開き、「ランキングから探す」でランキングへ行ける */}
+        {screen === 'friends' && (
+          <FriendScreen
+            account={account}
+            version={friendsVersion}
+            onBack={() => setScreen('account')}
+            onOpenAccount={() => setScreen('account')}
+            onOpenRanking={() => setScreen('ranking')}
+            onOpenProfile={setProfileId}
           />
         )}
         {screen === 'equipment' && (
@@ -322,6 +337,7 @@ export default function App() {
           <ProfileScreen
             key={profileId} id={profileId} onBack={() => setProfileId(null)}
             onEdit={() => { setProfileId(null); setScreen('account') }} onOpenDictionary={() => setShowDictionary(true)}
+            onFriendsChanged={() => setFriendsVersion((n) => n + 1)}
           />
         )}
         {/* 用語辞典（メイン領域内の最前面オーバーレイ。閉じれば元の画面にそのまま復帰）。戻るボタンは、下のタブが無い時（戦闘中）だけ */}

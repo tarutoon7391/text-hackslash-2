@@ -11,6 +11,9 @@ export function createMemoryStore({ now = () => Date.now() } = {}) {
   const sessions = new Map() // tokenHash → {userId, expiresAt}
   const saves = new Map() // userId → {rev, data(JSON文字列), updatedAt}
   const records = new Map() // userId → {saveRev, floor, floorAt, level, levelAt, jobId, icon, profile}
+  const friends = new Map() // '小さいID:大きいID' → フレンドになった時刻
+  const requests = new Map() // '送った人:届いた人' → 申請した時刻
+  const pairKey = (a, b) => (a < b ? `${a}:${b}` : `${b}:${a}`)
   let nextId = 1
 
   return {
@@ -22,7 +25,7 @@ export function createMemoryStore({ now = () => Date.now() } = {}) {
       if (byKey.has(nameKey)) return null
       const user = {
         id: nextId++, publicId: crypto.randomUUID(), name, nameKey, passwordHash, secretQuestion, secretAnswerHash,
-        resetCodeHash: null, resetCodeExpiresAt: null, createdAt: now(),
+        resetCodeHash: null, resetCodeExpiresAt: null, friendCode: null, createdAt: now(),
       }
       users.set(user.id, user)
       byKey.set(nameKey, user.id)
@@ -131,6 +134,73 @@ export function createMemoryStore({ now = () => Date.now() } = {}) {
     async getProfile(userId) {
       const r = records.get(userId)
       return r ? { floor: r.floor, icon: r.icon ? { ...r.icon } : null, profile: r.profile ? structuredClone(r.profile) : null } : null
+    },
+
+    // ===== フレンド（決まりは pgStore.js と同じ） =====
+    async ensureFriendCode(userId, makeCode) {
+      const user = users.get(userId)
+      if (!user) return null
+      while (!user.friendCode) {
+        const code = makeCode()
+        if (![...users.values()].some((u) => u.friendCode === code)) user.friendCode = code
+      }
+      return user.friendCode
+    },
+    async findUserByFriendCode(code) {
+      const user = [...users.values()].find((u) => u.friendCode != null && u.friendCode === code)
+      return user ? { ...user } : null
+    },
+    async areFriends(a, b) {
+      return friends.has(pairKey(a, b))
+    },
+    async addFriend(a, b, at = now()) {
+      requests.delete(`${a}:${b}`)
+      requests.delete(`${b}:${a}`)
+      if (a === b || friends.has(pairKey(a, b))) return false
+      friends.set(pairKey(a, b), at)
+      return true
+    },
+    async removeFriend(a, b) {
+      return friends.delete(pairKey(a, b))
+    },
+    async listFriendIds(userId) {
+      const out = []
+      for (const [key, at] of friends) {
+        const [a, b] = key.split(':').map(Number)
+        if (a === userId || b === userId) out.push({ userId: a === userId ? b : a, at })
+      }
+      return out.sort((x, y) => y.at - x.at || x.userId - y.userId)
+    },
+    async hasRequest(from, to) {
+      return requests.has(`${from}:${to}`)
+    },
+    async addRequest(from, to, at = now()) {
+      if (from === to || requests.has(`${from}:${to}`)) return false
+      requests.set(`${from}:${to}`, at)
+      return true
+    },
+    async removeRequest(from, to) {
+      return requests.delete(`${from}:${to}`)
+    },
+    async listRequestIds(userId) {
+      const incoming = []
+      const outgoing = []
+      for (const [key, at] of requests) {
+        const [from, to] = key.split(':').map(Number)
+        if (to === userId) incoming.push({ userId: from, at })
+        if (from === userId) outgoing.push({ userId: to, at })
+      }
+      const newest = (x, y) => y.at - x.at || x.userId - y.userId
+      return { incoming: incoming.sort(newest), outgoing: outgoing.sort(newest) }
+    },
+    async getCards(userIds) {
+      return userIds.filter((id) => users.has(id)).map((id) => {
+        const r = records.get(id)
+        return {
+          userId: id, id: users.get(id).publicId, name: users.get(id).name,
+          floor: r ? r.floor : null, level: r ? r.level : null, jobId: r ? r.jobId : null, icon: r && r.icon ? { ...r.icon } : null,
+        }
+      })
     },
   }
 }

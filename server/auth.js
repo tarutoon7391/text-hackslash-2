@@ -3,6 +3,7 @@
 // - パスワードそのものは保存しない。scrypt でハッシュにしたものだけを保存する
 // - ログイン中の印（セッション）は、ランダムな合言葉をCookieに入れ、DBにはそのハッシュだけを置く
 import crypto from 'node:crypto'
+import { FRIEND_CODE_LENGTH } from '../src/data/friendConfig.js'
 
 // ===== 名前 =====
 export const NAME_MIN = 2
@@ -127,6 +128,20 @@ export function normalizeResetCode(raw) {
 }
 
 export const hashResetCode = (raw) => hashToken(normalizeResetCode(raw))
+
+// ===== フレンドコード（人に教えて、フレンドに登録してもらうための合言葉） =====
+// 再設定コードと同じ文字（見間違えやすい 0/O・1/I は使わない）で8文字。画面では4文字ずつ区切って出す
+export function newFriendCode() {
+  return [...crypto.randomBytes(FRIEND_CODE_LENGTH)].map((b) => RESET_ALPHABET[b % RESET_ALPHABET.length]).join('')
+}
+
+// 入力のゆれ（小文字・ハイフンや空白の有無・全角）をそろえる
+export function normalizeFriendCode(raw) {
+  if (typeof raw !== 'string') return ''
+  return raw.slice(0, 64).normalize('NFKC').toUpperCase().replace(/[^A-Z0-9]/g, '')
+}
+
+export const isFriendCode = (code) => typeof code === 'string' && code.length === FRIEND_CODE_LENGTH && [...code].every((ch) => RESET_ALPHABET.includes(ch))
 
 // ===== ログイン中の印（セッション） =====
 export const SESSION_COOKIE = 'th2_session'

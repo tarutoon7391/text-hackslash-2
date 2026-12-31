@@ -3,6 +3,7 @@
 // - パスワードを忘れた時：登録の時に選んだ秘密の質問に答えるか、運営が出す再設定コードで、新しいパスワードにできる
 // - 登録しなくても今まで通り遊べる（セーブはこの端末の中）。登録すると、ほかの端末でも続きから遊べる
 // - 「どっちのセーブ？」の選択は SaveConflictDialog（拠点の画面に重ねて出す）
+// - ログイン中は「フレンド」の入口が出る（onOpenFriends を渡した時だけ。フレンド画面は FriendScreen.jsx）
 import { useState } from 'react'
 import { accountErrorText } from '../systems/accountApi.js'
 import { SECRET_QUESTIONS, SECRET_QUESTION_IDS, secretQuestionText } from '../data/secretQuestions.js'
@@ -11,6 +12,7 @@ import { COMMENT_MAX, DEFAULT_COMMENT } from '../data/profileConfig.js'
 import { cleanComment, commentLength } from '../systems/profileData.js'
 import { iconKey } from '../systems/profileIcon.js'
 import ProfileIcon from '../components/common/ProfileIcon.jsx'
+import { FriendEntryLive } from './FriendScreen.jsx'
 
 const pad = (n) => String(n).padStart(2, '0')
 export function formatSavedAt(ms) {
@@ -493,7 +495,7 @@ function CommentSection({ comment, onSave }) {
   )
 }
 
-export default function AccountScreen({ account, onBack, profileIcon = null, iconOptions = [], onSelectIcon = null, comment = '', onSaveComment = null }) {
+export default function AccountScreen({ account, onBack, profileIcon = null, iconOptions = [], onSelectIcon = null, comment = '', onSaveComment = null, onOpenFriends = null }) {
   const canPickIcon = Boolean(onSelectIcon) && (account.status === 'loggedIn' || account.status === 'guest')
   return (
     <div className="equip-screen">
@@ -510,6 +512,7 @@ export default function AccountScreen({ account, onBack, profileIcon = null, ico
         {account.status === 'loggedIn' && onSaveComment && <CommentSection comment={comment} onSave={onSaveComment} />}
         </div>
         <div className="equip-side">
+        {account.status === 'loggedIn' && onOpenFriends && <FriendEntryLive onOpen={onOpenFriends} />}
         {account.status === 'loggedIn' && <LoggedIn account={account} />}
         {account.status === 'guest' && <EntryForm account={account} />}
         {account.status === 'checking' && <div className="equip-hint">確認中…</div>}

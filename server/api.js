@@ -12,6 +12,16 @@
 //   GET  /ranking                    → 200 {boards:{floor, level}}（登録していない人も見られる。ログイン中なら自分の順位も付く）
 //   GET  /profile?id=公開ID          → 200 {id, name, floor, icon, profile}（自分なら me: true も）／404（ランキングにのっている人だけ。登録していない人も見られる）
 //
+// フレンド（どれもログインが要る。人を指すのは公開ID。フレンドコードは自分にだけ見える）：
+//   GET  /friends                    → 200 {code, max, friends:[…], incoming:[…], outgoing:[…]}（1人ぶんは {id, name, floor, level, jobId, icon}）
+//   POST /friends/code    {code}     → 200 {friend}（相手のフレンドコードを入れると、その場でフレンドになる）
+//   POST /friends/request {id}       → 200 {status:'requested'|'friends'}（申請。相手からも申請が来ていたら、その場でフレンド）
+//   POST /friends/accept  {id}       → 200 {status:'friends'}（届いた申請を受ける）
+//   POST /friends/decline {id}       → 204（届いた申請を断る）
+//   POST /friends/cancel  {id}       → 204（送った申請を取り消す）
+//   POST /friends/remove  {id}       → 204（フレンドをやめる）
+//   GET  /profile にも、ログイン中なら relation（'friend'|'incoming'|'outgoing'|'none'）が付く
+//
 // パスワードを忘れた時の救済：
 //   POST /register には secretQuestion（質問のID）と secretAnswer（答え）も要る
 //   POST /secret   {password, secretQuestion, secretAnswer} → 200 {user}（ログイン中に質問を設定・変更。今のパスワードが要る）
@@ -22,12 +32,13 @@
 import crypto from 'node:crypto'
 import {
   RESET_CODE_TTL_MS, SESSION_COOKIE, SESSION_RENEW_MS, SESSION_TTL_MS, clearSessionCookie, dummyVerify, hashAnswer, hashPassword,
-  hashResetCode, hashToken, nameKeyOf, newResetCode, newSessionToken, normalizeName, readCookie, sessionCookie, validateAnswer,
-  validateName, validatePassword, verifyAnswer, verifyPassword,
+  hashResetCode, hashToken, isFriendCode, isPublicId, nameKeyOf, newFriendCode, newResetCode, newSessionToken, normalizeFriendCode, normalizeName,
+  readCookie, sessionCookie, validateAnswer, validateName, validatePassword, verifyAnswer, verifyPassword,
 } from './auth.js'
 import { createRateLimiter } from './rateLimit.js'
 import { SECRET_QUESTION_IDS } from '../src/data/secretQuestions.js'
 import { RANKING_BOARD_IDS, RANKING_CACHE_MS, RANKING_LIMIT } from '../src/data/rankingConfig.js'
+import { FRIEND_MAX, FRIEND_REQUEST_MAX, formatFriendCode } from '../src/data/friendConfig.js'
 import { recordFromSave } from '../src/systems/rankingRecord.js'
 
 export const MAX_BODY_BYTES = 2 * 1024 * 1024 // セーブ1つの上限（2MB）
@@ -141,6 +152,11 @@ export function createApiHandler({
   // ログイン中の「今のパスワード」の間違い
   const passwordByUser = createRateLimiter({ max: 8, windowMs: 15 * 60 * 1000, now })
 
+  // フレンドコードの入れ間違い：同じ人が15分に10回まで（片っぱしから試して当てられないように）
+  const friendCodeByUser = createRateLimiter({ max: 10, windowMs: 15 * 60 * 1000, now })
+  // フレンド申請：同じ人が1時間に30回まで（出しては取り消して、をくり返されないように）
+  const friendRequestByUser = createRateLimiter({ max: 30, windowMs: 60 * 60 * 1000, now })
+
   const isAdmin = (user) => adminNameKeys().has(user.nameKey)
   const publicUser = (user) => ({
     name: user.name,
@@ -175,6 +191,36 @@ export function createApiHandler({
     for (const board of RANKING_BOARD_IDS) boards[board] = await store.listRanking(board, RANKING_LIMIT)
     if (version === rankingVersion) rankingCache = { at: now(), boards } // 作っている間に記録が変わっていたら、おぼえない
     return boards
+  }
+
+  // ===== フレンドの部品 =====
+  // [{userId, at}] → 画面に出す1人ぶん（並びはそのまま）。外に出すのは公開ID・名前・数字・職業・アイコンだけ
+  async function friendCards(store, entries) {
+    const byId = new Map((await store.getCards(entries.map((e) => e.userId))).map((card) => [card.userId, card]))
+    return entries.filter((e) => byId.has(e.userId)).map((e) => {
+      const { userId, ...card } = byId.get(e.userId)
+      return card
+    })
+  }
+  // 本文の id（公開ID）の人を探す。いない時・自分の時はエラー
+  async function friendTarget(store, user, id) {
+    const target = isPublicId(id) ? await store.findUserByPublicId(id) : null
+    if (!target) throw new HttpError(404, 'no_such_user')
+    if (target.id === user.id) throw new HttpError(400, 'friend_self')
+    return target
+  }
+  // 2人をフレンドにする（どちらかが上限なら断る）
+  async function becomeFriends(store, user, target) {
+    if ((await store.listFriendIds(user.id)).length >= FRIEND_MAX) throw new HttpError(409, 'friends_full')
+    if ((await store.listFriendIds(target.id)).length >= FRIEND_MAX) throw new HttpError(409, 'friends_full_other')
+    await store.addFriend(user.id, target.id, now())
+  }
+  // 自分から見た相手との間がら
+  async function relationOf(store, userId, targetId) {
+    if (await store.areFriends(userId, targetId)) return 'friend'
+    if (await store.hasRequest(targetId, userId)) return 'incoming'
+    if (await store.hasRequest(userId, targetId)) return 'outgoing'
+    return 'none'
   }
 
   async function startSession(store, req, res, user, status) {
@@ -377,7 +423,93 @@ export function createApiHandler({
       if (!found) throw new HttpError(404, 'no_profile')
       const session = await optionalSession(store, req)
       const me = session?.userId === user.id
-      send(res, 200, { id: user.publicId, name: user.name, floor: found.floor, icon: found.icon, profile: found.profile, ...(me ? { me: true } : {}) })
+      // ログイン中の人には、相手との間がら（フレンドか・申請中か）も返す。プロフィールのボタンの出し分けに使う
+      const relation = session && !me ? { relation: await relationOf(store, session.userId, user.id) } : {}
+      send(res, 200, { id: user.publicId, name: user.name, floor: found.floor, icon: found.icon, profile: found.profile, ...(me ? { me: true } : {}), ...relation })
+    },
+
+    // フレンドの一覧・届いた申請・送った申請と、自分のフレンドコード
+    'GET /friends': async (store, req, res) => {
+      const { user, renewCookie } = await requireUser(store, req, res)
+      const code = await store.ensureFriendCode(user.id, newFriendCode)
+      const reqs = await store.listRequestIds(user.id)
+      send(res, 200, {
+        code: formatFriendCode(code), max: FRIEND_MAX,
+        friends: await friendCards(store, await store.listFriendIds(user.id)),
+        incoming: await friendCards(store, reqs.incoming),
+        outgoing: await friendCards(store, reqs.outgoing),
+      }, renewCookie ? { 'Set-Cookie': renewCookie } : {})
+    },
+
+    // 相手のフレンドコードを入れて登録する（コードは本人が教えた物なので、返事を待たずにその場でフレンドになる）
+    'POST /friends/code': async (store, req, res) => {
+      const { user } = await requireUser(store, req, res)
+      const body = await readJson(req)
+      const limitKey = `u${user.id}`
+      if (friendCodeByUser.isBlocked(limitKey)) throw new HttpError(429, 'too_many_attempts')
+      const code = normalizeFriendCode(body.code)
+      const target = isFriendCode(code) ? await store.findUserByFriendCode(code) : null
+      if (!target) {
+        friendCodeByUser.hit(limitKey)
+        throw new HttpError(404, 'no_such_code')
+      }
+      if (target.id === user.id) throw new HttpError(400, 'friend_self')
+      if (await store.areFriends(user.id, target.id)) throw new HttpError(409, 'already_friends')
+      await becomeFriends(store, user, target)
+      const [friend] = await friendCards(store, [{ userId: target.id }])
+      send(res, 200, { friend })
+    },
+
+    // 申請する（ランキングのプロフィールなどから）。相手からも申請が来ていたら、その場でフレンドになる
+    'POST /friends/request': async (store, req, res) => {
+      const { user } = await requireUser(store, req, res)
+      const body = await readJson(req)
+      const target = await friendTarget(store, user, body.id)
+      if (await store.areFriends(user.id, target.id)) throw new HttpError(409, 'already_friends')
+      if (await store.hasRequest(target.id, user.id)) {
+        await becomeFriends(store, user, target)
+        return send(res, 200, { status: 'friends' })
+      }
+      if (await store.hasRequest(user.id, target.id)) return send(res, 200, { status: 'requested' }) // もう申請してある
+      const limitKey = `u${user.id}`
+      if (friendRequestByUser.isBlocked(limitKey)) throw new HttpError(429, 'too_many_attempts')
+      if ((await store.listFriendIds(user.id)).length >= FRIEND_MAX) throw new HttpError(409, 'friends_full')
+      if ((await store.listRequestIds(user.id)).outgoing.length >= FRIEND_REQUEST_MAX) throw new HttpError(409, 'requests_full')
+      if ((await store.listRequestIds(target.id)).incoming.length >= FRIEND_REQUEST_MAX) throw new HttpError(409, 'requests_full_other')
+      await store.addRequest(user.id, target.id, now())
+      friendRequestByUser.hit(limitKey)
+      send(res, 200, { status: 'requested' })
+    },
+
+    // 届いた申請を受ける
+    'POST /friends/accept': async (store, req, res) => {
+      const { user } = await requireUser(store, req, res)
+      const body = await readJson(req)
+      const target = await friendTarget(store, user, body.id)
+      if (await store.areFriends(user.id, target.id)) return send(res, 200, { status: 'friends' })
+      if (!(await store.hasRequest(target.id, user.id))) throw new HttpError(404, 'no_request')
+      await becomeFriends(store, user, target)
+      send(res, 200, { status: 'friends' })
+    },
+
+    // 届いた申請を断る／送った申請を取り消す／フレンドをやめる（もう無くても同じ答えを返す）
+    'POST /friends/decline': async (store, req, res) => {
+      const { user } = await requireUser(store, req, res)
+      const target = await friendTarget(store, user, (await readJson(req)).id)
+      await store.removeRequest(target.id, user.id)
+      send(res, 204, null)
+    },
+    'POST /friends/cancel': async (store, req, res) => {
+      const { user } = await requireUser(store, req, res)
+      const target = await friendTarget(store, user, (await readJson(req)).id)
+      await store.removeRequest(user.id, target.id)
+      send(res, 204, null)
+    },
+    'POST /friends/remove': async (store, req, res) => {
+      const { user } = await requireUser(store, req, res)
+      const target = await friendTarget(store, user, (await readJson(req)).id)
+      await store.removeFriend(user.id, target.id)
+      send(res, 204, null)
     },
   }
 
