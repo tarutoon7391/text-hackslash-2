@@ -1,7 +1,7 @@
 // 付けている装備を主人公の後ろ姿に映す所のスモークテスト：node test/hero-look-smoke.js で実行
 // 1. 素手の後ろ姿・腕を下ろした後ろ姿のデータ（24×24、使える文字だけ、今の絵から武器や腕だけが消えている）
 // 2. 装備なし・絵が無い装備（無属性の初期装備）の時の見え方
-// 3. 武器の持たせ方：剣・大剣は斜めに背中、杖は手に持って床につく、弓・双剣は絵のまま背中、魔導書は右に浮かす
+// 3. 武器の持たせ方：剣・大剣は斜めに背中（柄が上）、杖は手に持って床につく、弓・双剣は背中（双剣は柄が上）、魔導書は右に浮かす
 //    （全部の職業 × その職業が持てる武器 × 属性 × レア度 × 3つの絵）
 // 4. 鎧で服の色が変わること、アクセの宝石がレア度と属性で色と光が変わること
 // 5. 階の演出に渡す四角形（重なりなし・色が正しい・装備なしなら今までと同じ絵）
@@ -13,7 +13,7 @@ import { WEAPON_TYPE_IDS } from '../src/data/weaponTypes.js'
 import { EQUIP_ICON_LOOKS, EQUIP_ICON_RARITIES, equipIconPalette, getEquipIcon } from '../src/data/equipIcons.js'
 import { createStarterEquipment } from '../src/data/starterEquipment.js'
 import { buildSpriteRuns } from '../src/data/enemySprites.js'
-import { HERO_SIZE, WEAPON_CARRY, buildHeroLook, cellsToRuns, equippedGear } from '../src/systems/heroLook.js'
+import { HERO_SIZE, HILT_UP, WEAPON_CARRY, buildHeroLook, cellsToRuns, equippedGear } from '../src/systems/heroLook.js'
 import { buildSceneParty } from '../src/systems/floorScenes.js'
 
 let passCount = 0
@@ -123,6 +123,21 @@ for (const [weaponType, id] of [['sword', 'swordsman'], ['greatsword', 'swordsma
   }
 }
 check('剣と大剣は、背負った時に斜めになっている（まっすぐ立った絵も傾ける）', flat.length === 0, `${flat.length}件：${flat.slice(0, 8).join(' / ')}`)
+// 剣・大剣・双剣は、絵の上下左右を返して背負う（柄が上）。弓は絵のまま
+const turned = (weaponType, jobId, flip) => {
+  const weapon = weaponOf(weaponType, 'fire', 'epic', 1)
+  const free = buildHeroLook({ jobId, gear: empty }).cells
+  const added = buildHeroLook({ jobId, gear: { ...empty, weapon } }).cells.slice(free.length)
+  const shown = added.slice(added.length - getEquipIcon(weapon).rows.join('').replace(/\./g, '').length) // うしろが武器のマス（前は輪郭）
+  const palette = getEquipIcon(weapon).palette
+  const raw = []
+  getEquipIcon(weapon).rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') raw.push({ x: flip ? -x : x, y: flip ? -y : y, color: palette[ch] }) }))
+  const norm = (cells) => { const x0 = Math.min(...cells.map((c) => c.x)), y0 = Math.min(...cells.map((c) => c.y)); return JSON.stringify(cells.map((c) => `${c.x - x0},${c.y - y0},${c.color}`).sort()) }
+  return norm(shown) === norm(raw)
+}
+check('斜めの絵の剣（火8）と双剣は、絵の上下左右を返した形で背負う（柄が上）', turned('sword', 'swordsman', true) && turned('dualblades', 'hunter', true) && !turned('sword', 'swordsman', false))
+check('弓は絵のまま背負う', turned('bow', 'hunter', false))
+check('柄を上にする武器は、剣・大剣・双剣', JSON.stringify([...HILT_UP].sort()) === JSON.stringify(['dualblades', 'greatsword', 'sword']))
 const two = [0, 1, 2].map((look) => JSON.stringify(buildHeroLook({ jobId: 'swordsman', gear: { ...empty, weapon: weaponOf('sword', 'fire', 'epic', look) } }).cells))
 check('同じ種類・属性・レア度でも、絵が違えば見え方も違う', new Set(two).size === 3)
 check('杖を持つ時だけ腕を前に出す（ほかは腕を下ろす）', buildHeroLook({ jobId: 'mage', gear: { ...empty, weapon: weaponOf('staff') } }).cells.length > count(JOB_BACK_BARE_SPRITES.mage) && sameRuns(cellsToRuns(buildHeroLook({ jobId: 'mage', gear: { ...empty, weapon: weaponOf('tome') } }).cells), plain('mage', JOB_BACK_FREE_SPRITES)))

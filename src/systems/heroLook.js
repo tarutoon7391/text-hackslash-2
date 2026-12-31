@@ -1,8 +1,8 @@
 // 主人公の後ろ姿を、付けている装備に合わせて組み立てる（塔の前の待機画面と、階の演出で使う）
 // 武器は種類ごとに持たせ方が違う（絵は src/data/equipIcons.js の 16×16）：
-//   - 剣・大剣：斜めにして背中に背負う（まっすぐ立った絵は、斜めに傾けてから）
+//   - 剣・大剣：斜めにして背中に背負う（まっすぐ立った絵は、斜めに傾けてから）。柄が上（右肩の側）、切っ先が下
 //   - 杖：手に持って、床についている（斜めの絵はまっすぐに起こし、柄を床まで伸ばす）
-//   - 弓・双剣：絵のまま背中に背負う
+//   - 弓・双剣：背中に背負う（弓は絵のまま。双剣は柄が上になるように上下左右を返す）
 //   - 魔導書：持たずに、体の右側に浮かせる（腕は伸ばさない）
 // 鎧：服の色が、鎧の属性の色になる
 // アクセ：枠ごとに、属性の色の宝石が体の左側に浮かぶ。レア度が高いほど、レア度の色の光が強くなる
@@ -16,6 +16,9 @@ export const HERO_SIZE = 24 // 後ろ姿の1辺のマス数
 
 // 武器の種類 → 持たせ方。slant：斜めに背負う／floor：手に持って床につく／back：絵のまま背負う／float：横に浮かせる
 export const WEAPON_CARRY = { sword: 'slant', greatsword: 'slant', staff: 'floor', bow: 'back', dualblades: 'back', tome: 'float' }
+
+// 背負う時に、柄を上にする武器（絵は柄が下なので、上下左右を返す）
+export const HILT_UP = ['sword', 'greatsword', 'dualblades']
 
 const BACK_CENTER = [11.5, 11] // 背負う武器の真ん中を合わせる所（背中の真ん中）
 const FLOAT_AT = [21, -7] // 浮かせる魔導書の左上
@@ -130,7 +133,9 @@ function weaponCells(item, icon, job) {
   }
   // 背中に背負う
   // 柄がまっすぐ立っている絵か、ぜんたいが右上がりでない絵は、斜めに傾ける
-  const cells = carry === 'slant' && (isUpright(lean) || overallLean(raw) < 0.4) ? slanted(raw, 0.5) : raw
+  const leaned = carry === 'slant' && (isUpright(lean) || overallLean(raw) < 0.4) ? slanted(raw, 0.5) : raw
+  // 剣・大剣・双剣は上下左右を返して、柄を上（肩の側）、切っ先を下にする。絵のままだと、背中から抜く時に刃の側を握る向きになる
+  const cells = HILT_UP.includes(item.weaponType) ? leaned.map((c) => ({ ...c, x: -c.x, y: -c.y })) : leaned
   const b = boundsOf(cells)
   return { carry, cells: moved(cells, Math.round(BACK_CENTER[0] - (b.x0 + b.x1) / 2), Math.round(BACK_CENTER[1] - (b.y0 + b.y1) / 2)) }
 }
