@@ -311,6 +311,8 @@ export default function FusionScreen({
               {skillPool.map((e) => {
                 const skill = ALL_SKILLS_BY_ID[e.skillId]
                 const on = keepSkills.includes(e.key)
+                // 書のスキルをもうほかで残している時は、書は+値のチャンスに回る（残すほうのチップにチャンスが出る）ので、書のチップは出さない
+                if (e.fromBook && !on && selectedSkills.some((x) => x.skillId === e.skillId)) return null
                 return (
                   <button
                     key={e.key}
