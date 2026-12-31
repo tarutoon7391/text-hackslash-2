@@ -2,15 +2,17 @@
 // 拠点から開き、職業の選択・所持している全装備の確認・4スロットへの付け替え・合成（+値の強化と
 // スキル/エンチャントの引き継ぎ）を行う
 // 職業はここで選ぶ（ダンジョンタブは出発に関わる最低限だけにしてある。初めて遊ぶ時の最初の1回だけはダンジョンタブで選ぶ）
-// 並び：職業 → ステータス → 今の装備4つ → セット → 合成素材 → スキルの書 → 持っている装備
+// 並び：職業 → ステータス → 今の装備4つ → セット → ボックス（武器・防具・アクセ・素材）
+//   強化の欠片とスキルの書は専用の欄ではなく、ボックスの「素材」の中に重ねて入っている（重ねて持てるのは素材だけ）
+//   使う時は、装備の合成でボックスから選んで個数を決める
 //   今の装備の4つだけは、スクロールしても画面の上に残る（職業とステータスは引っ込む）
 // 装備は職業ごとに覚えている（職業を変えると、その職業で最後に着ていた装備に戻る）
 // セット：今の職業で5つまで。番号を押すと、中身と「着替える」「今の装備を登録」が中央に出る
 // 詳しい中身は画面を切り替えず、中央からふくらむポップアップで出す（外をタッチすると、いちばん上の1枚だけ閉じる）
-//   持っている装備をタップ → その装備の詳細
+//   ボックスの装備をタップ → その装備の詳細（素材をタップ → その素材の説明）
 //   今の装備をタップ       → 今と変更後の比較。下の一覧を短く押すと右に入り、長押しするとその装備の詳細が重なる
 //   セットの番号をタップ   → そのセットの中身と、着替えた時のステータスの変化
-//   （比較の一覧には、今の職業でそのスロットに装備できる物だけを出す。ほかの職業用の物は「持っている装備」にある）
+//   （比較の一覧には、今の職業でそのスロットに装備できる物だけを出す。ほかの職業用の物は「ボックス」にある）
 // 一覧はスクロール可（本質的に一覧性が必要な部分＝GDD 3番の例外）
 // 一覧は横4つの小さなマス（種類の絵・レア度の枠色・+値・主なステータスだけ）。今の装備も同じマスで出す
 // スキル/エンチャントの表示は共通チップコンポーネントを再利用する
@@ -24,12 +26,13 @@ import { ALL_SKILLS_BY_ID } from '../data/skills_elemental.js'
 import { EQUIP_SLOTS, EQUIP_SLOTS_BY_KEY, listEquippableItems, setsOf, isSetWorn, resolveSlots } from '../systems/equipmentState.js'
 import { buildPlayerStats, getItemStats } from '../systems/playerStats.js'
 import { fuse, skillSlotCount, enchantSlotCount, expToNextPlus } from '../systems/fusionSystem.js'
-import { previewSkillBook, applySkillBook } from '../systems/skillBook.js'
+import { listMaterials } from '../systems/materials.js'
 import { FILTER_STATS, filterAndSortItems, formatStatGain } from '../systems/equipmentFilter.js'
 import SkillChipList from '../components/common/SkillChipList.jsx'
 import EnchantChipList from '../components/common/EnchantChipList.jsx'
 import FusionScreen from '../components/equipment/FusionScreen.jsx'
 import EquipCell, { displayName } from '../components/equipment/EquipCell.jsx'
+import MaterialCell, { materialIcon } from '../components/equipment/MaterialCell.jsx'
 import { equipName } from '../data/equipIcons.js'
 import EquipIcon from '../components/equipment/EquipIcon.jsx'
 import JobPicker, { jobWeaponNames } from '../components/common/JobPicker.jsx'
@@ -40,6 +43,8 @@ const TAB_DEFS = [
   { key: 'armor', label: '防具' },
   { key: 'accessory', label: 'アクセ' },
 ]
+// ボックスの種別：装備の3つと、重ねて持てる素材（強化の欠片・スキルの書）
+const BOX_TABS = [...TAB_DEFS, { key: 'material', label: '素材' }]
 
 const LONG_PRESS_MS = 450  // これだけ押し続けたら長押し
 const LONG_PRESS_MOVE = 10 // 指がこれより動いたら（スクロールなど）長押しにしない（px）
@@ -64,7 +69,7 @@ export default function EquipmentScreen({
   shards = {},
   onSpendShards,
   books = {},
-  onSpendBook,
+  onSpendBooks,
   onRemoveItems,
   onUpdateItem,
   onOpenDictionary,
@@ -79,6 +84,7 @@ export default function EquipmentScreen({
   //   { type: 'fusion', itemId }           itemId をベースにした合成
   //   { type: 'compare', slotKey, nextId } 今の装備と変更後の比較。nextId は右に入れた装備
   //   { type: 'set', index }               今の職業のセット（index＝0〜4）の中身と、着替え・登録・消す
+  //   { type: 'material', key }            素材（欠片・書）の説明。key は materials.js の重なりのkey
   const [popups, setPopups] = useState(initialPopups)
   const tabsRef = useRef(null)
   const bodyRef = useRef(null)
@@ -86,7 +92,6 @@ export default function EquipmentScreen({
   const [sortOrder, setSortOrder] = useState('desc')  // 'desc'=大きい順 | 'asc'=小さい順
   const [compareFilter, setCompareFilter] = useState(null)     // 比較の一覧のほうの絞り込み・並び（下の一覧とは別に持つ）
   const [compareOrder, setCompareOrder] = useState('desc')
-  const [replacingBook, setReplacingBook] = useState(null)     // 入れ替える枠を選んでいる途中のスキルの書（スキルID）
   const [setConfirm, setSetConfirm] = useState(null)           // セットの「上書き」「消す」の確かめ中（'save' | 'delete' | null）
   const [toast, setToast] = useState(null)                     // {msg, isError}
   const toastTimer = useRef(null)
@@ -98,6 +103,9 @@ export default function EquipmentScreen({
   // 表示するステータスは戦闘で使われる値そのもの（職業レベル・装備・+値・エンチャント込み）
   const totalStats = buildPlayerStats({ jobId, level: jobLevel, slots: equipment.slots, itemsById })
   const tabItems = items.filter((it) => it.slot === tab)
+  // ボックスの「素材」に並ぶ物：強化の欠片（ランクごと）とスキルの書（スキルごと）。どちらも重ねて持つ
+  const materials = listMaterials({ shards, books })
+  const boxCount = (key) => (key === 'material' ? materials.length : items.filter((it) => it.slot === key).length)
   const jobSets = setsOf(equipment.sets, jobId) // 今の職業のセット5つ（空きは null）
   // その装備を使っている所（今の職業が着ている分は除く）：ほかの職業の装備・セット
   const usageOf = (itemId) => (equipment.usageOf ? equipment.usageOf(itemId, jobId) : [])
@@ -136,13 +144,12 @@ export default function EquipmentScreen({
   // ===== ポップアップの開閉 =====
 
   const openDetail = (itemId, slotKey = null, view = false) => {
-    setReplacingBook(null)
     setPopups((list) => [...list, { type: 'detail', itemId, slotKey, view }])
   }
   const openFusion = (itemId) => {
-    setReplacingBook(null)
     setPopups((list) => [...list, { type: 'fusion', itemId }])
   }
+  const openMaterial = (key) => setPopups((list) => [...list, { type: 'material', key }])
   const openCompare = (slotKey) => {
     setCompareFilter(null)
     setCompareOrder('desc')
@@ -155,8 +162,8 @@ export default function EquipmentScreen({
   // 比較の右に入れる装備を変える（同じ物をもう一度押すと空に戻る）
   const chooseNext = (itemId) =>
     setPopups((list) => list.map((pop, i) => (i === list.length - 1 ? { ...pop, nextId: pop.nextId === itemId ? null : itemId } : pop)))
-  const closeTop = () => { setReplacingBook(null); setSetConfirm(null); setPopups((list) => list.slice(0, -1)) }
-  const closeAll = () => { setReplacingBook(null); setSetConfirm(null); setPopups([]) }
+  const closeTop = () => { setSetConfirm(null); setPopups((list) => list.slice(0, -1)) }
+  const closeAll = () => { setSetConfirm(null); setPopups([]) }
 
   // ===== セット =====
 
@@ -240,38 +247,13 @@ export default function EquipmentScreen({
     }
   }
 
-  // ===== スキルの書 =====
-  // 持っている書の一覧（★の高い順→名前順）
-  const bookList = Object.keys(books)
-    .filter((id) => books[id] > 0 && ALL_SKILLS_BY_ID[id])
-    .map((id) => ({ skill: ALL_SKILLS_BY_ID[id], count: books[id] }))
-    .sort((a, b) => b.skill.star - a.skill.star || a.skill.name.localeCompare(b.skill.name, 'ja'))
-
-  // 書を武器に使う（replaceIndex：枠が埋まっている時に入れ替える枠）
-  const useBook = (weapon, skillId, replaceIndex = null) => {
-    const result = applySkillBook({ weapon, skillId, replaceIndex })
-    if (result.error) {
-      showToast(`🚫 ${result.error}`, true)
-      return
-    }
-    onUpdateItem(result.item)
-    onSpendBook(skillId)
-    setReplacingBook(null)
-    const name = ALL_SKILLS_BY_ID[skillId].name
-    if (result.kind === 'plus') {
-      showToast(result.plusUp ? `✨ ${name} +${result.plusUp.from}→+${result.plusUp.to}` : `${name}の書を使ったが、+値は上がらなかった`, !result.plusUp)
-    } else {
-      showToast(result.kind === 'add' ? `${name} を覚えた` : `${name} に入れ替えた`)
-    }
-  }
-
   // ===== 合成 =====
   // 親にできるのは「同じ部位・ベース以外・装備中でない」装備
   const fusionCandidatesOf = (base) =>
     items.filter((it) => it.slot === base.slot && it.id !== base.id && !equipment.equippedSlotOf(it.id))
 
-  const doFusion = (base, { parents, shardsUsed, keepSkillKeys, keepEnchantKeys }) => {
-    const result = fuse({ base, parents, shardsUsed, keepSkillKeys, keepEnchantKeys })
+  const doFusion = (base, { parents, shardsUsed, booksUsed = {}, keepSkillKeys, keepEnchantKeys }) => {
+    const result = fuse({ base, parents, shardsUsed, booksUsed, keepSkillKeys, keepEnchantKeys })
     if (result.error) {
       showToast(`🚫 ${result.error}`, true)
       return
@@ -279,6 +261,7 @@ export default function EquipmentScreen({
     onUpdateItem(result.item)
     if (result.removedIds.length > 0) onRemoveItems(result.removedIds)
     onSpendShards(shardsUsed)
+    if (Object.keys(booksUsed).length > 0) onSpendBooks(booksUsed)
     // 合成のポップアップを閉じる（素材にして無くなった装備の詳細も）
     setPopups((list) => list.filter((pop) => pop.type !== 'fusion' && !result.removedIds.includes(pop.itemId)))
     const before = base.plus || 0
@@ -286,10 +269,12 @@ export default function EquipmentScreen({
     const skillUpText = result.skillUps
       .map((up) => `✨ ${ALL_SKILLS_BY_ID[up.skillId]?.name || 'スキル'} +${up.from}→+${up.to}`)
       .join(' ')
+    // 書で新しく覚えたスキル
+    const learnedText = (result.learned || []).map((id) => `📜 ${ALL_SKILLS_BY_ID[id]?.name || 'スキル'} を覚えた`).join(' ')
     const mainText = result.item.plus > before
       ? `合成成功！ +${before} → +${result.item.plus}`
-      : `合成した（合成経験値 +${result.gainedExp}）`
-    showToast(skillUpText ? `${mainText} ／ ${skillUpText}` : mainText)
+      : result.gainedExp > 0 ? `合成した（合成経験値 +${result.gainedExp}）` : '合成した'
+    showToast([mainText, learnedText, skillUpText].filter(Boolean).join(' ／ '))
   }
 
   // +値の効果込みのステータス文字列
@@ -425,48 +410,6 @@ export default function EquipmentScreen({
             <>
               <h2 className="section-label">スキル（{(item.skills || []).length}/{skillSlotCount(item)}枠）</h2>
               <SkillChipList skills={item.skills} onOpenDictionary={view ? null : onOpenDictionary} />
-
-              {/* スキルの書を使う：同じスキルなら+値チャンス／空き枠があれば覚える／埋まっていれば入れ替え */}
-              {!view && <h2 className="section-label">スキルの書を使う</h2>}
-              {view ? null : bookList.length === 0 ? (
-                <div className="equip-hint">スキルの書を持っていない。敵がたまに落とす（その敵の属性のスキル）</div>
-              ) : (
-                bookList.map(({ skill, count }) => {
-                  const pv = previewSkillBook(item, skill.id)
-                  const label = pv.kind === 'plus' ? `+1チャンス ${Math.round(pv.chance * 100)}%`
-                    : pv.kind === 'add' ? '覚える'
-                    : pv.kind === 'replace' ? '入れ替える'
-                    : '使えない'
-                  return (
-                    <div key={skill.id} className="book-row">
-                      <div className="book-info">
-                        <span className={`book-name elem-${skill.element}`}>📜 {'★'.repeat(skill.star)} {skill.name} ×{count}</span>
-                        <span className="book-desc">{pv.kind === 'blocked' ? pv.reason : skill.desc}</span>
-                      </div>
-                      <button
-                        className="quick-equip-btn book-use-btn"
-                        disabled={pv.kind === 'blocked'}
-                        onClick={() => (pv.kind === 'replace' ? setReplacingBook(skill.id) : useBook(item, skill.id))}
-                      >
-                        {label}
-                      </button>
-                    </div>
-                  )
-                })
-              )}
-              {!view && replacingBook && ALL_SKILLS_BY_ID[replacingBook] && (
-                <div className="book-replace">
-                  <div className="depart-note">
-                    「{ALL_SKILLS_BY_ID[replacingBook].name}」と入れ替えるスキルを選ぶ（選んだスキルは消える）
-                  </div>
-                  {(item.skills || []).map((ref, index) => (
-                    <button key={index} className="use-btn danger" onClick={() => useBook(item, replacingBook, index)}>
-                      {ALL_SKILLS_BY_ID[ref.skillId]?.name}{ref.plus > 0 ? `(+${ref.plus})` : ''} を消して入れ替える
-                    </button>
-                  ))}
-                  <button className="back-btn" onClick={() => setReplacingBook(null)}>やめる</button>
-                </div>
-              )}
             </>
           )}
           <h2 className="section-label">エンチャント（{(item.enchants || []).length}/{enchantSlotCount(item)}枠）</h2>
@@ -478,6 +421,7 @@ export default function EquipmentScreen({
           {!view && (
             <div className="equip-hint">
               スキル・エンチャントは合成で他の装備から引き継げる（{PROGRESSION_CONFIG.material.shardName}だけの合成なら+値だけ上がる）
+              {item.slot === 'weapon' && '。スキルの書も、合成でボックスから選んで使う'}
             </div>
           )}
       </>
@@ -601,7 +545,7 @@ export default function EquipmentScreen({
                 : slotDef.accepts === 'weapon' ? `${job.name}が装備できる武器を持っていない。` : `${kind}をまだ持っていない。`}
               {slotDef.accepts === 'weapon' && `使えるのは${jobWeaponNames(job)}。`}
               敵がたまに落とす
-              {hasOthers && '（ほかの職業用の武器は「持っている装備」にある）'}
+              {hasOthers && '（ほかの職業用の武器は「ボックス」にある）'}
             </div>
           ) : shown.length === 0 ? (
             <div className="equip-hint">
@@ -714,12 +658,43 @@ export default function EquipmentScreen({
     )
   }
 
+  // 素材の説明（ポップアップの中身）：何に使う物か・いくつ持っているか・使い方
+  const renderMaterial = (m) => (
+    <>
+      <div className={`loot-card elem-${m.element || 'none'}`}>
+        <div className="loot-head">
+          <span className="loot-name">{materialIcon(m)} {m.name}</span>
+          <span className="loot-rarity material-count">×{m.count}</span>
+        </div>
+        {m.kind === 'shard' ? (
+          <>
+            <div className="loot-meta">合成の素材 ／ 1{m.unit}で合成経験値 +{m.exp}</div>
+            <div className="loot-meta">深い階の敵ほど、ランクの高い欠片を落とす</div>
+          </>
+        ) : (
+          <div className="loot-meta">{'★'.repeat(m.skill.star)} ／ 武器に使うと「{m.skill.name}」を覚える。同じスキルを持つ武器なら、1{m.unit}ごとに+値が上がるチャンス</div>
+        )}
+      </div>
+      {m.kind === 'book' && (
+        <>
+          <h2 className="section-label">覚えるスキル</h2>
+          <SkillChipList skills={[{ skillId: m.id, plus: 0 }]} onOpenDictionary={onOpenDictionary} />
+        </>
+      )}
+      <div className="equip-hint material-how">
+        使い方：強化したい{m.kind === 'book' ? '武器' : '装備'}の詳細 →「合成」→ ボックスからこの{m.kind === 'book' ? '書' : '欠片'}を選んで、{m.kind === 'book' ? '冊数' : '個数'}を決める
+      </div>
+    </>
+  )
+
   // ポップアップ1枚。中央からふくらんで出て、外をタッチするとその1枚だけ閉じる
   // （外を押し始めて外で離した時だけ。長押しで開いた直後に指を離しても閉じない）
   const renderPopup = (pop, index) => {
     const item = pop.itemId ? itemsById[pop.itemId] : null
-    if (pop.type !== 'compare' && pop.type !== 'set' && !item) return null // もう持っていない装備
+    const material = pop.type === 'material' ? materials.find((m) => m.key === pop.key) : null
+    if (pop.type === 'material' ? !material : pop.type !== 'compare' && pop.type !== 'set' && !item) return null // もう持っていない物
     const name = {
+      material: () => `${material.name}の説明`,
       detail: () => `${displayName(item)}の詳細`, fusion: () => `${displayName(item)}の合成`,
       compare: () => `${EQUIP_SLOTS_BY_KEY[pop.slotKey].name}の変更`, set: () => `${job.name}のセット${pop.index + 1}`,
     }[pop.type]()
@@ -743,11 +718,14 @@ export default function EquipmentScreen({
           {pop.type === 'detail' && renderDetail(item, pop.slotKey ? EQUIP_SLOTS_BY_KEY[pop.slotKey] : null, pop.view)}
           {pop.type === 'compare' && renderCompare(pop)}
           {pop.type === 'set' && renderSet(pop)}
+          {pop.type === 'material' && renderMaterial(material)}
           {pop.type === 'fusion' && (
             <FusionScreen
               base={item}
               candidates={fusionCandidatesOf(item)}
               shards={shards}
+              books={books}
+              initialPicking={pop.picking || null}
               jobLevel={jobLevel}
               onConfirm={(choice) => doFusion(item, choice)}
               onOpenDetail={(id) => openDetail(id, null, true)}
@@ -831,48 +809,38 @@ export default function EquipmentScreen({
         </div>
         </div>
         <div className="equip-side">
-        {/* 合成素材（欠片）の所持数 */}
-        <h2 className="section-label">合成素材</h2>
-        {Object.keys(shards).length === 0 ? (
-          <div className="equip-hint">{PROGRESSION_CONFIG.material.shardName}をまだ持っていない。敵を倒すと手に入る</div>
-        ) : (
-          <div className="chip-list">
-            {Object.keys(shards).map(Number).sort((x, y) => x - y).map((tier) => (
-              <span key={tier} className="skill-chip shard-chip">🔷 ランク{tier} ×{shards[tier]}</span>
-            ))}
-          </div>
-        )}
-
-        {/* スキルの書の所持数（使うのは武器の詳細画面から） */}
-        <h2 className="section-label">スキルの書</h2>
-        {bookList.length === 0 ? (
-          <div className="equip-hint">まだ持っていない。敵がたまに落とす</div>
-        ) : (
-          <>
-            <div className="chip-list">
-              {bookList.map(({ skill, count }) => (
-                <span key={skill.id} className={`skill-chip elem-${skill.element}`}>📜 {'★'.repeat(skill.star)} {skill.name} ×{count}</span>
-              ))}
-            </div>
-            <div className="equip-hint">武器の詳細を開くと、スキルの書を使える</div>
-          </>
-        )}
-
-        {/* 種別タブ＋所持アイテム一覧（最初は閉じていて、種別をタップすると開く） */}
-        <h2 className="section-label">持っている装備</h2>
+        {/* ボックス：種別タブ＋持っている物の一覧（最初は閉じていて、種別をタップすると開く）
+            装備は1つずつ、素材（強化の欠片・スキルの書）は重ねて入っている */}
+        <h2 className="section-label">ボックス</h2>
         <div className="equip-tabs owned-tabs" ref={tabsRef}>
-          {TAB_DEFS.map((t) => (
+          {BOX_TABS.map((t) => (
             <button
               key={t.key}
               className={`equip-tab ${tab === t.key ? 'selected' : ''}`}
               aria-expanded={tab === t.key}
               onClick={() => toggleTab(t.key)}
             >
-              {t.label}（{items.filter((it) => it.slot === t.key).length}） {tab === t.key ? '▲' : '▼'}
+              {t.label}（{boxCount(t.key)}） {tab === t.key ? '▲' : '▼'}
             </button>
           ))}
         </div>
-        {tab && (
+        {tab === 'material' && (
+          <div className="equip-list">
+            {materials.length === 0 ? (
+              <div className="equip-hint">
+                素材をまだ持っていない。{PROGRESSION_CONFIG.material.shardName}は敵を倒すと手に入る。スキルの書は敵がたまに落とす
+              </div>
+            ) : (
+              <>
+                <div className="equip-grid">
+                  {materials.map((m) => <MaterialCell key={m.key} material={m} handlers={{ onClick: () => openMaterial(m.key) }} />)}
+                </div>
+                <div className="equip-hint">素材は重ねて持てる。装備の合成で、ボックスから選んで個数を決めて使う</div>
+              </>
+            )}
+          </div>
+        )}
+        {tab && tab !== 'material' && (
           <>
             {renderFilter({ statKey: filterStat, setStatKey: setFilterStat, order: sortOrder, setOrder: setSortOrder })}
             <div className="equip-list">

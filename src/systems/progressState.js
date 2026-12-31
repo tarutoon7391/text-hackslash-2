@@ -1,4 +1,5 @@
-// 成長の状態管理：職業レベル・経験値／合成素材（欠片）の所持数
+// 成長の状態管理：職業レベル・経験値／重ねて持つ素材（強化の欠片・スキルの書）の所持数
+// 欠片と書は、画面ではボックスの中のアイテムとして並ぶ（src/systems/materials.js）。セーブの形は今までと同じ（種類ごとの個数）
 // 純関数（必要経験値・経験値加算）はスモークテスト・シミュレーションからも使うためフックと分離
 import { PROGRESSION_CONFIG } from '../data/progressionConfig.js'
 import { DUNGEON_CONFIG } from '../data/dungeonConfig.js'
@@ -70,7 +71,8 @@ function migrateJobLevels(saved) {
   return out
 }
 
-function migrateShards(saved) {
+// 重ねて持つ素材（欠片・書）のセーブを読む：{種類: 個数}。壊れた値・0以下は捨てる。形は昔のセーブと同じ
+export function migrateShards(saved) {
   const out = {}
   for (const [tier, count] of Object.entries(saved || {})) {
     if (Number.isFinite(count) && count > 0) out[tier] = Math.floor(count)
@@ -107,14 +109,16 @@ export function useProgressState() {
 
   // スキルの書：{スキルID: 冊数}
   const addBook = (skillId) => setBooks((prev) => ({ ...prev, [skillId]: (prev[skillId] || 0) + 1 }))
-  // スキルの書を1冊消費する
-  const spendBook = (skillId) =>
+  // スキルの書を消費する（used = {スキルID: 冊数}）
+  const spendBooks = (used) =>
     setBooks((prev) => {
       const next = { ...prev }
-      next[skillId] = Math.max(0, (next[skillId] || 0) - 1)
-      if (next[skillId] === 0) delete next[skillId]
+      for (const [skillId, count] of Object.entries(used)) {
+        next[skillId] = Math.max(0, (next[skillId] || 0) - count)
+        if (next[skillId] === 0) delete next[skillId]
+      }
       return next
     })
 
-  return { jobLevels, shards, books, gainExp, addShards, spendShards, addBook, spendBook }
+  return { jobLevels, shards, books, gainExp, addShards, spendShards, addBook, spendBooks }
 }

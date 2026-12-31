@@ -8,6 +8,7 @@
 // 出発武器は装備スロット（EquipmentScreenで付け替え）から取る。武器入手はインベントリ経由のみ
 // 用語辞典はオーバーレイとして重ねるので、どの画面の状態も失われない
 // 成長：敵を倒すと職業に経験値／ドロップは素材（欠片）メイン／装備は合成で+値を上げる
+// 素材（強化の欠片・スキルの書）は、装備と同じボックスの中に重ねて入っていて、合成の時にボックスから選んで使う
 // 所持品・装備・素材・職業レベル・チェックポイントは端末内に自動保存される（saveStorage）
 // アカウント（任意）：登録・ログインすると、端末内のセーブがアカウントにも自動保存され、ほかの端末で続きから遊べる
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -296,7 +297,7 @@ export default function App() {
             shards={progress.shards}
             onSpendShards={progress.spendShards}
             books={progress.books}
-            onSpendBook={progress.spendBook}
+            onSpendBooks={progress.spendBooks}
             onRemoveItems={inventory.removeItems}
             onUpdateItem={inventory.updateItem}
             onOpenDictionary={() => setShowDictionary(true)}
