@@ -5,6 +5,7 @@
 // HAND：横を向いた絵。後ろから見た形を描き直したもの。1〜14行目だけを書き、輪郭は build.js が付ける
 //   8文字の行は左半分（右半分は左右対称）、16文字の行は全部
 export const OPS = {
+  kilnPot: { paint: [[4, 9, 11, 12, 'd']] }, // 焚き口は後ろに無いので、かまどの背板にする
   ember: { drop: 'y', paint: [[6, 12, 9, 12, 'd'], [7, 10, 8, 11, 'd']] },
   onibi: { drop: 'y' },
   magmaLizard: { paint: [[0, 13, 15, 15, '.'], [7, 5, 8, 10, 'd']] },
@@ -65,7 +66,6 @@ export const HAND = {
   seaDragonet: ['.......l........', '.....mmmmmm.....', '.....mmddmm.....', '.....mmmmmm.....', '......mddm......', '......mmmm......', '.lll.mmddmm.lll.', '.llllmmmmmmllll.', '..llmmmddmmmll..', '....mmmmmmmm....', '.....mmddmmm....', '......mmmmmmm...', '.........mmmmm..', '......mmmmmmm...'],
   abyssAngler: ['..yy............', '..yyoddd........', '....mmmmdmm.....', '...mmmmmmmmm....', '..mmmmmmmmmmm...', '..mmmmml', '.mmmmmml', 'd.mmmmml', 'ddmmmmml', '.dmmmmml', '..mmmmml', '...mmmmm', '....dmmd', '.....dd.'],
   mizuchi: ['....w..w........', '....mmmm........', '...mmmmmm.......', '...mmmdmm.......', '....mmmmmm......', '......mmmmmmm...', '........mmmmmm..', '....mmmmddmmmm..', '..mmmmdmmmmmm...', '..mmddmmmm......', '..mmmmdmmmmmmm..', '....mmmmmddmmmm.', '.......mmmmmmmm.', '..mmmmmmmmmm....'],
-  elecCatfish: ['.......l', '......ll', '......lm', '.....mmm', 'w...mmmm', '.w.mmmmm', '.wmmmmml', '..mmmmml', 'wdmmmmml', '.wmmmmml', '..mmmmml', '...mmmmm', '.....ddd', '....dd..'],
   thunderLynx: ['..l.......l..ll.', '..mm.....mm.ll..', '...mmmmmmm..lll.', '...mmmmmmm...ll.', '...mmmmmmm..ll..', '....mmmmm..lll..', '....ooooo...ll..', '...mmmmmmmoll...', '..mmdmmmdmmol...', '..mmmmmmmmmo....', '..mmdmmmdmmm....', '..mmmmmmmmmm....', '..mmmm..mmmm....', '..mmm....mmm....'],
   boltWyvern: ['l.....w.', 'll....mm', 'lll...mm', 'llll..mm', 'lllllmmm', 'lllllmmd', 'll.l.mmm', 'l....mmd', '.....mmm', '....mmmd', '....mmmm', '....mm.mmm......', '...ww..ommm..w..', '.........mmmww..'],
   nue: ['..............M.', '....MMMMMM...MMM', '...MMMMMMMM..MMM', '..MMMMMMMMMM.DD.', '...MMMMMMMM..DD.', '....MMMMMM..DD..', '....oooooo..DD..', '...mmmkkmmmoDD..', '..mkkmmmmkkmoDD.', '..mmmmkkmmmmoDD.', '..mkkmmmmkkmDD..', '..mmmmkkmmmm....', '..mmmm..mmmm....', '..lll....lll....'],

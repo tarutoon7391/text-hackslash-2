@@ -16,6 +16,7 @@
 
 export const SPRITE_EXCEPTIONS = {
   lightAngel: { reason: '光輪は輪郭なしで光らせる', outline: 'y' },
+  dawnDragon: { reason: '光輪は輪郭なしで光らせる', outline: 'y' },
   nightCrow: { reason: 'くちばしは輪郭なしで灰色に見せる', outline: 'g' },
   boneHound: { reason: 'あばら骨を縞で描いている', stripes: true },
   prickCactus: { reason: 'てっぺんの花は輪郭なしで赤く見せる', outline: 'r' },
