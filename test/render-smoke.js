@@ -486,8 +486,14 @@ try {
   const floorsIn = (html) => [...html.matchAll(/class="tower-floor ([a-z]*)"[^>]*aria-label="(\d+)階、/g)].map((m) => [Number(m[2]), m[1]])
   check('塔：上ほど深い階で、最初は一番深い階が選ばれている',
     floorsIn(towerOf(6)).map(([f]) => f).join() === '26,21,16,11,6,1' && floorsIn(towerOf(6)).filter(([, c]) => c === 'selected').map(([f]) => f).join() === '26')
-  check('塔：階がいくつでも、てっぺんと土台は1つずつ（1階だけ・20個）',
-    [1, 20].every((n) => floorsIn(towerOf(n)).length === n && ['tower-top', 'tower-base'].every((c) => towerOf(n).split(`class="${c}"`).length === 2)))
+  check('塔：階がいくつでも、まだ行っていない所と土台は1つずつ（1階だけ・20個）',
+    [1, 20].every((n) => floorsIn(towerOf(n)).length === n && ['tower-beyond', 'tower-base'].every((c) => towerOf(n).split(`class="${c}"`).length === 2)))
+  const beyondOf = (n) => towerOf(n).match(/class="tower-beyond" aria-hidden="true">.*?<\/div>/)?.[0] || ''
+  check('塔：まだ行っていない階は、次の階から5階ごとに続く。飾りなので押せない・読み上げない',
+    [[1, 6], [6, 31], [20, 101]].every(([n, next]) => {
+      const nums = [...beyondOf(n).matchAll(/<span>(\d+)階/g)].map((m) => Number(m[1]))
+      return nums.length >= 15 && nums.every((f, i) => f === next + i * 5) && !beyondOf(n).includes('<button')
+    }))
   const { SPECIES_BY_ID: ICON_SPECIES } = await server.ssrLoadModule('/src/data/enemySpecies.js')
   const iconOf = (variant) => ({ sprite: 'ember', element: ICON_SPECIES.ember.element, variant, isBoss: false, name: ICON_SPECIES.ember.name })
 
