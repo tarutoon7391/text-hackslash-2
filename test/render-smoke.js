@@ -612,6 +612,24 @@ try {
   const together = setupWith({ status: 'guest' }, { partner })
   check('塔の前：仲間がいない時は職業だけ、いる時は2人', alone.includes('lobby-member hero') && !alone.includes('lobby-member partner') && together.includes('with-partner') && together.includes('lobby-member partner'))
   check('出発を押すまで、演出の幕は出ていない', !together.includes('departing') && !together.includes('depart-veil'))
+
+  console.log('\n■ 付けている装備が、塔の前の後ろ姿に映る')
+  const gearItem = (id, slot, element, rarity, extra = {}) => ({ id, slot, element, rarity, name: '見本', ...extra })
+  const worn = [
+    gearItem('g-sword', 'weapon', 'fire', 'epic', { weaponType: 'sword' }), gearItem('g-staff', 'weapon', 'thunder', 'rare', { weaponType: 'staff' }),
+    gearItem('g-bow', 'weapon', 'earth', 'legendary', { weaponType: 'bow' }), gearItem('g-tome', 'weapon', 'light', 'unique', { weaponType: 'tome' }),
+    gearItem('g-armor', 'armor', 'water', 'legendary'), gearItem('g-ring', 'accessory', 'light', 'epic'), gearItem('g-amulet', 'accessory', 'dark', 'common', { name: '見本のお守り' }),
+    { id: 'g-plain', slot: 'weapon', weaponType: 'sword', element: null, rarity: 'common', name: '剣' },
+  ]
+  const lobbyWith = (jobId, slots) => setupWith({ status: 'guest' }, { jobId, items: worn, equipment: { slots: { ...emptySlots, ...slots }, hasEquippedBefore: true } })
+  const backOf = (html) => html.match(/<svg class="job-back"[^>]*>/)?.[0] || ''
+  const full = lobbyWith('swordsman', { weapon: 'g-sword', armor: 'g-armor', accessory1: 'g-ring', accessory2: 'g-amulet' })
+  check('剣・鎧・アクセ2つを付けると、4つとも映る（剣は斜めに背負う）', backOf(full).includes('data-gear="weapon armor accessory1 accessory2"') && backOf(full).includes('data-carry="slant"') && full.includes('job-back-floats'))
+  check('杖は手に持って床につく、弓は背負う、魔導書は浮かす', backOf(lobbyWith('mage', { weapon: 'g-staff' })).includes('data-carry="floor"') && backOf(lobbyWith('hunter', { weapon: 'g-bow' })).includes('data-carry="back"') && backOf(lobbyWith('mage', { weapon: 'g-tome' })).includes('data-carry="float"'))
+  check('アクセの宝石の光は半透明のマスで出る（コモンだけなら光なし）', /fill-opacity="0\.\d+"/.test(full) && !/fill-opacity/.test(lobbyWith('swordsman', { accessory2: 'g-amulet' })))
+  const plainLobby = lobbyWith('swordsman', { weapon: 'g-plain' })
+  check('無属性の初期装備は、今までと同じ絵（何も映らない）', !backOf(plainLobby).includes('data-gear') && !plainLobby.includes('job-back-floats') && backOf(plainLobby) !== '')
+  check('装備で絵が変わる', full !== plainLobby && lobbyWith('mage', { weapon: 'g-staff' }) !== lobbyWith('mage', { weapon: 'g-tome' }))
 } finally {
   await server.close()
 }

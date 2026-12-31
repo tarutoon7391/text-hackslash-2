@@ -57,7 +57,7 @@ function torch(p, pal, x, y, size, flicker) {
 }
 
 function sprite(p, runs, x, y) {
-  for (const r of runs) p.rect(Math.round(x) + r.x, Math.round(y) + r.y, r.width, 1, r.color)
+  for (const r of runs) p.rect(Math.round(x) + r.x, Math.round(y) + r.y, r.width, 1, r.color, r.alpha ?? 1) // alpha：アクセの宝石の光など、半透明のマス
 }
 
 // 後ろ姿の2人（足もとの中心が x, y）
@@ -144,7 +144,7 @@ export function drawFloorScene(paint, s) {
 export function buildSceneParty({ jobId, partner = null, gear = null }) {
   const color = (runs, palette) => runs.map((r) => ({ x: r.x, y: r.y, width: r.width, color: palette[r.ch] }))
   const look = buildHeroLook({ jobId, gear })
-  const hero = { size: HERO_SIZE, runs: cellsToRuns([...look.cells, ...look.gems]) }
+  const hero = { size: HERO_SIZE, runs: cellsToRuns([...look.cells, ...look.floats]) }
   if (!partner) return { hero, partner: null }
   const key = resolveSpriteKey({ sprite: partner.sprite, isBoss: partner.isBoss })
   const rows = getBackSprite(key)

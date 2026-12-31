@@ -83,3 +83,11 @@ export const JOB_BACK_HANDS = {
 export const JOB_BACK_CLOTH = {
   swordsman: ['b', 'B'], mage: ['p', 'P'], hunter: ['e', 'E'], cleric: ['w', 'W'], brawler: ['r', 'R'],
 }
+// 前に出した腕：上の四角のうち、武器を持つために横へ伸ばした腕と手。武器を手に持たない時（背中に背負う・横に浮かす）は、これも抜いて腕を下ろした絵にする
+export const JOB_BACK_ARM = {
+  swordsman: [],
+  mage: [[16, 12, 5, 2, 'p'], [19, 12, 2, 2, 'h']],
+  hunter: [[3, 11, 5, 2, 'e'], [2, 11, 2, 2, 'h']],
+  cleric: [[16, 12, 5, 2, 'w'], [19, 12, 2, 2, 'h']],
+  brawler: [],
+}
