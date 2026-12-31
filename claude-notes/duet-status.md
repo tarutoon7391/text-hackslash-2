@@ -1,20 +1,18 @@
 # Duet 側の今の状況
 
-- 最終更新：2026-12-31 13:31（日本時間）
-- この時点の main：`eb465f7`
+- 最終更新：2026-12-31 15:52（日本時間）
+- この時点の main：`92971a2`
 
 Duet 側だけが書き直す。Claude Code 側は読むだけ（決まりは `README.md`）。
 
 ## 今触っている所
 
-- ダンジョンタブの塔を、まだ行っていない階の上まで続いて見えるようにする（作業用ブランチ `claude/project-thread-29k7v3`。見せ方の案を作っている所で、main にはまだ入れない）。
-  触るのは `src/components/dungeon/CheckpointSelector.jsx`、`src/styles.css` の塔の所、`src/assets/tower/`、`tools/tower-art/`
 - 敵の絵4体（かまどつぼ・暁の聖竜・プラグこぞう・でんきナマズ）を、選ばれた案に入れ替える（作業用ブランチ `claude/claude-notes-folder-li6m0y`。`enemy-art-redraw` を取り込んで、その上で作る。main にはまだ入れない）。
   触るのは `src/data/species/fire.js`・`thunder.js`・`bosses.js`・`bossIdle.js`・`backs.js`、`tools/enemy-art/exceptions.js`、`tools/back-art/`、`docs/enemy-art/` の見本シート
 
 ## 触らないでほしい所
 
-- 上の「今触っている所」のファイル（塔の所、敵の絵4体の所）
+- 上の「今触っている所」のファイル（敵の絵4体の所）
 - セーブの `shards`・`skillBooks`・`items` の形は変えない（古いセーブがそのまま開けるように）
 - 12-31 12:47 に main に入ったばかりのファイル（当たりやすいので、触る前に main の最新を取り込む）：
   `src/pages/EquipmentScreen.jsx`、`src/components/equipment/FusionScreen.jsx`・`CountPicker.jsx`・`MaterialCell.jsx`、
@@ -32,6 +30,7 @@ Duet 側だけが書き直す。Claude Code 側は読むだけ（決まりは `R
 | `9386ae1` `e5bf71d` `6a9167f` | 付けている武器とアクセを、待機画面の後ろ姿と階の演出に映す |
 | `3c29eb4` | 付けている鎧の絵を、主人公の上半身に着せる |
 | `21704cb` `6da250e` | 強化の欠片とスキルの書を、ボックスの中の重ねて持てるアイテムにした。装備タブの専用の欄をやめて、ボックスの種別に「素材」。合成はボックスから選ぶ1つの一覧で、素材を押すと個数を選ぶ。書も合成の素材（`fuse` の `booksUsed`）。セーブの形は今までと同じ。`progressState` の `spendBook` は `spendBooks({スキルID: 冊数})` に変わった |
+| `5d04c06` | ダンジョンタブの塔のてっぺんを無くして、まだ行っていない階も画面の上まで薄れながら続いて見せる（`CheckpointSelector.jsx` の `.tower-beyond`、`styles.css` の塔の所、雲の絵 `src/assets/tower/cloud-big*.svg`・`cloud-small*.svg`）。セーブの形は同じ |
 
 ## まだ main に入っていないブランチ（Duet 側の物）
 
